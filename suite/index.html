@@ -207,8 +207,8 @@ function nextGame(){try{const sy=JSON.parse(localStorage.getItem('suite_sync')),
 const THEMES={
  demo:{school:'Santa Barbara',sub:'Demo program',ini:'SB',num:'7',facts:['Est. 1962','3 state titles','11 district titles','Made-up program'],t1:'#0d4d6e',t1a:'rgba(43,179,192,.45)',t2:'#f4b942',t2ink:'#1d1400',shell:'#0d4d6e',stripe:'#f4b942',mask:'#e8eef4',champs:'3',champsLab:'State titles',
   /* built-in demo pictures (made-up program, generated images); a device's own demo photos replace them */
-  pics:{helm2:'demo/helm2.jpg',helmet:'demo/helmet.jpg',pic3:'demo/pic3.jpg',pic1:'demo/pic1.jpg',pic2:'demo/pic2.jpg',hero:'demo/hero.jpg'},
-  focus:{helm2:[50,25,1,0],pic3:[50,30,1,0],pic1:[50,35,1,0],pic2:[40,50,1,0],hero:[55,35,1,0]}},
+  pics:{helm2:'demo/helm2.jpg',helmet:'demo/helmet.jpg',pic3:'demo/pic3.jpg',pic1:'demo/pic1.jpg',pic2:'demo/pic2.jpg',hero:'demo/hero.jpg',stadium:'demo/stadium.jpg'},
+  focus:{helm2:[50,25,1,0],pic3:[50,30,1,0],pic1:[50,35,1,0],pic2:[40,50,1,0],hero:[55,35,1,0],stadium:[50,38,1,0]}},
  'deer-creek':{school:'Deer Creek',sub:'Football',ini:'DC',num:'1',facts:['Est. 1976','1 state title · 2000'],t1:'#123c8c',t1a:'rgba(80,130,230,.45)',t2:'#ffffff',t2ink:'#0b1a3a',shell:'#123c8c',stripe:'#111111',mask:'#ffffff',champs:'#',champsLab:'State titles',pics:{}}};
 function themeKey(){const q=new URLSearchParams(location.search).get('theme');if(q&&THEMES[q])return q;const s=SUITESYNC.status();return s.signedIn?(THEMES[s.program]?s.program:null):'demo'}
 /* a plain football helmet in the program's colors (no logo) */
