@@ -70,7 +70,4 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
   L.push(bl(p,q))});
  return n}
 function blkLine(from,to,col){const edge=(a,b,r)=>{const dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return[Math.round(a.x+dx/m*r),Math.round(a.y+dy/m*r)]};return{pts:[edge(from,to,12),edge(to,from,14)],blk:1,col}}
-function climbLine(D1,D2,cx,col){const dx=D1.x-D2.x,dy=D1.y-D2.y,m=Math.hypot(dx,dy)||1,wx=dx/m,wy=dy/m,side=D1.x>=cx?1:-1,A=55*Math.PI/180,rot=a=>[wx*Math.cos(a)-wy*Math.sin(a),wx*Math.sin(a)+wy*Math.cos(a)],u1=rot(A),u2=rot(-A),u=(u1[0]*side>=u2[0]*side)?u1:u2,L=Math.max(34,m*.75),
-  C={x:D2.x+u[0]*L,y:D2.y+u[1]*L},E={x:D2.x+u[0]*14,y:D2.y+u[1]*14},cm=Math.hypot(C.x-D1.x,C.y-D1.y)||1,S={x:D1.x+(C.x-D1.x)/cm*14,y:D1.y+(C.y-D1.y)/cm*14},R=Math.round,pts=[];
-  [0,.16,.32,.48,.64,.8,.92,.98,1].forEach(t=>{const a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;pts.push([R(a*S.x+b*C.x+c*E.x),R(a*S.y+b*C.y+c*E.y)])});
-  return{pts,curve:true,blk:1,col}}
+function climbLine(D1,D2,cx,col){return blkLine(D1,D2,col)}   // climb: a direct line from the first man to the second level (no arc)
