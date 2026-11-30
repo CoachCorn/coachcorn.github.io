@@ -455,16 +455,16 @@ function applyConcept(d,rt){if(!rt||!rt.routes)return 0;const ord=rcvOrder(d,rt.
  for(const r of rt.routes){const k=r.n?ord[r.n-1]:(d.t[r.k]&&d.t[r.k].on?r.k:null);if(!k)continue;const p=standAt(d,k),l=Object.assign({},r);delete l.n;delete l.k;
   l.pts=r.pts.map(q=>[Math.max(4,Math.min(VW-4,p.x+q[0])),p.y+q[1]]);(d.l||(d.l=[])).push(l);n++}return n}
 function olCV(){const g=glossary(),m={};if(g)g.terms.filter(t=>t.type==='blockverb'&&t.status==='active'&&t.verb&&OLSENT[t.verb.like]).forEach(t=>[t.name,...(t.aliases||[])].forEach(n=>{const k=String(n).trim().toLowerCase().replace(/\s+/g,' ');if(k)m[k]=OLSENT[t.verb.like]}));olCustom(m)}
-function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.look.d,did:[],guess:[],not:[],none:[],gl:[],part:[],defs:[],saved:1};const d=clone(b.draw||baseDraw());d.sh=(d.sh||[]).filter(h=>h.k!=='txt');const t=d.t,L=d.l=(d.l||[]),t0={},anc=lineAnchors(d);for(const k in t)t0[k]={x:t[k].x,y:t[k].y};const s=(c&&c.s)||{},did=[],guess=[],not=[],none=[],gl=[],part=[],defs=[],ccs=[],runs=[];
+function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.look.d,did:[],guess:[],not:[],none:[],gl:[],part:[],defs:[],saved:1};const d=clone(b.draw||baseDraw());d.sh=(d.sh||[]).filter(h=>h.k!=='txt');const t=d.t,L=d.l=(d.l||[]),t0={},anc=lineAnchors(d);for(const k in t)t0[k]={x:t[k].x,y:t[k].y};const s=(c&&c.s)||{},did=[],guess=[],not=[],none=[],gl=[],part=[],defs=[],ccs=[],runs=[],tagTx=[],tagNm=[];
  for(const [k,v] of ['ftag','motion','concept','tag'].flatMap(k=>s[k]?splitT(k,s[k]).map(v=>[k,v]):[])){const df=defOf(k,v);defs.push({k,v,df});
   if(k==='concept'){const ct=conTerm(v);if(ct&&ct.rt){ccs.push(ct);did.push(v)}else if(ct&&ct.type==='run'&&olRules(df).length){runs.push(df);guess.push(v)}else not.push(v);continue}
-  if(k==='tag'){not.push(v);continue}
+  if(k==='tag'){if(df&&olRules(df).length){tagTx.push(df);tagNm.push(v)}else not.push(v);continue}
   const pr=df?parseDef(df):null,B=LOOK[k][String(v).toUpperCase()],bf=B&&(typeof B==='function'?B:B.fn);
   if(pr&&pr.steps.length&&!pr.bad.length){try{pr.steps.forEach(fn=>fn(t,L));gl.push(v);continue}catch(e){}}
   if(bf){try{bf(t,L);(B.g?guess:did).push(v);if(pr&&pr.bad.length)part.push({v,bad:pr.bad});continue}catch(e){}}
   if(pr&&pr.steps.length){try{pr.steps.forEach(fn=>fn(t,L));part.push({v,bad:pr.bad,applied:1});continue}catch(e){}}
   none.push(v);if(pr&&pr.bad.length)part.push({v,bad:pr.bad})}
- followAnchors(d,anc,t0);ccs.forEach(ct=>applyConcept(d,ct.rt));runs.forEach(tx=>olDraw(d,tx,runSide(tx,b)));return{d,did,guess,not,none,gl,part,defs}}
+ followAnchors(d,anc,t0);ccs.forEach(ct=>applyConcept(d,ct.rt));runs.forEach(tx=>olDraw(d,tagTx.length?olMerge(tx,tagTx):tx,runSide(tx,b)));if(runs.length)tagNm.forEach(v=>gl.push(v));else not.push(...tagNm);return{d,did,guess,not,none,gl,part,defs}}
 /* "Draw all looks" popup: each card has Edit drawing (the same drawing tool as the grid) and Send to Mental Reps. Edits are kept on the call cell so nothing is lost,
    and the original machine drawing is kept beside them so the corrections can be read back (Copy corrections). */
 let LKCODE='';
