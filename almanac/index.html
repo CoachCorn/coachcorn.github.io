@@ -66,7 +66,16 @@ input[type=range]{width:100%;height:36px}
 .b-e{background:var(--ok);color:#04210f}.b-x{background:var(--warn);color:#2a1e00}
 html.ovl,html.ovl body{background:transparent!important}html.ovl body>*:not(.modal):not(script){visibility:hidden}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
-.modal.show{display:flex}.modal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(640px,94vw);max-height:90vh;overflow:auto}
+.modal.show{display:flex}
+#mbox.setfull{width:100vw;max-width:none;height:100vh;max-height:none;border-radius:0;border:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.sp-head{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#0b1118;border-bottom:1px solid var(--line);flex:none}.sp-head h3{margin:0;font-size:17px}
+.sp-body{flex:1;overflow:auto;padding:12px 14px 40px;width:100%;max-width:900px;margin:0 auto}
+.sp-card{background:#102030;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.sp-card .lab{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:8px 0 6px}.sp-card .lab:first-child{margin-top:0}
+.sp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0}.sp-k{min-width:64px;font-weight:600}.sp-w{min-width:112px}
+.sp-let{width:64px;text-align:center;font-weight:800;text-transform:uppercase;padding:9px 6px}.sp-num{width:90px;padding:9px 6px}.sp-lab{flex:1;min-width:140px;padding:9px 8px}
+.sp-mv .btn{padding:4px 9px;min-height:34px}.sp-on{display:inline-flex;gap:6px;align-items:center}.sp-card textarea,.sp-card input:not([type]),.sp-card input[type=text],.sp-card input[type=number],.sp-card select{background:#0e1822;border:1px solid var(--line);border-radius:6px;color:var(--tx);font:inherit}.sp-card textarea{width:100%;padding:8px}.sp-card select{padding:9px 6px}
+.sp-err{color:var(--bad);font-size:13px;margin-top:8px}.modal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(640px,94vw);max-height:90vh;overflow:auto}
 textarea{width:100%;min-height:60px;color:var(--tx)}
 .note{color:var(--mut);font-size:12px}
 .wide{width:min(920px,96vw)!important}
@@ -240,7 +249,8 @@ function newGame(name,quiet){const g={id:'g'+Date.now(),opp:name,program:CONFIG.
 const G=()=>A.games.find(g=>g.id===A.cur);
 const esc2=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let d,edit=null,TQ='',TFOC=false,SQ={target:'',player:'',ftags:'',motions:'',formations:''},FOCID=null;
-function freshDraft(prev){return{down:prev?prev.down:1,dist:prev?prev.dist:10,f:prev?prev.f:25,ptype:'run',formation:null,dir:(prev&&(prev.hash==='L'||prev.hash==='R'))?(prev.hash==='L'?'RT':'LT'):null,motion:null,shift:false,jumbo:false,call:null,tag:null,ftags:[],tags:[],rgs:false,shot:false,result:null,gain:0,player:null,target:null,hash:(prev&&prev.hash)||null,fib:(prev&&prev.hash==='M')?null:'N',mpos:null,glf:null,passer:lastPasser(),td:false}}
+function HDN(){return!!(A&&A.lists&&A.lists.hashDef==='none')}function FIBD(){const v=A&&A.lists&&A.lists.fibDef;return v==='Y'?'Y':v==='none'?null:'N'}
+function freshDraft(prev){return{down:prev?prev.down:1,dist:prev?prev.dist:10,f:prev?prev.f:25,ptype:'run',formation:null,dir:(prev&&!HDN()&&(prev.hash==='L'||prev.hash==='R'))?(prev.hash==='L'?'RT':'LT'):null,motion:null,shift:false,jumbo:false,call:null,tag:null,ftags:[],tags:[],rgs:false,shot:false,result:null,gain:0,player:null,target:null,hash:(prev&&!HDN()&&prev.hash)||null,fib:(prev&&!HDN()&&prev.hash==='M')?null:FIBD(),mpos:null,glf:null,passer:lastPasser(),td:false}}
 const allTags=()=>[...new Set([...(A.lists.tagsRun||[]),...(A.lists.tagsPass||[])])].sort((a,b)=>a.localeCompare(b));
 const lastTerm=()=>(TQ.split(',').pop()||'').trim().toUpperCase();
 function tagChipsHtml(){const q=lastTerm();const src=TQ?allTags():[...new Set([...planL('tagsRun',d.tags),...planL('tagsPass',d.tags)])].sort((a,b)=>a.localeCompare(b));
@@ -458,8 +468,9 @@ const lab=(t,r='')=>`<div class="lab"><span>${t}</span><span>${r}</span></div>`;
 function conceptChips(list){const used=new Set(),out=[];for(const x of list){if(used.has(x))continue;const pr=PAIRS.find(q=>q.includes(x)&&q.every(y=>list.includes(y)));
   if(pr){pr.forEach(y=>used.add(y));out.push('<span class="pair">'+pr.map(y=>chip('call',y,y,d.call===y&&!d.owc)).join('')+'</span>')}else{used.add(x);out.push(chip('call',x,x,d.call===x&&!d.owc))}}return out.join('')}
 /* Manager mode (per device): a non-coach in the box logs only what he can see. Calls are added later by a coach (tap the play in the log; editing always shows the full form). */
-const MGR=()=>{try{return localStorage.getItem('alm_mgr')==='1'}catch(e){return false}};
-const NOCHIP=()=>{try{return localStorage.getItem('alm_nochip')==='1'}catch(e){return false}};
+const MGR=()=>{try{const v=localStorage.getItem('alm_mgr');return v===null?!!(A&&A.lists&&A.lists.startMgr):v==='1'}catch(e){return false}};
+const NOCHIP=()=>{try{const v=localStorage.getItem('alm_nochip');return v===null?!!(A&&A.lists&&A.lists.startNochip):v==='1'}catch(e){return false}};
+function SLON(k){return!((A.lists.slotOff||{})[k])}function SLL(k,def){return(A.lists.slotLab||{})[k]||def}
 function renderEntry(){const L=A.lists,e=edit!==null,mg=MGR()&&!e;
  if(!d.tags)d.tags=d.tag?String(d.tag).split(' ').filter(Boolean):[];if(!d.ftags)d.ftags=d.ftag?String(d.ftag).split(' ').filter(Boolean):[];
  const runL=planL('runs',d.call),passL=planL('passes',d.call),owL=[...(A.lists.owcs||[])],tagL=[...new Set([...planL('tagsRun',d.tags),...planL('tagsPass',d.tags)])].sort((a,b)=>a.localeCompare(b));
@@ -475,14 +486,14 @@ function renderEntry(){const L=A.lists,e=edit!==null,mg=MGR()&&!e;
  h+=C('s8 sit','Distance','',`<div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(n=>chip('dist',n,n,d.dist===n)).join('')}<input type="number" inputmode="numeric" id="distx" class="chipin ${d.dist>10?'on':''}" placeholder="11+" value="${d.dist>10?d.dist:''}"></div>`);
  h+=C('s4 sit','Ball on',ylFmt(d.f),`<div class="chips" style="align-items:center;justify-content:center">${chip('side','own','Own',ylSide(d.f)==='own')}${chip('side','opp','Opp',ylSide(d.f)==='opp')}<div class="step"><button class="chip" data-a="ym">−</button><input type="number" inputmode="numeric" id="ylx" min="1" max="50" value="${ylNum(d.f)}" style="width:62px;font-size:20px;font-weight:700;text-align:center;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 0"><button class="chip" data-a="yp">+</button></div></div>`);
  h+=C('s4 sit','QB','',`<div class="chips">${(L.passers||[]).map(x=>chip('passer',x,'#'+x,d.passer===x)).join('')}<button class="chip" data-a="qother">+ Other</button></div>`);
- if(!mg){if(SIGNED)h+=C('s10','Green light formation (GLF)',d.glf?`<span class="note">${d.formation&&d.formation.toUpperCase()!==d.glf?'shifted out to '+d.formation:'stayed in it'}</span>`:'',`${csbox('glf','Search green light formations')}<div class="chips" id="cc_glf">${(L.glfs||[]).map(x=>chip('glf',x,x,d.glf===x)).join('')}</div>`);
- }if(!mg){h+=C('s3','Formation tag','',`${sbox('fsrch','Search…',SQ.ftags)}<div class="chips scroll" id="lschips_ftags">${lsChips('ftags')}</div>`);
- h+=C('s3','Motion / Shift','',`${sbox('msrch','Search…',SQ.motions)}<div class="chips scroll" id="lschips_motions">${lsChips('motions')}</div>`);
- h+=C('s3','Formation','',`${sbox('frmsrch','Search…',SQ.formations)}<div class="chips scroll" id="lschips_formations">${lsChips('formations')}</div>`);
+ if(!mg){if(SIGNED&&SLON('glf'))h+=C('s10',SLL('glf','Green light formation (GLF)'),d.glf?`<span class="note">${d.formation&&d.formation.toUpperCase()!==d.glf?'shifted out to '+d.formation:'stayed in it'}</span>`:'',`${csbox('glf','Search green light formations')}<div class="chips" id="cc_glf">${(L.glfs||[]).map(x=>chip('glf',x,x,d.glf===x)).join('')}</div>`);
+ }if(!mg){if(SLON('ftag'))h+=C('s3',SLL('ftag','Formation tag'),'',`${sbox('fsrch','Search…',SQ.ftags)}<div class="chips scroll" id="lschips_ftags">${lsChips('ftags')}</div>`);
+ if(SLON('motion'))h+=C('s3',SLL('motion','Motion / Shift'),'',`${sbox('msrch','Search…',SQ.motions)}<div class="chips scroll" id="lschips_motions">${lsChips('motions')}</div>`);
+ if(SLON('formation'))h+=C('s3',SLL('formation','Formation'),'',`${sbox('frmsrch','Search…',SQ.formations)}<div class="chips scroll" id="lschips_formations">${lsChips('formations')}</div>`);
  }h+=d.hash==='M'?C('s1','Dir','',`<div class="chips">${chip('dir','LT','LT',d.dir==='LT')}${chip('dir','RT','RT',d.dir==='RT')}</div>`):C('s1','FIB','',`<div class="chips">${chip('fib','Y','Y',d.fib==='Y')}${chip('fib','N','N',d.fib==='N')}</div>`);
  h+=(!mg)?scoutCard():'';if(mg)h+=C('s4','Run or pass','',`<div class="chips">${chip('ptype','run','Run',d.ptype==='run')}${chip('ptype','pass','Pass',d.ptype==='pass')}</div>`);if(!mg){
- h+=C('s12','Play tag(s)','',`<input id="tsrch" type="search" placeholder="Search all tags — commas for several, Enter adds" autocomplete="off" autocapitalize="characters" value="${TQ.replace(/"/g,'')}" style="width:100%;margin-bottom:6px;padding:8px 10px;font-size:16px;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:8px"><div class="chips scroll" id="tchips">${tagChipsHtml()}</div>`);
- if(useOW())h+=C('s12','One word','',`${csbox('ow','Search one words')}<div class="owg" id="cc_ow">${owL.map(x=>chip('owc',x,x,d.owc===x)).join('')}${oth('owcs')}</div>`);
+ if(SLON('tag'))h+=C('s12',SLL('tag','Play tag(s)'),'',`<input id="tsrch" type="search" placeholder="Search all tags — commas for several, Enter adds" autocomplete="off" autocapitalize="characters" value="${TQ.replace(/"/g,'')}" style="width:100%;margin-bottom:6px;padding:8px 10px;font-size:16px;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:8px"><div class="chips scroll" id="tchips">${tagChipsHtml()}</div>`);
+ if(useOW())h+=C('s12',SLL('ow','One word'),'',`${csbox('ow','Search one words')}<div class="owg" id="cc_ow">${owL.map(x=>chip('owc',x,x,d.owc===x)).join('')}${oth('owcs')}</div>`);
  h+=C('s6','Run concepts','',`${csbox('run','Search run concepts')}<div class="chips scroll" id="cc_run">${conceptChips(runL)}${oth('runs')}</div>`);
  h+=C('s6','Pass concepts','',`${csbox('pass','Search pass concepts')}<div class="chips scroll" id="cc_pass">${conceptChips(passL)}${oth('passes')}</div>`);
  h+=C('s12','Target (route)','',`${sbox('tgsrch','Search routes — Enter picks',SQ.target)}<div class="chips scroll" id="tgchips">${tgtChipsHtml()}</div>`);}
@@ -512,7 +523,7 @@ function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),
  const nc=g.plays.findIndex(p=>p.k==='p'&&!p.call&&!p.owc),ncN=g.plays.filter(p=>p.k==='p'&&!p.call&&!p.owc).length;
  const T=(k,b,l)=>`<div class="tile ${k?'tbtn':''} ${LOGF&&LOGF===k?'on':''}" ${k?`data-lf="${k}"`:''}><b>${b}</b><span>${l}</span></div>`;
  let h=`<div class="dclose"><button class="btn" id="logclose">Close log</button></div>${ncN?`<div class="note nocallbar" data-goi="${nc}" style="margin:6px 0;padding:8px 10px;border:1px solid var(--warn,#f2b632);border-radius:10px;cursor:pointer"><b>${ncN} play${ncN===1?'':'s'} with no call yet.</b> Tap here (or the play) to add its formation, tags and call.</div>`:''}
- <div class="tiles">${T('',s.n,'Plays')}${T('eff',s.eff,'Efficient (50)')}${T('exp',s.exp,'Explosive ('+(A.lists.expRun===A.lists.expPass?A.lists.expRun+'+':A.lists.expRun+'/'+A.lists.expPass)+')')}${T('fd',s.fd,'2FDOS drives')}</div>
+ <div class="tiles">${T('',s.n,'Plays')}${goalTiles(T)}${T('fd',s.fd,'2FDOS drives')}</div>
  ${LOGF?`<div class="note" style="margin:6px 0">${{eff:'Efficient plays only',exp:'Explosive plays only',fd:'2FDOS drives (2+ first downs or a score). Tap a drive to see its calls'}[LOGF]} · <a href="#" data-lf="">show all</a></div>`:''}`;
  if(LOGF==='fd'){let dn=0;const pl=g.plays;let cur=[],start=0;const flush=(end)=>{if(!cur.length)return;dn++;const D={plays:cur.map(x=>x[1]),end};if(is2fd(D)){const o=OPEN.has(dn),last=cur[cur.length-1][1];
     h+=`<div class="drive dtog" data-dn="${dn}" style="cursor:pointer"><span>${o?'▾':'▸'} Drive ${dn} · ${cur.length} plays · ${fdOf(D.plays)} first downs${D.plays.some(x=>x.td)?' · TD':end==='FG'?' · FG':''}</span><span>${ylFmt(cur[0][1].f)} → ${last.td?'TD':ylFmt(Math.min(99,last.f+last.gain))}</span></div>`;if(o)cur.forEach(([i,p])=>h+=playRow(p,i))}cur=[]};
@@ -720,7 +731,7 @@ function lookHtml(L,rank){const code=frontCode(L.fr,L.rs);
 /* Best calls are typed midweek in the gameplan grid and arrive in G().best, keyed "FRONT|RUSH|COVERAGE" (exact look) or just "COVERAGE": { "BASE|4|STAR": "CAL LAP" } */
 function bestFor(L){const B=(G()&&G().best)||{};const v=B[L.fr+'|'+L.rs+'|'+L.cv]||B[L.cv];return Array.isArray(v)?v[0]:v}
 function bestHtml(L,rank){const c=L&&bestFor(L);return`<div class="look best ${c?'':'empty'}"><div class="lk1">${c?'<b>'+esc2(c)+'</b>':'<span class="mut">not set</span>'}</div><div class="lk2">Best call${rank?' 2':''}</div></div>`}
-function scoutCard(){const g=G(),sc=scOf(g);if(!g||!sc||!d.hash)return'';const r=scoutLookup(sc.rows,d);
+function scoutCard(){const g=G(),sc=scOf(g);if(!g||!sc||!d.hash||A.lists.predOff)return'';const r=scoutLookup(sc.rows,d);
  if(!r)return`<div class="s12 card pcard"><div class="lab"><span>Predicted defense</span><span class="note">${esc2(sc.name)}</span></div><div class="note">Not enough scout plays (need ${SC_MIN}) for ${d.formation?esc2(d.formation)+' or this down and distance':'this hash and field zone'}.</div></div>`;
  const comp=[r.cov&&'Coverage '+esc2(r.cov.k)+' '+r.cov.p+'%',r.rush&&'Rush '+esc2(r.rush.k)+' '+r.rush.p+'%',r.front&&'Front '+esc2(r.front.k)+' '+r.front.p+'%'].filter(Boolean).join(' · ');
  const rows=r.looks.map((L,i)=>`<div class="pgrid">${lookHtml(L,i)}${bestHtml(L,i)}</div>`).join('');
@@ -942,7 +953,7 @@ document.getElementById('send').onclick=()=>{const t='ALMANAC\t'+G().opp+'\t'+(G
   <p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${A.fr||FR}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">Open Film Room</a><button class="btn" onclick="modal_close()">Done</button></p>`)};
 const tsv=()=>rows().map(r=>r.join('\t')).join('\n');
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
-function modal(h){const m=document.getElementById('modal');document.getElementById('mbox').classList.remove('wide');document.getElementById('mbox').innerHTML=h;m.classList.add('show')}
+function modal(h){const m=document.getElementById('modal');document.getElementById('mbox').classList.remove('wide','setfull');document.getElementById('mbox').innerHTML=h;m.classList.add('show')}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.classList.remove('show')};
 document.getElementById('exp').onclick=()=>{modal(`<h3 style="margin-top:0">Export ${G().opp}</h3><p class="note">Hudl order (27 columns, header row, one row per offensive play). HASH, PERSONNEL, FIB?, ONE WORD CALL, QB NUMBER and PASS PRO (it is in TAG) are left blank for Film Room or rules to fill.</p>
@@ -976,21 +987,86 @@ function sweepDelete(e,withPlan){const FPx=SIGNED?'fr:':'frd:',pr=sweepProg();
  if(e.film.length){const dk=FPx+'deleted',t=sweepJ(dk,[]);e.film.forEach(i=>{if(!t.includes(i))t.push(i);localStorage.removeItem(FPx+'game:'+i);localStorage.removeItem(FPx+'upd:'+i)});localStorage.setItem(dk,JSON.stringify(t));localStorage.setItem(FPx+'games',JSON.stringify(sweepJ(FPx+'games',[]).filter(f=>!e.film.includes(f.id))))}
  if(withPlan&&e.plan.length){const k='gameplan_v1_'+pr,st=sweepJ(k,null);if(st){st.rows=(st.rows||[]).filter(r=>!e.plan.includes(r.id));st.deleted=[...(st.deleted||[]),...e.plan];localStorage.setItem(k,JSON.stringify(st))}}
  try{parent.postMessage({gamesChanged:1},location.origin)}catch(x){}}
-document.getElementById('setup').onclick=()=>{const L=A.lists;const f=(k,t)=>`<div class="lab"><span>${t}</span></div><textarea id="s_${k}">${L[k].join(', ')}</textarea>`;
- modal(`<h3 style="margin-top:0">Setup</h3><p class="note">Comma-separated. These become the buttons.</p>${f('ftags','Formation tags')}${f('motions','Motion / Shift')}${f('formations','Formations')}${f('runs','Run calls')}${f('passes','Pass calls')}${f('owcs','One words')}${SIGNED?f('glfs','Green light formations'):''}${f('tagsRun','Run play tags')}${f('tagsPass','Pass play tags')}${f('targets','Targets (routes)')}${f('passers','Passers (QBs)')}${f('players','Jersey numbers')}<div class="lab" style="margin-top:10px"><span>Personnel letters (used to work out 10p / 11p / 12p from a drawing)</span></div>${f('pWR','Wide receivers')}${f('pRB','Backs')}${f('pTE','Tight ends')}${(()=>{const nm={ftag:'Formation tag',motion:'Motion / Shift',formation:'Formation',tag:'Play tag',concept:'Concept or one word'};const sq=(L.callSeq&&L.callSeq.length?L.callSeq:['ftag','motion','formation','tag','concept']).filter(k=>nm[k]);Object.keys(nm).forEach(k=>{if(!sq.includes(k))sq.push(k)});return`<div class="lab" style="margin-top:10px"><span>Call order in the gameplan grid (top is said first, the play shows last)</span></div><div id="s_seq">${sq.map(k=>`<div data-k="${k}" style="display:flex;gap:8px;align-items:center;padding:4px 0"><span style="flex:1">${nm[k]}</span><button class="btn" data-mv="-1">▲</button><button class="btn" data-mv="1">▼</button></div>`).join('')}</div>`})()}<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s_ow" ${useOW()?'checked':''}> Use one-word calls (shows your full One words list on the entry screen; turn off if your program does not call plays by one word)</label><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s_5012" ${L.show5012?'checked':''}> Show the 50 / 12 study tab in Film Room</label><div class="lab"><span>Gameplan plays for ${G().opp} (used for "not called yet"; blank = all run and pass buttons)</span></div><textarea id="s_gp">${(G().gp||[]).join(', ')}</textarea><div class="lab"><span>Film Room link</span></div><input type="text" id="s_fr" style="width:100%" value="${A.fr||FR}">
- <div class="two" style="margin-top:8px"><div><div class="lab">Explosive run (yards)</div><input type="number" id="s_er" value="${L.expRun}"></div><div><div class="lab">Explosive pass (yards)</div><input type="number" id="s_ep" value="${L.expPass}"></div></div>
- <div class="lab" style="margin-top:12px"><span>Games on this device</span></div><div id="gmlist">${gameSweep().map((e,ix)=>`<div class="gmrow" style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>${esc2(e.opp)}</b><div class="note">${[e.alm.length?e.plays+' plays in the Almanac':'',e.sch.length?'on the Stats schedule':'',e.film.length?'in Film Room':'',e.plan.length?'a matching plan':''].filter(Boolean).join(' · ')}</div></div><button class="btn bad" data-delg="${ix}">Delete</button></div>${e.plan.length?`<label class="note" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" data-plan="${ix}"> Also delete the matching plan in Gameplan</label>`:''}</div>`).join('')||'<div class="note">No games yet.</div>'}</div><div class="note" style="margin-top:6px">Delete removes the game from the Almanac, the Stats schedule and Film Room on this device. Clip files stored in the cloud are removed separately in Film Room.</div>
- ${(()=>{const T=(A.trash||[]).filter(x=>Date.now()-x.at<7*864e5);return T.length?`<div class="lab" style="margin-top:12px"><span>Recently deleted (kept 7 days)</span></div><div id="trlist">${T.slice().reverse().map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${esc2(x.g.opp||'Game')}</b><div class="note">${x.g.plays.filter(p=>p.k==='p').length} plays · deleted ${new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${x.remote?' on another device':''}</div></div><button class="btn" data-rest="${esc2(x.g.id)}">Restore</button></div>`).join('')}</div>`:''})()}
- <button class="btn bad" id="skeep" style="margin-top:8px;width:100%">Delete all games except ${esc2(G().opp)}</button>
- <div class="two" style="margin-top:10px"><button class="btn pri" id="ssave">Save</button></div><button class="btn" id="sdemo" style="margin-top:8px">Add demo game</button>`);
- const afterDel=()=>{if(!A.games.length)newGame('Game 1',true);if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;edit=null;d=freshDraft(lastNext());save();modal_close();renderAll()};
- document.getElementById('gmlist').onclick=e=>{const b=e.target.closest('[data-delg]');if(!b)return;const sw=gameSweep(),en=sw[+b.dataset.delg];if(!en)return;const cb=document.querySelector('[data-plan="'+b.dataset.delg+'"]');arm(b,'Tap again to delete everywhere',()=>{sweepDelete(en,!!(cb&&cb.checked));afterDel()})};
- {const tl=document.getElementById('trlist');if(tl)tl.onclick=e=>{const b=e.target.closest('[data-rest]');if(b){restoreGame(b.dataset.rest);modal_close()}}}
- document.getElementById('skeep').onclick=()=>{const n=A.games.length-1;if(n<1){toast('This is the only game');return}arm(document.getElementById('skeep'),'Tap again: delete '+n+' other game'+(n>1?'s':''),()=>{trashGames(A.games.filter(g=>g.id!==A.cur).map(g=>g.id));afterDel()})};
- document.getElementById('s_seq').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const r=b.parentNode,d=+b.dataset.mv,o=d<0?r.previousElementSibling:r.nextElementSibling;if(!o)return;d<0?r.parentNode.insertBefore(r,o):r.parentNode.insertBefore(o,r)};
-ssave.onclick=()=>{const before={};for(const k in GLX_MAP)before[k]=[...(L[k]||[])];for(const k of['ftags','motions','formations','runs','passes','owcs','glfs','tagsRun','tagsPass','targets','passers','players','pWR','pRB','pTE'])if(document.getElementById('s_'+k))L[k]=document.getElementById('s_'+k).value.split(',').map(s=>s.trim()).filter(Boolean);G().gp=document.getElementById('s_gp').value.split(',').map(s=>s.trim()).filter(Boolean);A.fr=document.getElementById('s_fr').value.trim()||FR;L.show5012=s_5012.checked?1:0;if(document.getElementById('s_ow'))L.useOW=s_ow.checked?1:0;L.callSeq=[...document.querySelectorAll('#s_seq [data-k]')].map(x=>x.dataset.k);L.expRun=+s_er.value||15;L.expPass=+s_ep.value||15;for(const k in before)glRemoved(k,before[k],L[k]||[]);save();modal_close();renderAll()};
- sdemo.onclick=()=>{modal_close();buildDemo(false)};
+/* ---------- Offense Setup (full-screen panel). Vocabulary lives in the Glossary, not here. ---------- */
+const GM={
+ eff:{name:'Efficient plays %',short:'Efficient',u:'%',hi:1,def:50,flt:'eff',calc:P=>P.length?100*P.filter(p=>eff(p)==='Y').length/P.length:null},
+ exp:{name:'Explosive plays %',short:'Explosive',u:'%',hi:1,def:12,flt:'exp',calc:P=>P.length?100*P.filter(p=>expl(p)==='Y').length/P.length:null},
+ neg:{name:'Negative plays %',short:'Negative plays',u:'%',hi:0,def:10,calc:P=>P.length?100*P.filter(p=>p.gain<0).length/P.length:null},
+ drv:{name:'Drive efficiency (2FDOS drives %)',short:'Drive efficiency',u:'%',hi:1,def:50,calc:(P,DL)=>DL.length?100*DL.filter(is2fd).length/DL.length:null},
+ ypp:{name:'Yards per play',short:'Yds / play',u:'',hi:1,def:6,calc:P=>P.length?P.reduce((a,p)=>a+p.gain,0)/P.length:null},
+ third:{name:'3rd down conversion %',short:'3rd down',u:'%',hi:1,def:40,calc:P=>{const t=P.filter(p=>p.down===3);return t.length?100*t.filter(p=>p.td||p.gain>=p.dist).length/t.length:null}},
+ to:{name:'Turnovers (count)',short:'Turnovers',u:'',hi:0,def:1,calc:P=>P.filter(p=>p.result==='INT'||p.result==='FUM').length}
 };
+function goalsOf(){const g=((A.lists&&A.lists.goals)||[]).filter(x=>x&&GM[x.m]&&x.t!=null&&x.t!=='').slice(0,2);return g.length?g:[{m:'eff',t:50},{m:'exp',t:12}]}
+function goalTiles(T){const P=plays().filter(p=>p.result!=='PEN'),DL=driveList(G().plays);
+ return goalsOf().map(g=>{const M=GM[g.m],t=+g.t,v=M.calc(P,DL),vs=v==null?'–':(M.u==='%'?Math.round(v)+'%':String(Math.round(v*10)/10)),hit=v!=null&&(M.hi?v>=t:v<=t),
+  x=g.m==='exp'?' '+(A.lists.expRun===A.lists.expPass?A.lists.expRun+'+':A.lists.expRun+'/'+A.lists.expPass):'';
+  return T(M.flt||'',`<span style="color:${v==null?'inherit':hit?'#2fbf71':'#ef5b5b'}">${vs}</span>`,`${M.short}${x} · goal ${M.hi?'':'≤'}${t}${M.u}`)}).join('')}
+function openOSetup(){
+ const L=A.lists,E=esc2,DW=['X','Z','H','Y'],DT=['M','A','F'],DR=['B','T'];
+ const SD={ftag:'Formation tag',motion:'Motion / Shift',formation:'Formation',tag:'Play tag',concept:'Concept'},so=L.slotOff||{},sl=L.slotLab||{};
+ let seq=(L.callSeq&&L.callSeq.length?L.callSeq:Object.keys(SD)).filter(k=>SD[k]);Object.keys(SD).forEach(k=>{if(!seq.includes(k))seq.push(k)});
+ const letRows=(key,defs,nm,pre)=>defs.map((d,i)=>`<div class="sp-row"><span class="sp-k">${nm} ${i+1}</span><input class="sp-let" id="${pre}${i}" maxlength="3" value="${E((L[key]&&L[key][i])||d)}" autocapitalize="characters" autocomplete="off"><span class="note">default ${d}</span></div>`).join('');
+ const slotRow=k=>`<div class="sp-row" data-k="${k}"><span class="sp-mv"><button class="btn" data-mv="-1">▲</button><button class="btn" data-mv="1">▼</button></span><span class="sp-k sp-w">${SD[k]}</span><input class="sp-lab" placeholder="${SD[k]}" value="${E(sl[k]||'')}" autocomplete="off">${k==='concept'?'<span class="note">always on</span>':`<label class="sp-on"><input type="checkbox" class="sp-chk" ${so[k]?'':'checked'}> On</label>`}</div>`;
+ const gl=L.goals||[];
+ const gRow=i=>{const g=gl[i]||{};return `<div class="sp-row"><span class="sp-k">Goal ${i+1}</span><select id="g${i}m"><option value="">None</option>${Object.keys(GM).map(m=>`<option value="${m}" ${g.m===m?'selected':''}>${GM[m].name}</option>`).join('')}</select><input type="number" step="any" id="g${i}t" class="sp-num" value="${g.t==null?'':E(g.t)}" placeholder="target"><span class="note" id="g${i}h"></span></div>`};
+ const sel=(id,v,o)=>`<select id="${id}">${o.map(x=>`<option value="${x[0]}" ${String(v)===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>`;
+ modal(`<div class="sp-head"><h3>Offense Setup</h3><span style="flex:1"></span><button class="btn" id="scancel">Cancel</button><button class="btn pri" id="ssave">Save</button></div><div class="sp-body">
+ <div class="sp-card"><div class="lab">Players</div><p class="note">Your program's own letters. Each slot keeps its place on the field; change the letter your program uses.</p>
+  <div class="lab">Wide receivers</div>${letRows('pWR',DW,'WR','pw')}<div class="lab">Tight ends</div>${letRows('pTE',DT,'TE','pt')}<div class="lab">Backs</div>${letRows('pRB',DR,'RB','pr')}
+  <div class="lab" style="margin-top:10px">Passers (QB jersey numbers, comma-separated)</div><textarea id="s_passers" rows="1">${E((L.passers||[]).join(', '))}</textarea>
+  <div class="lab">Jersey numbers (comma-separated)</div><textarea id="s_players" rows="2">${E((L.players||[]).join(', '))}</textarea><div id="sp_err" class="sp-err"></div></div>
+ <div class="sp-card"><div class="lab">Calls</div><p class="note">The order a call is said in, and which boxes your program uses on the entry screen. Turn off what you do not call; rename a box to your own word.</p>
+  <div id="s_seq">${seq.map(slotRow).join('')}</div>
+  <div class="sp-row" data-x="ow"><span class="sp-k sp-w" style="margin-left:80px">One word</span><input class="sp-lab" id="sl_ow" placeholder="One word" value="${E(sl.ow||'')}" autocomplete="off"><label class="sp-on"><input type="checkbox" id="s_ow" ${useOW()?'checked':''}> On</label></div>
+  ${SIGNED?`<div class="sp-row" data-x="glf"><span class="sp-k sp-w" style="margin-left:80px">GLF</span><input class="sp-lab" id="sl_glf" placeholder="Green light formation (GLF)" value="${E(sl.glf||'')}" autocomplete="off"><label class="sp-on"><input type="checkbox" id="s_glf" ${so.glf?'':'checked'}> On</label></div>`:''}
+  <div class="note" style="margin-top:8px">A call reads: <b id="s_ex"></b></div>
+  <div class="note" style="margin-top:4px">One-word calls follow rules your program sets in the Glossary. Words, formations, tags and concepts are edited in the Glossary.</div></div>
+ <div class="sp-card"><div class="lab">Game goals (WIG)</div><p class="note">Pick up to two goals your program tracks. Leave both on None to use 50 / 12 (50% efficient, 12% explosive). They show as tiles at the top of the Almanac log.</p>${gRow(0)}${gRow(1)}
+  <div class="lab" style="margin-top:12px">Explosive play (yards)</div><div class="sp-row"><span class="sp-k">Run</span><input type="number" id="s_er" class="sp-num" value="${L.expRun}"><span class="sp-k">Pass</span><input type="number" id="s_ep" class="sp-num" value="${L.expPass}"></div>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="s_5012" ${L.show5012?'checked':''}> Show the 50 / 12 study tab in Film Room</label></div>
+ <div class="sp-card"><div class="lab">Almanac</div><p class="note">Starting choices for logging plays. The buttons on the entry screen still switch them for a game.</p>
+  <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_mgr" ${L.startMgr?'checked':''}> Start in Manager mode (down, distance, ball, hash, run or pass, result, yards, players only)</label>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_noc" ${L.startNochip?'checked':''}> Start with chip boxes hidden (type bar and predicted call only)</label>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_pred" ${L.predOff?'':'checked'}> Show the predicted call from the opponent scout</label>
+  <div class="sp-row" style="margin-top:10px"><span class="sp-k">Hash</span>${sel('s_hash',L.hashDef==='none'?'none':'prev',[['prev','Start from the previous play'],['none','Start blank']])}</div>
+  <div class="sp-row"><span class="sp-k">FIB</span>${sel('s_fib',L.fibDef==='Y'?'Y':L.fibDef==='none'?'none':'N',[['N','Start on N'],['Y','Start on Y'],['none','Start blank']])}</div></div>
+ <div class="sp-card"><div class="lab">Games on this device</div><div id="gmlist">${gameSweep().map((e,ix)=>`<div class="gmrow" style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>${E(e.opp)}</b><div class="note">${[e.alm.length?e.plays+' plays in the Almanac':'',e.sch.length?'on the Stats schedule':'',e.film.length?'in Film Room':'',e.plan.length?'a matching plan':''].filter(Boolean).join(' · ')}</div></div><button class="btn bad" data-delg="${ix}">Delete</button></div>${e.plan.length?`<label class="note" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" data-plan="${ix}"> Also delete the matching plan in Gameplan</label>`:''}</div>`).join('')||'<div class="note">No games yet.</div>'}</div><div class="note" style="margin-top:6px">Delete removes the game from the Almanac, the Stats schedule and Film Room on this device. Clip files stored in the cloud are removed separately in Film Room.</div>
+ ${(()=>{const T=(A.trash||[]).filter(x=>Date.now()-x.at<7*864e5);return T.length?`<div class="lab" style="margin-top:12px">Recently deleted (kept 7 days)</div><div id="trlist">${T.slice().reverse().map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${E(x.g.opp||'Game')}</b><div class="note">${x.g.plays.filter(p=>p.k==='p').length} plays · deleted ${new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${x.remote?' on another device':''}</div></div><button class="btn" data-rest="${E(x.g.id)}">Restore</button></div>`).join('')}</div>`:''})()}
+ <button class="btn bad" id="skeep" style="margin-top:8px;width:100%">Delete all games except ${E(G().opp)}</button>${SIGNED?'':'<button class="btn" id="sdemo" style="margin-top:8px;width:100%">Add demo game</button>'}</div>
+ <div class="sp-card"><div class="lab">Program</div><div class="note" style="margin-bottom:6px">${E(CONFIG.name)}. The program name and staff login are on the Home screen under Account.</div><div class="lab">Film Room link</div><input type="text" id="s_fr" style="width:100%" value="${E(A.fr||FR)}"></div></div>`);
+ document.getElementById('mbox').classList.add('setfull');
+ const $s=id=>document.getElementById(id);
+ /* live example of the call order */
+ const ex=()=>{const smp={ftag:(L.ftags||[])[0],motion:(L.motions||[])[0],formation:(L.formations||[])[0],tag:(L.tagsRun||[])[0],concept:(L.runs||[])[0]};
+  $s('s_ex').textContent=[...document.querySelectorAll('#s_seq [data-k]')].filter(r=>{const c=r.querySelector('.sp-chk');return!c||c.checked}).map(r=>smp[r.dataset.k]).filter(Boolean).join(' ')||'(nothing turned on)'};
+ ex();$s('s_seq').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const r=b.closest('[data-k]'),d=+b.dataset.mv,o=d<0?r.previousElementSibling:r.nextElementSibling;if(!o)return;d<0?r.parentNode.insertBefore(r,o):r.parentNode.insertBefore(o,r);ex()};$s('s_seq').onchange=ex;
+ /* goal hints */
+ const gh=()=>[0,1].forEach(i=>{const m=$s('g'+i+'m').value,M=GM[m];$s('g'+i+'h').textContent=M?(M.hi?'at or above':'at or below')+' the target'+(M.u?' ('+M.u+')':'')+(!$s('g'+i+'t').value?' · blank uses '+M.def:''):''});
+ gh();[0,1].forEach(i=>{$s('g'+i+'m').onchange=gh;$s('g'+i+'t').oninput=gh});
+ $s('scancel').onclick=modal_close;
+ $s('gmlist').onclick=e=>{const b=e.target.closest('[data-delg]');if(!b)return;const sw=gameSweep(),en=sw[+b.dataset.delg];if(!en)return;const cb=document.querySelector('[data-plan="'+b.dataset.delg+'"]');arm(b,'Tap again to delete everywhere',()=>{sweepDelete(en,!!(cb&&cb.checked));afterDel()})};
+ const afterDel=()=>{if(!A.games.length)newGame('Game 1',true);if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;edit=null;d=freshDraft(lastNext());save();modal_close();renderAll()};
+ {const tl=$s('trlist');if(tl)tl.onclick=e=>{const b=e.target.closest('[data-rest]');if(b){restoreGame(b.dataset.rest);modal_close()}}}
+ $s('skeep').onclick=()=>{const n=A.games.length-1;if(n<1){toast('This is the only game');return}arm($s('skeep'),'Tap again: delete '+n+' other game'+(n>1?'s':''),()=>{trashGames(A.games.filter(g=>g.id!==A.cur).map(g=>g.id));afterDel()})};
+ if($s('sdemo'))$s('sdemo').onclick=()=>{modal_close();buildDemo(false)};
+ $s('ssave').onclick=()=>{
+  const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||df));
+  const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb],dup=all.find((x,i)=>all.indexOf(x)!==i);
+  if(dup){$s('sp_err').textContent='The letter '+dup+' is used twice. Each slot needs its own letter.';$s('sp_err').scrollIntoView({block:'center'});return}
+  L.pWR=wr;L.pTE=te;L.pRB=rb;
+  L.passers=$s('s_passers').value.split(',').map(s=>s.trim()).filter(Boolean);L.players=$s('s_players').value.split(',').map(s=>s.trim()).filter(Boolean);
+  L.callSeq=[...document.querySelectorAll('#s_seq [data-k]')].map(x=>x.dataset.k);
+  const off={},lab={};document.querySelectorAll('#s_seq [data-k]').forEach(r=>{const k=r.dataset.k,c=r.querySelector('.sp-chk'),v=r.querySelector('.sp-lab').value.trim();if(c&&!c.checked)off[k]=1;if(v&&v!==SD[k])lab[k]=v});
+  if($s('s_glf')&&!$s('s_glf').checked)off.glf=1;if($s('sl_glf')&&$s('sl_glf').value.trim())lab.glf=$s('sl_glf').value.trim();if($s('sl_ow').value.trim())lab.ow=$s('sl_ow').value.trim();
+  L.slotOff=off;L.slotLab=lab;L.useOW=$s('s_ow').checked?1:0;
+  L.goals=[0,1].map(i=>{const m=$s('g'+i+'m').value;if(!m)return null;const t=$s('g'+i+'t').value;return{m,t:t===''?GM[m].def:+t}}).filter(Boolean);
+  L.expRun=+$s('s_er').value||15;L.expPass=+$s('s_ep').value||15;L.show5012=$s('s_5012').checked?1:0;
+  L.startMgr=$s('s_mgr').checked?1:0;L.startNochip=$s('s_noc').checked?1:0;L.predOff=$s('s_pred').checked?0:1;L.hashDef=$s('s_hash').value;L.fibDef=$s('s_fib').value;
+  A.fr=$s('s_fr').value.trim()||FR;
+  save();modal_close();renderAll()};
+}
+document.getElementById('setup').onclick=openOSetup;
 function buildDemo(quiet){
  let sd=20261119;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const pick=a=>a[Math.floor(rnd()*a.length)],ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
@@ -1071,7 +1147,7 @@ function reportHtml(){const D=reportData(),mx=Math.max(1,...D.T.map(([k,o])=>o.c
  <div class="rh">By concept (Left/Right pairs combined)</div><table class="t"><tr><th>Concept</th><th>Calls used</th><th>Snaps</th><th>Eff</th><th title="Efficiency minus the game's overall efficiency so far">+ / −</th><th>Avg</th><th>Exp</th></tr>${D.fams.map(c=>{const d=c.ep-D.ep;return`<tr><td>${c.fam}</td><td>${c.calls}</td><td>${c.n}</td><td>${c.ep}%</td><td class="${d>0?'keep':d<0?'stop':'mid'}">${d>0?'+':d<0?'−':''}${Math.abs(d)}</td><td>${c.avg>0?'+':''}${c.avg.toFixed(1)}</td><td>${c.x}</td></tr>`}).join('')||'<tr><td colspan=7 class="note">No calls yet.</td></tr>'}</table>
  <div class="note">+ / − is points of efficiency above or below this game's overall efficiency (${D.ep}%) so far.</div>
  <div class="rh">Not called yet (${D.notCalled.length})</div><div class="chips">${D.notCalled.map(x=>`<span class="chip" style="min-height:0;padding:4px 9px;font-weight:500">${x}</span>`).join('')||'<span class="note">Everything on the plan has been called.</span>'}</div>
- <div class="note">${G().gp&&G().gp.length?'From this week\'s gameplan list.':'No gameplan list set (Setup), so this is every run and pass button. Whole game to date.'}</div>`;
+ <div class="note">${G().gp&&G().gp.length?'From this week\'s gameplan list.':'No plan loaded from Gameplan, so this is every run and pass button. Whole game to date.'}</div>`;
  return h}
 function statsTables(){const P=rangePlays().filter(p=>p.k==='p');const N=P.filter(p=>p.result!=='PEN');
  const Q={},R={},C={};const g=(o,k,f)=>o[k]||(o[k]=f());
