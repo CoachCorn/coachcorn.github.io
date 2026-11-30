@@ -1035,7 +1035,7 @@ function openOSetup(){
   <div class="sp-row" style="margin-top:10px"><span class="sp-k">Hash</span>${sel('s_hash',L.hashDef==='none'?'none':'prev',[['prev','Start from the previous play'],['none','Start blank']])}</div>
   <div class="sp-row"><span class="sp-k">FIB</span>${sel('s_fib',L.fibDef==='Y'?'Y':L.fibDef==='none'?'none':'N',[['N','Start on N'],['Y','Start on Y'],['none','Start blank']])}</div></div>
  <div class="sp-card"><div class="lab">Gameplan</div>
-  <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_gpc" ${(()=>{try{return localStorage.getItem('gp.hidechips')==='1'}catch(e){return false}})()?'checked':''}> Hide chips (in the Gameplan call box, the word chips under Formation tag, Motion, Formation, Concept, Play tag and GLF stay hidden until you type in that box's search; typing in the call bar and Tab still work)</label></div>
+  <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_gpc" ${(()=>{try{return localStorage.getItem('gp.hidechips')==='1'}catch(e){return false}})()?'checked':''}> Hide chips (in the Gameplan call box, the six word boxes with their chips collapse so only the call bar shows; a Show chips button in the box brings them back)</label></div>
  <div class="sp-card" id="gmcard">${gmInner()}</div>
  <div class="sp-card"><div class="lab">Program</div><div class="note" style="margin-bottom:6px">${E(CONFIG.name)}. The program name and staff login are on the Home screen under Account.</div><div class="lab">Film Room link</div><input type="text" id="s_fr" style="width:100%" value="${E(A.fr||FR)}"></div></div>`);
  document.getElementById('mbox').classList.add('setfull');
