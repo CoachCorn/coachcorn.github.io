@@ -16,7 +16,7 @@ select,button,input,textarea{font:inherit;color:var(--tx)}
 input[type=text],input[type=search],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
 textarea{width:100%;min-height:70px}
 .btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;text-transform:uppercase}
-.rbx{line-height:1.6}.rbx>div{margin-bottom:6px}.rbt{border-collapse:collapse;margin:6px 0;width:100%}.rbt th{text-align:left;font-size:12px;opacity:.7;font-weight:600;padding:2px 4px}.rbt td{padding:2px 4px}.rbt td:first-child{font-weight:700;width:52px}.rbt select{width:100%}
+.rbx{line-height:1.6}.rbx>div{margin-bottom:6px}.rbt{border-collapse:collapse;margin:6px 0;width:100%}.rbt th{text-align:left;font-size:12px;opacity:.7;font-weight:600;padding:2px 4px}.rbt td{padding:2px 4px}.rbt td:first-child{font-weight:700;width:52px}.rbt select{width:100%}.rbl{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.rbleft{flex:1 1 560px;min-width:0}.rbright{flex:0 0 440px;max-width:100%;position:sticky;top:0}.rbt tr.rbsel{outline:2px solid var(--acc2);outline-offset:-2px;background:#16314d}.rbt td:first-child{width:auto;white-space:nowrap}.rbt td{vertical-align:middle;padding:3px 4px}#rb_svg svg{width:100%;height:auto;border-radius:8px;display:block}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.btn.bad{color:var(--bad)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{background:#223140;border:1px solid var(--line);border-radius:10px;padding:5px 9px;min-height:36px;font-weight:600;font-size:14px;text-transform:uppercase}
@@ -43,7 +43,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 </main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <script src="../shared/glossary.js"></script>
-<script src="../shared/autocap.js"></script><script src="../shared/defvocab.js"></script><script src="../shared/importer.js"></script><script src="../shared/filedrop.js"></script>
+<script src="../shared/autocap.js"></script><script src="../shared/defvocab.js"></script><script src="../shared/importer.js"></script><script src="../shared/filedrop.js"></script><script src="../shared/fielddraw.js"></script><script src="../shared/oldraw.js"></script>
 <script>
 /* Standalone glossary editor. Reads and writes the same device copy the Almanac uses (shared/glossary.js).
    No seeding here: the first open of the Almanac seeds a program's glossary. */
@@ -125,15 +125,98 @@ function renderHome(){const act=G.terms.filter(t=>t.status==='active'),rvl=GL.re
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px">${used.map(([k,l])=>tile(k,l)).join('')}</div>`;
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const k=b.dataset.cat;S.home=false;if(k==='__review'){S.review=true;S.type=''}else{S.type=k;S.review=false}S.nodef=false;render()})}
 /* ---- fill-in-the-blanks definition builder: writes the meaning in the sentence shapes Draw all looks can read ---- */
-const OLA=[['base blocks',''],['down blocks',''],['reach blocks',''],['zone steps to',''],['combos','to'],['double teams','to'],['pulls and traps',''],['pulls and kicks out',''],['pulls and wraps for',''],['pulls and leads up on',''],['pulls and logs',''],['traps',''],['kicks out',''],['wraps for',''],['leads up on',''],['arc releases to',''],['hinges',''],['cuts off',''],['scoops',''],['climbs to','']],
- OLT=['the A gap','the B gap','the C gap','the D gap','the 2nd level A gap','the 2nd level B gap','the 2nd level C gap','the 2nd level D gap','the man on him','the next man inside','the next man outside'];
+/* ---- blocking verbs: the base set (Noah, 11/30). [name, sentence the drawing code reads, connector, group, target kind, other names]. Target kind: auto = the app works it out from the lineman's job, pick = the coach picks (second-level player). Any target typed or picked overrules the automatic one. ---- */
+const OLV=[
+ ['Pull trap','pulls and traps','','Gap scheme','auto','kick, kicks out, pulls and kicks out, trap, traps, pull and trap'],
+ ['Pull wrap','pulls and wraps for','','Gap scheme','pick','wrap, wraps for, pull and wrap'],
+ ['Combo','combos','to','Gap scheme','pick','combo with, combos with, double team, double teams, down combo, combo down'],
+ ['Down','down blocks','','Gap scheme','auto','down block, block back, blocks back, block back gap, block backside gap'],
+ ['Slam','slams','','Gap scheme','auto','hinge, hinges, gap hinge'],
+ ['Solo','solos','','Inside zone','auto','base, base block, base blocks'],
+ ['Flip','flips','','Outside zone','auto',''],
+ ['Press','presses','','Outside zone','auto',''],
+ ['Insert','inserts for','','Tight end','pick','iso, same-side wrap, same side wrap'],
+ ['Arc release','arc releases to','','Extra verbs','pick','arc, arc releases'],
+ ['Climb','climbs to','','Extra verbs','pick','climbs'],
+ ['Scoop','scoops','','Extra verbs','auto','scoop'],
+ ['Cut off','cuts off','','Extra verbs','auto','cut off'],
+ ['Reach','reach blocks','','Extra verbs','auto','reach block, reach'],
+ ['Zone step','zone steps to','','Extra verbs','auto','zone steps, zone step'],
+ ['Lead up','pulls and leads up on','','Extra verbs','pick','lead, leads up on, lead up on'],
+ ['Log','pulls and logs','','Extra verbs','auto','logs, pull and log']],
+ OLVN={},ORDN={PST:'Play-Side Tackle',PSG:'Play-Side Guard',C:'Center',BSG:'Backside Guard',BST:'Backside Tackle'};
+OLV.forEach((v,i)=>[v[0],v[1],...v[5].split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean).forEach(k=>{if(!(k in OLVN))OLVN[k]=i}));
+const G1T=['the A gap','the B gap','the C gap','the D gap','the backside A gap','the backside B gap','the backside C gap'],
+ G2T=['the 2nd level A gap','the 2nd level B gap','the 2nd level C gap','the 2nd level D gap','the backside 2nd level A gap','the backside 2nd level B gap'],
+ TECT=[['the man on him'],['the next man inside'],['the next man outside'],['the 3 tech','the 3-tech'],['the nose','the nose / shade'],['the DE','the DE'],['the backer','the backer'],['the backside inside LB','the backside inside LB'],['the playside inside LB','the playside inside LB']];
 /* the program's own letters from Setup (Almanac lists): TE slots M A F, back slots B T */
-const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return(s&&s.token&&s.exp>Date.now())?'almanac_v1':'almanac_demo'}catch(e){return'almanac_demo'}};
 function setLet(key,defs){let L=null;try{L=(JSON.parse(localStorage.getItem(ALMK()))||{}).lists}catch(e){}const a=(L&&L[key])||[];return defs.map((d,i)=>String(a[i]||d).toUpperCase().trim()).filter((v,i,A)=>v&&A.indexOf(v)===i)}
 const teLet=()=>setLet('pTE',['M','A','F']),rbLet=()=>setLet('pRB',['B','T']);
 const OLF=['the A gap','the B gap','the C gap','the D gap','the man on him'],OLB=['PST','PSG','C','BSG','BST'],RAIM=[['the midline of the center (inside zone)','the midline of the center'],['the inside leg of the TE (wide / outside zone)','the inside leg of the TE'],['the inside leg of the 2nd puller (gap)','the inside leg of the 2nd puller']];
-function rbRow(id,who,te){return `<tr><td>${who}</td><td>${mSel('a_'+id,OLA.map(a=>a[0]),'—')}</td><td>${mSel('w_'+id,OLB.map(k=>'with the '+k),'—')} ${mSel('f_'+id,OLF,'from…')}</td><td>${mSel('t_'+id,OLT,'(no target)')}</td><td>${te?'<button type="button" class="btn" data-rbx style="min-height:28px;padding:2px 8px">×</button>':''}</td></tr>`}
-function rbSync(box){box.querySelectorAll('.rbt tr').forEach(r=>{const a=r.querySelector('[data-m^="a_"]'),w=r.querySelector('[data-m^="w_"]');if(!a||!w)return;const on=/combo|double/.test(a.value),fr=r.querySelector('[data-m^="f_"]');w.style.visibility=on?'visible':'hidden';if(!on)w.value='';if(fr){fr.style.display=on?'':'none';if(!on)fr.value=''}const t=r.querySelector('[data-m^="t_"]');if(t)t.disabled=!a.value;r.style.opacity=a.value?1:.6})}
+/* defenders by the program's own Defensive Setup letters, so a program that calls its Mike something else sees its own name here */
+const dvPos=()=>{try{return(window.DefVocab&&DefVocab(PROGRAM,SIGNED).positions())||[]}catch(e){return[]}};
+const defT=()=>{const o=[];dvPos().forEach(p=>{const l=String(p.letter||'').toUpperCase().trim();if(l&&/^[A-Z]{1,3}$/.test(l)&&!o.some(x=>x[0]==='the '+l))o.push(['the '+l,'the '+(p.name||l)+' ('+l+')'])});return o};
+const tgAll=()=>[...G1T,...G2T,...TECT.map(x=>x[0]),...defT().map(x=>x[0])];
+const tgOpt=x=>{x=String(x||'').trim().toLowerCase();return tgAll().find(o=>o.toLowerCase()===x)||''};
+/* what the app works out by itself for each verb, by lineman (play side is the side the play goes to) */
+function rbAuto(id,vn){const O=['BST','BSG','C','PSG','PST'],i=O.indexOf(id),te=i<0;
+ if(vn==='Pull trap')return'the first man outside the tackle';
+ if(vn==='Down')return te?'the C gap':['the backside C gap','the backside B gap','the backside A gap','the A gap','the B gap'][i];
+ if(vn==='Slam')return te?'his play-side gap':['the backside B gap','the backside A gap','the A gap','the B gap','the C gap'][i];
+ if(vn==='Solo')return'the man on him';
+ if(vn==='Flip'||vn==='Press')return'the man head-up to the outside';
+ return'the man on the play side'}
+function rbTOpts(id,vn){const v=OLV[OLVN[String(vn).toLowerCase()]];if(!v)return'<option value="">—</option>';
+ const op=a=>`<option value="${esc(a[0])}">${esc(a[1]||a[0])}</option>`,og=(l,arr)=>`<optgroup label="${l}">${arr.map(op).join('')}</optgroup>`,auto=v[4]==='auto';
+ const defs=[...defT(),...TECT.filter(x=>auto||/backer|inside LB/.test(x[0]))];
+ return`<option value="">${auto?'Auto: '+rbAuto(id,v[0]):'Pick a target…'}</option>`+og('Defender',defs)+(auto?og('First level',G1T.map(x=>[x])):'')+og('Second level',G2T.map(x=>[x]))}
+const vSel=id=>`<select data-m="${id}" style="max-width:100%"><option value="">—</option>${['Gap scheme','Inside zone','Outside zone','Tight end','Extra verbs'].map(g=>`<optgroup label="${g}">${OLV.filter(v=>v[3]===g).map(v=>`<option>${v[0]}</option>`).join('')}</optgroup>`).join('')}</select>`;
+function rbRow(id,who,te){return `<tr data-rid="${id}"><td>${who}</td><td>${vSel('a_'+id)}</td><td>${mSel('w_'+id,OLB.map(k=>'with the '+k),'—')} ${mSel('f_'+id,OLF,'from…')}</td><td><select data-m="t_${id}" style="max-width:100%"></select></td><td>${te?'<button type="button" class="btn" data-rbx style="min-height:28px;padding:2px 8px">×</button>':''}</td></tr>`}
+function rbSync(box){box.querySelectorAll('.rbt tr[data-rid]').forEach(r=>{const id=r.dataset.rid,a=r.querySelector('[data-m^="a_"]'),w=r.querySelector('[data-m^="w_"]'),fr=r.querySelector('[data-m^="f_"]'),t=r.querySelector('[data-m^="t_"]');if(!a||!w||!t)return;
+  const on=a.value==='Combo';w.style.visibility=on?'visible':'hidden';if(!on)w.value='';if(fr){fr.style.display=on?'':'none';if(!on)fr.value=''}
+  const key=a.value+'|'+id;if(t.dataset.k!==key){const prev=t.value;t.innerHTML=rbTOpts(id,a.value);t.dataset.k=key;if(prev&&[...t.options].some(o=>o.value===prev))t.value=prev}
+  t.disabled=!a.value;r.style.opacity=a.value?1:.6;r.classList.toggle('rbsel',box.dataset.sel===id)})}
+/* the live preview draws the rules with the same engine as Draw all looks (shared/oldraw.js), on a generic 4-3 front */
+function rbDraw(box){const host=box.querySelector('#rb_svg');if(!host||typeof svgOf!=='function'||typeof olDraw!=='function')return;
+ const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());
+ const s=/left/.test(v.poa)?-1:1,d=baseDraw();addDefense(d.t,'4-3-4');
+ Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).slice(0,1).forEach(k=>{const l=v[k];if(d.t[l]){d.t[l].x=s>0?343:127;d.t[l].y=LOS;d.t[l].on=1}});
+ d.l=[];try{olDraw(d,MAD.run.f(v),s)}catch(e){}
+ const ol=OLK.filter(k=>d.t[k].on).sort((a,b)=>d.t[a].x-d.t[b].x),sel=box.dataset.sel||'',K=s>0?{PST:ol[4],PSG:ol[3],C:ol[2],BSG:ol[1],BST:ol[0]}:{PST:ol[0],PSG:ol[1],C:ol[2],BSG:ol[3],BST:ol[4]};
+ host.innerHTML=svgOf(d,K[sel]||(/^te/.test(sel)?v['p_'+sel]:'')||'');host._d=d}
+/* typed assignments: one per line, e.g. "PST, PSG, combo down to Mike" / "BSG pull wrap to Hawk" / "backside trap slam" (verbs go inside to out) */
+function rbTyped(txt){const keys=Object.keys(OLVN).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')),VX=new RegExp('\\b('+keys.join('|')+')\\b','gi'),TEL=teLet().map(x=>x.toLowerCase());
+ const out=[];String(txt||'').split(/\n|;/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
+  let low=line.toLowerCase().replace(/play[- ]side/g,'playside').replace(/back[- ]side/g,'backside'),vm=[...low.matchAll(VX)];
+  const it={line,ids:[],verbs:[],tg:'',w:'',flag:''};
+  if(!vm.length){it.flag='No verb found';out.push(it);return}
+  const subj=low.slice(0,vm[0].index);let m;const SX=/(playside|backside)\s+(tackle|guard)|\b(playside|backside|ps|bs)\b|\b(pst|psg|bsg|bst|center|te|tight end)\b|\bc\b|\b([a-z])\b/g;
+  while((m=SX.exec(subj))){const g=m[0];let ids=[];
+   if(m[1])ids=[(m[1]==='playside'?'PS':'BS')+(m[2]==='tackle'?'T':'G')];else if(m[3])ids=m[3][0]==='p'?['PSG','PST']:['BSG','BST'];
+   else if(m[4]){ids=m[4]==='center'?['C']:/^te|tight/.test(m[4])?['TE:'+teLet()[0]]:[m[4].toUpperCase()]}else if(g==='c')ids=['C'];else if(m[5]&&TEL.includes(m[5]))ids=['TE:'+m[5].toUpperCase()];
+   ids.forEach(i=>{if(!it.ids.includes(i))it.ids.push(i)})}
+  if(!it.ids.length){it.flag='No lineman found';out.push(it);return}
+  it.verbs=vm.map(x=>OLV[OLVN[x[1].toLowerCase().replace(/\s+/g,' ')]][0]);
+  const last=vm[vm.length-1],rest=low.slice(last.index+last[0].length);
+  const wm=rest.match(/with\s+(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/);if(wm)it.w=wm[1]==='center'?'C':wm[1].toUpperCase();
+  let tx=rest.replace(/with\s+(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/,'').replace(/^\s*(down\s+)?(to|on|for)?\s*/,'').replace(/^the\s+/,'').trim();
+  if(tx){const g=n=>`the ${n}`;let o='';
+   if(/backside\s+(inside\s+(lb|backer)|ilb)|\bbsilb\b/.test(tx))o='the backside inside LB';else if(/playside\s+(inside\s+(lb|backer)|ilb)|\bpsilb\b/.test(tx))o='the playside inside LB';
+   else if((m=tx.match(/(?:backside|bs)\s+(?:(2nd|second)\s+level\s+)?([abcd])\s+gap/)))o=tgOpt('the backside '+(m[1]?'2nd level ':'')+m[2]+' gap');
+   else if((m=tx.match(/(?:2nd|second)\s+level\s+([abcd])\s+gap/)))o=tgOpt(g('2nd level '+m[1]+' gap'));
+   else if((m=tx.match(/\b([abcd])\s+gap/)))o=tgOpt(g(m[1]+' gap'));
+   else if(/\b3\s*-?\s*t(ech)?\b/.test(tx))o='the 3 tech';else if(/\b(nose|shade)\b/.test(tx))o='the nose';else if(/\bde\b|defensive end/.test(tx))o='the DE';
+   else if(/man on him/.test(tx))o='the man on him';else if(/backer/.test(tx))o='the backer';
+   else dvPos().forEach(p=>{const nm=String(p.name||'').toLowerCase(),l=String(p.letter||'').toLowerCase();if(!o&&((nm&&new RegExp('\\b'+nm+'\\b').test(tx))||tx===l))o='the '+String(p.letter).toUpperCase()});
+   o=o&&tgAll().includes(o)?o:'';if(o)it.tg=o;else it.flag='Target not understood: '+tx}
+  if(it.verbs.length>1&&it.verbs.length!==it.ids.length){it.flag='Verbs and linemen do not match up';}
+  out.push(it)});return out}
+function rbExplain(items){return items.map(it=>{const nm=it.ids.map(i=>/^TE:/.test(i)?'Tight End '+i.slice(3):ORDN[i]||i).join(' + ');
+  return`<div style="padding:3px 0;border-top:1px solid var(--line)">${esc(it.line)} <span class="mut">→</span> ${it.flag?'<span style="color:var(--warn)">'+esc(it.flag)+'</span>':'<b>'+esc(nm)+'</b> · '+esc(it.verbs.join(' / '))+' · '+(it.tg?esc(it.tg):'target auto')+(it.w?' · with '+it.w:'')}</div>`}).join('')}
+function rbApply(box,items){let n=0;items.filter(i=>!i.flag).forEach(it=>{it.ids.forEach((id0,ix)=>{let id=id0;if(/^TE:/.test(id)){const l=id.slice(3);let r=[...box.querySelectorAll('[data-m^="p_te"]')].find(e=>e.value===l);if(!r){box._addTe&&box._addTe(l);r=[...box.querySelectorAll('[data-m^="p_te"]')].find(e=>e.value===l)}if(!r)return;id=r.dataset.m.slice(2)}
+  const vb=it.verbs.length===it.ids.length?it.verbs[ix]:it.verbs[0],set=(k,x)=>{const e=box.querySelector(`[data-m="${k}_${id}"]`);if(e)e.value=x};set('a',vb);rbSync(box);
+  if(vb==='Combo'&&it.ids.length>1){const o=it.ids.filter(z=>z!==id0)[0];if(OLB.includes(o))set('w','with the '+o)}else if(it.w)set('w','with the '+it.w);
+  set('t',it.tg);n++});});rbSync(box);return n}
 const MP=['X','Z','H','Y','M','A','F','B','T','Q'],MOL=['LT','LG','C','RG','RT'],SIDES=['left','right','field','boundary'];
 const mSel=(id,opts,ph)=>`<select data-m="${id}" style="max-width:100%">${ph?`<option value="">${ph}</option>`:''}${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
 const mIn=(id,ph,w)=>`<input type="text" data-m="${id}" placeholder="${ph}" style="width:${w||140}px">`;
@@ -153,33 +236,45 @@ const MAD={
   f:v=>`${v.pers} personnel. ${v.surf}${v.desc?', '+v.desc:''}.`},
  pass:{h:'Routes by receiver number (counted from the side the concept goes to)',b:()=>`Count from the ${mSel('side',['left','right'])}.<br>${[1,2,3,4,5].map(n=>`#${n} ${mIn('r'+n,n<=4?'route':'(if 5 wide)',120)}`).join(' ')}<br>QB reads ${mIn('read','e.g. #3 to #2',140)}`,
   f:v=>`From the ${v.side}: `+[1,2,3,4,5].filter(n=>v['r'+n]).map(n=>`#${n} ${v['r'+n]}`).join(', ')+'.'+(v.read?` QB reads ${v.read}.`:'')},
- run:{h:'Fill in the whole play, then Replace meaning once',b:()=>`<div class="rbx">
-  <div>${mSel('sch',['Zone scheme','Gap scheme'])} to the ${mSel('poa',['call side','left','right','field','boundary'])}</div>
+ run:{h:'Fill in the whole play, then Replace meaning once',b:()=>`<div class="rbx"><div class="rbl"><div class="rbleft">
+  <div>${mSel('sch',['Zone scheme','Gap scheme'])} to the ${mSel('poa',['call side','left','right','field','boundary'])} <span class="note">Right = the play side is the right (Panther). Left = Carolina.</span></div>
   <div>${mSel('rb',['T','B','Q'])} aims at ${mSel('aim',RAIM.map(a=>a[0]),'(type your own)')} ${mIn('aimx','or type your own',170)}</div>
   <div>Read ${mIn('read','(optional) e.g. backside end',200)}</div>
-  <table class="rbt"><thead><tr><th>Blocker</th><th>Rule</th><th>With</th><th>Target</th><th></th></tr></thead><tbody>${OLB.map(k=>rbRow(k,k)).join('')}</tbody><tbody id="rb_te"></tbody></table>
-  <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ Add TE</button> <span class="note">Leave a rule blank to skip that blocker. PS = playside (the side the run goes), BS = backside. Gaps are playside: C gap = 1st man outside the tackle; 2nd level C gap = 1st 2nd-level player outside the tackle.</span></div>`,
+  <table class="rbt"><thead><tr><th>Lineman</th><th>Verb</th><th>With</th><th>Target</th><th></th></tr></thead><tbody>${OLB.map(k=>rbRow(k,ORDN[k])).join('')}</tbody><tbody id="rb_te"></tbody></table>
+  <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ Add tight end</button> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
+  <div class="lab" style="margin-top:10px">Or type it</div>
+  <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
+  <div class="note" id="rb_und" style="margin:4px 0"></div><button type="button" class="btn" id="rb_apply">Apply to table</button>
+  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></div>
+  <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes.</div></div></div></div>`,
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
-   rows.forEach(([who,id])=>{const a=OLA.find(x=>x[0]===v['a_'+id]);if(!who||!a)return;const cb=/combo|double/.test(a[0]),w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[1]&&(w||fr))?' '+a[1]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[0]}${w}${fr}${tg}.`});return o},
-  after:(box,pv,t)=>{let n=0;const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');tb.insertAdjacentHTML('beforeend',rbRow(id,mSel('p_'+id,teLet()),1));const r=tb.lastElementChild,set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv()};
-   box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
-   box.addEventListener('click',e=>{const x=e.target.closest('[data-rbx]');if(x){x.closest('tr').remove();pv()}});
-   box.addEventListener('change',e=>{if(e.target.dataset.m==='sch'){const a=box.querySelector('[data-m=aim]');if(a&&!box.querySelector('[data-m=aimx]').value)a.value=/Gap/.test(e.target.value)?RAIM[2][0]:RAIM[0][0]}rbSync(box)});
+   rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=a[0]==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
+  after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet()),1));const r=tb.lastElementChild,set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
+   box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
+   const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
+   $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
+   $('rb_live').onclick=()=>{const on=box.dataset.live!=='1';box.dataset.live=on?'1':'';$('rb_live').setAttribute('aria-pressed',on);$('rb_live').classList.toggle('pri',on);$('rb_note').textContent=on?'Edit live: pick a lineman, then tap a defender to make him the target.':'Generic 4-3 front. Tap a lineman\'s row to see where he goes.'};
+   $('rb_svg').addEventListener('click',e=>{if(box.dataset.live!=='1')return;const g=e.target.closest('[data-k]'),d=$('rb_svg')._d;if(!g||!d||!d.t[g.dataset.k]||!d.t[g.dataset.k].df)return;const L=String(d.t[g.dataset.k].lab||'').toUpperCase(),row=box.querySelector(`.rbt tr[data-rid="${box.dataset.sel}"]`),sel=row&&row.querySelector('[data-m^="t_"]');
+    if(!sel||sel.disabled){toast('Pick a verb for that lineman first');return}const cand=['the '+L,L==='DE'?'the DE':'',L==='NT'?'the nose':''].filter(Boolean),o=cand.find(c=>[...sel.options].some(x=>x.value===c));if(!o){toast('That defender is not a target option for this verb');return}sel.value=o;pv();rbDraw(box)});
+   box.addEventListener('click',e=>{const x=e.target.closest('[data-rbx]');if(x){const r=x.closest('tr');if(box.dataset.sel===r.dataset.rid)box.dataset.sel='PST';r.remove();pv();rbSync(box);rbDraw(box);return}
+    const r=e.target.closest('.rbt tr[data-rid]');if(r){box.dataset.sel=r.dataset.rid;rbSync(box);rbDraw(box)}});
+   box.addEventListener('change',e=>{if(e.target.dataset.m==='sch'){const a=box.querySelector('[data-m=aim]');if(a&&!box.querySelector('[data-m=aimx]').value)a.value=/Gap/.test(e.target.value)?RAIM[2][0]:RAIM[0][0]}rbSync(box);rbDraw(box)});
    const m=String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');let q;
    if((q=m.match(/(Zone|Gap) scheme to the ([a-z ]+?)\.\s+([TBQ]) aims at (.+?)\./i))){const sv=(k,x)=>{const e=box.querySelector(`[data-m=${k}]`);if(e)e.value=x};sv('sch',q[1][0].toUpperCase()+q[1].slice(1).toLowerCase()+' scheme');sv('poa',q[2].toLowerCase());sv('rb',q[3].toUpperCase());const ai=RAIM.find(a=>a[1]===q[4]);if(ai)sv('aim',ai[0]);else{sv('aim','');sv('aimx',q[4])}
     const rd=m.match(/Read (.+?)\./);if(rd)sv('read',rd[1])}
    else{const a=box.querySelector('[data-m=aim]');if(a)a.value=RAIM[0][0]}
-   const ACT=OLA.map(a=>a[0].replace(/ /g,'\\s+')).sort((a,b)=>b.length-a.length).join('|');
-   m.split(/\.\s+|\.$/).forEach(sn=>{const r=sn.trim().match(new RegExp('^(PST|PSG|C|BSG|BST|[A-Z])\\s+('+ACT+')(?:\\s+(with the \\w+))?(?:\\s+from\\s+(the [ABCD] gap|the man on him))?(?:\\s+to)?(?:\\s+(.+))?$','i'));if(!r)return;
-    const a=OLA.find(x=>new RegExp('^'+x[0].replace(/ /g,'\\s+')+'$').test(r[2]))[0],tg=r[5]&&OLT.find(o=>o.toLowerCase()===r[5].toLowerCase())||'',fr=r[4]?OLF.find(o=>o.toLowerCase()===r[4].toLowerCase())||'':'',wt=r[3]?'with the '+r[3].split(/\s+/).pop().toUpperCase():'';
-    if(OLB.includes(r[1])){const s=(k,x)=>{const e=box.querySelector(`[data-m="${k}_${r[1]}"]`);if(e&&x)e.value=x};s('a',a);s('w',wt);s('f',fr);s('t',tg)}else if(teLet().includes(r[1]))add(r[1],a,wt,tg,fr)});
-   rbSync(box)}},
+   const ACT=Object.keys(OLVN).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')).sort((a,b)=>b.length-a.length).join('|');
+   rbSync(box);
+   m.split(/\.\s+|\.$/).forEach(sn=>{const r=sn.trim().match(new RegExp('^(PST|PSG|C|BSG|BST|[A-Z])\\s+('+ACT+')(?:\\s+(with the \\w+))?(?:\\s+from\\s+(the [ABCD] gap|the man on him))?(?:\\s+(?:to|for|on)(?=\\s))?(?:\\s+(.+))?$','i'));if(!r)return;
+    const a=OLV[OLVN[r[2].toLowerCase().replace(/\s+/g,' ')]][0],tg=tgOpt(r[5]),fr=r[4]?OLF.find(o=>o.toLowerCase()===r[4].toLowerCase())||'':'',wt=r[3]?'with the '+r[3].split(/\s+/).pop().toUpperCase():'';
+    if(OLB.includes(r[1])){const s=(k,x)=>{const e=box.querySelector(`[data-m="${k}_${r[1]}"]`);if(e&&x)e.value=x};s('a',a);rbSync(box);s('w',wt);s('f',fr);s('t',tg)}else if(teLet().includes(r[1]))add(r[1],a,wt,tg,fr)});
+   rbSync(box);rbDraw(box)}},
  tag:{h:'What it changes and on which plays',b:()=>`${mIn('who','who, e.g. #2 or Y',90)} ${mIn('chg','what changes, e.g. runs a seam instead',240)} on ${mSel('on',['pass plays','run plays','run and pass plays'])}.`,
   f:v=>`${v.who?v.who+' ':''}${v.chg}${v.chg?' ':''}on ${v.on}.`},
  oneword:{h:'What it calls',b:()=>`Formation ${mIn('fm','e.g. Trips',110)} Left hash ${mIn('L','call',120)} Right hash ${mIn('R','call',120)} ${mIn('x','anything else (optional)',200)}`,
   f:v=>`${v.fm||''}${v.fm?'. ':''}${v.L?'Left hash '+v.L+'. ':''}${v.R?'Right hash '+v.R+'. ':''}${v.x||''}`.trim()}};
-function madRender(ty,t){const box=$('e_mad');if(!box)return;const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
+function madRender(ty,t){const box=$('e_mad');if(!box)return;$('mbox').style.width=ty==='run'?'min(1120px,96vw)':'';const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Build the definition</b><span class="note">${esc(M.h)}</span></div><div style="margin:8px 0;line-height:2.3">${M.b()}</div><div class="note" id="mad_pv" style="margin-bottom:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mad_add">Add to meaning</button><button class="btn" id="mad_rep">Replace meaning</button></div>`;
  const val=()=>{const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());return v},pv=()=>{$('mad_pv').textContent='Preview: '+M.f(val())};
  const sy=()=>{if(M.sync)M.sync(box,val())};if(M.init)M.init(box,t);if(M.after)M.after(box,pv,t);
@@ -190,7 +285,7 @@ function madRender(ty,t){const box=$('e_mad');if(!box)return;const M=MAD[ty];if(
 function postBack(){try{parent.postMessage({backable:$('modal').classList.contains('show')||!S.home||!!S.q.trim()||S.review||S.nodef},location.origin)}catch(e){}}
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.goBack)return;if($('modal').classList.contains('show')){close();return}S.home=true;S.type='';S.review=false;S.nodef=false;S.q='';$('q').value='';render()});
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show');postBack()}
-function close(){$('modal').classList.remove('show');postBack()}
+function close(){$('modal').classList.remove('show');$('mbox').style.width='';postBack()}
 $('modal').onclick=e=>{if(e.target.id==='modal')close()};
 function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTag=!t||t.type==='tag';
  modal(`<h3 style="margin-top:0">${t?'Edit '+esc(t.name):'New term'}</h3>
