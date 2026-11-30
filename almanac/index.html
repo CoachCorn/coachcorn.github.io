@@ -1034,6 +1034,8 @@ function openOSetup(){
   <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_pred" ${L.predOff?'':'checked'}> Show the predicted call from the opponent scout</label>
   <div class="sp-row" style="margin-top:10px"><span class="sp-k">Hash</span>${sel('s_hash',L.hashDef==='none'?'none':'prev',[['prev','Start from the previous play'],['none','Start blank']])}</div>
   <div class="sp-row"><span class="sp-k">FIB</span>${sel('s_fib',L.fibDef==='Y'?'Y':L.fibDef==='none'?'none':'N',[['N','Start on N'],['Y','Start on Y'],['none','Start blank']])}</div></div>
+ <div class="sp-card"><div class="lab">Gameplan</div>
+  <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_gpc" ${(()=>{try{return localStorage.getItem('gp.hidechips')==='1'}catch(e){return false}})()?'checked':''}> Hide chips (no suggestion chips under the call box in Gameplan; Tab still fills the first match)</label></div>
  <div class="sp-card" id="gmcard">${gmInner()}</div>
  <div class="sp-card"><div class="lab">Program</div><div class="note" style="margin-bottom:6px">${E(CONFIG.name)}. The program name and staff login are on the Home screen under Account.</div><div class="lab">Film Room link</div><input type="text" id="s_fr" style="width:100%" value="${E(A.fr||FR)}"></div></div>`);
  document.getElementById('mbox').classList.add('setfull');
@@ -1054,6 +1056,7 @@ function openOSetup(){
   $s('skeep').onclick=()=>{const n=A.games.length-1;if(n<1){toast('This is the only game');return}arm($s('skeep'),'Tap again: delete '+n+' other game'+(n>1?'s':''),()=>{trashGames(A.games.filter(g=>g.id!==A.cur).map(g=>g.id));afterDel()})};
   if($s('sdemo'))$s('sdemo').onclick=()=>{modal_close();buildDemo(false)}};
  bindGames();
+ {const g=$s('s_gpc');if(g)g.onchange=()=>{try{localStorage.setItem('gp.hidechips',g.checked?'1':'0')}catch(e){}}}
  $s('ssave').onclick=()=>{
   const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||df));
   const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb],dup=all.find((x,i)=>all.indexOf(x)!==i);
