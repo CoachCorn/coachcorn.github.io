@@ -186,12 +186,22 @@ function rbSync(box){box.querySelectorAll('.rbt tr[data-rid]').forEach(r=>{const
   const key=a.value+'|'+id;if(t.dataset.k!==key){const prev=t.value;t.innerHTML=rbTOpts(id,a.value);t.dataset.k=key;if(prev&&[...t.options].some(o=>o.value===prev))t.value=prev}
   t.disabled=!a.value;r.style.opacity=a.value?1:.6;r.classList.toggle('rbsel',box.dataset.sel===id)})}
 /* the live preview draws the rules with the same engine as Draw all looks (shared/oldraw.js), on a generic 4-3 front */
+/* tags that carry block rules: play tags in the glossary whose meaning reads as block sentences, e.g. Miss = "M blocks back." */
+const tagMeaning=t=>String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');
+function blockTags(){return(G?G.terms:[]).filter(t=>t.type==='tag'&&!t.gone&&typeof olRules==='function'&&olRules(tagMeaning(t)).length)}
+function tagTexts(box){const on=(box.dataset.tags||'').split('|').filter(Boolean);return on.map(n=>{const t=blockTags().find(x=>x.name===n);return t?tagMeaning(t):''}).filter(Boolean)}
+function rbTags(box){const h=box.querySelector('#rb_tags');if(!h)return;const on=(box.dataset.tags||'').split('|').filter(Boolean),all=blockTags(),left=all.filter(t=>!on.includes(t.name));
+ h.innerHTML=on.map(n=>`<span class="chip" data-tgx="${esc(n)}" style="cursor:pointer">${esc(n)} ×</span>`).join(' ')+(left.length?` <select id="rb_tgsel"><option value="">+ Add tag…</option>${left.map(t=>`<option>${esc(t.name)}</option>`).join('')}</select>`:'')+(all.length?'':'<span class="note">No tag with blocking rules yet. In Play tags, write the meaning like: M blocks back.</span>');
+ const ov=(()=>{try{olMerge(MAD.run.f(boxVals(box)),tagTexts(box));return olMerge.hit}catch(e){return[]}})();
+}
+function boxVals(box){const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());return v}
 function rbDraw(box){const host=box.querySelector('#rb_svg');if(!host||typeof svgOf!=='function'||typeof olDraw!=='function')return;
  const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());
  const s=/left/.test(v.poa)?-1:1,d=baseDraw();addDefense(d.t,'4-3-4');
  Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).slice(0,1).forEach(k=>{const l=v[k];if(d.t[l]){d.t[l].x=s>0?343:127;d.t[l].y=LOS;d.t[l].on=1}});
- d.l=[];try{olDraw(d,MAD.run.f(v),s)}catch(e){}
+ d.l=[];try{olDraw(d,olMerge(MAD.run.f(v),tagTexts(box)),s)}catch(e){}
  const ol=OLK.filter(k=>d.t[k].on).sort((a,b)=>d.t[a].x-d.t[b].x),sel=box.dataset.sel||'',K=s>0?{PST:ol[4],PSG:ol[3],C:ol[2],BSG:ol[1],BST:ol[0]}:{PST:ol[0],PSG:ol[1],C:ol[2],BSG:ol[3],BST:ol[4]};
+ {const nt=box.querySelector('#rb_tgnote');if(nt){const ov=olMerge.hit||[];nt.textContent=ov.length?'Tags replace the table for: '+[...new Set(ov)].join(', '):''}}
  host.innerHTML=svgOf(d,K[sel]||(/^te/.test(sel)?v['p_'+sel]:'')||'');host._d=d}
 /* typed assignments: one per line, e.g. "PST, PSG, combo down to Mike" / "BSG pull wrap to Hawk" / "backside trap slam" (verbs go inside to out) */
 function rbTyped(txt){const keys=Object.keys(OLVN).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')),VX=new RegExp('\\b('+keys.join('|')+')\\b','gi'),TEL=teLet().map(x=>x.toLowerCase());
@@ -251,6 +261,7 @@ const MAD={
   <div>Read ${mIn('read','(optional) e.g. backside end',200)}</div>
   <table class="rbt"><thead><tr><th>Lineman</th><th>Verb</th><th>With</th><th>Target</th><th></th></tr></thead><tbody>${OLB.map(k=>rbRow(k,ORDN[k])).join('')}</tbody><tbody id="rb_te"></tbody></table>
   <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ Add tight end</button> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
+  <div class="lab" style="margin-top:10px">Tags on this play <span class="note">(preview only; a tag replaces the table's rule for the players it names)</span></div><div id="rb_tags"></div><div class="note" id="rb_tgnote"></div>
   <div class="lab" style="margin-top:10px">Or type it</div>
   <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
   <div class="note" id="rb_und" style="margin:4px 0"></div><button type="button" class="btn" id="rb_apply">Apply to table</button>
@@ -260,6 +271,9 @@ const MAD={
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
    rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=(a[6]||a[0])==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
   after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet()),1));const r=tb.lastElementChild,set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
+   box.addEventListener('change',e=>{if(e.target.id==='rb_tgsel'&&e.target.value){box.dataset.tags=((box.dataset.tags||'')+'|'+e.target.value).replace(/^\|/,'');rbTags(box);rbDraw(box)}});
+   box.addEventListener('click',e=>{const x=e.target.closest('[data-tgx]');if(x){box.dataset.tags=(box.dataset.tags||'').split('|').filter(n=>n&&n!==x.dataset.tgx).join('|');rbTags(box);rbDraw(box)}});
+   rbTags(box);
    box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
    $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
