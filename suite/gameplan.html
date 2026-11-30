@@ -522,16 +522,21 @@ $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Sta
 const LIB={q:'',f:'all',sel:new Set(),pp:10,kind:'formation',on:''};
 function libTerms(){const g=glossary();if(!g)return[];const ty=LIB.kind==='concept'?['pass','run']:['formation'];return ty.flatMap(x=>GL.active(g,x)).sort((a,b)=>a.name.localeCompare(b.name))}
 const libFms=()=>{const g=glossary();return g?GL.active(g,'formation').filter(t=>t.draw&&t.draw.t).sort((a,b)=>a.name.localeCompare(b.name)):[]};
+/* structure (3x1 / 2x2 ...) is read from the name, aliases or meaning: a concept shows only on formations of the same structure; no structure written = shows everywhere */
+const STX=/(?:^|[^0-9])([1-4]\s?x\s?[1-3])(?![0-9])/i,stOf=(...xs)=>{for(const x of xs){const m=STX.exec(String(x||''));if(m)return m[1].toLowerCase().replace(/\s/g,'')}return''};
+const stMean=t=>String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');
+const stTerm=t=>t?stOf(t.name,(t.aliases||[]).join(' '),stMean(t)):'';
+function libStruct(){const g=glossary(),f=g&&(GL.byId(g,LIB.on)||libFms()[0]);return f?stTerm(f):''}
 function libBase(){const g=glossary(),f=g&&(GL.byId(g,LIB.on)||libFms()[0]);return f?{d:stdDraw(f,''),name:f.name}:{d:baseDraw(),name:'Base'}}
 const libPers=t=>LIB.kind==='concept'?(t.rt?(t.type==='run'?'Run':'Pass'):''):t.draw&&t.draw.t?(digits(t.draw.pers)||persOf({t:t.draw.t}).code||'?'):'';
 function libDraw(t){if(t.type==='run'||t.type==='pass'){if(!t.rt)return null;const d=clone(libBase().d);d.l=[];applyConcept(d,t.rt);return d}const d=stdDraw(t,'');return d||null}
 function libOpen(){const g=glossary();if(!g)return toast('No glossary on this device yet (open with signal once)');
- const isC=LIB.kind==='concept',dn=t=>isC?!!t.rt:!!(t.draw&&t.draw.t),grp=t=>isC?(t.rt?(t.type==='run'?'Run concepts':'Pass concepts'):'No drawing yet'):(libPers(t)?libPers(t)+' personnel':'No drawing yet'),all=libTerms(),drawn=all.filter(dn).length,pers=[...new Set(all.map(libPers).filter(Boolean))].sort();
+ const isC=LIB.kind==='concept',fst=isC&&!LIB.allst?libStruct():'',dn=t=>isC?!!t.rt:!!(t.draw&&t.draw.t),grp=t=>isC?(t.rt?(t.type==='run'?'Run concepts':'Pass concepts'):'No drawing yet'):(libPers(t)?libPers(t)+' personnel':'No drawing yet'),all0=libTerms(),all=fst?all0.filter(t=>{const c=stTerm(t);return!c||c===fst}):all0,hid=all0.length-all.length,drawn=all.filter(dn).length,pers=[...new Set(all.map(libPers).filter(Boolean))].sort();
  const u=LIB.q.trim().toUpperCase(),show=all.filter(t=>(!u||t.name.toUpperCase().includes(u)||(t.aliases||[]).some(a=>String(a).toUpperCase().includes(u)))&&(LIB.f==='all'||(LIB.f==='todo'&&!dn(t))||(LIB.f==='done'&&dn(t))||LIB.f===libPers(t)));
  const groups={};show.forEach(t=>{const k=grp(t);(groups[k]=groups[k]||[]).push(t)});
  const keys=Object.keys(groups).sort((a,b)=>(a==='No drawing yet')-(b==='No drawing yet')||a.localeCompare(b));
  const fchip=(v,l)=>`<button class="chip ${LIB.f===v?'on':''}" data-lf="${v}">${l}</button>`;
- const exact=all.some(t=>t.name.toUpperCase()===u);
+ const exact=all0.some(t=>t.name.toUpperCase()===u);
  $('mbox').style.width='min(760px,96vw)';
  const fms=libFms(),bs=libBase();
  $('mbox').innerHTML=`<div class="chips" style="margin-bottom:6px"><button class="chip ${!isC?'on':''}" data-lk="formation">Formations</button><button class="chip ${isC?'on':''}" data-lk="concept">Concepts</button></div>
@@ -541,7 +546,7 @@ function libOpen(){const g=glossary();if(!g)return toast('No glossary on this de
  :`<div class="note">Every formation in your glossary. Tap Draw to set its standard drawing; the grid, Draw all looks and new blocks start from it. Select formations to print them.</div>`}
  <input id="lb_q" value="${esc(LIB.q)}" placeholder="Search, or type a new ${isC?'concept':'formation'} name" autocomplete="off" style="width:100%;padding:10px;margin:6px 0">
  ${u&&!exact?(isC?`<div class="row" style="margin-bottom:6px"><button class="btn pri" data-ladd="pass">Add “${esc(LIB.q.trim())}” as a pass concept</button><button class="btn" data-ladd="run">as a run concept</button></div>`:`<button class="btn pri" data-ladd="formation" style="width:100%;margin-bottom:6px">Add “${esc(LIB.q.trim())}” as a new formation</button>`):''}
- <div class="chips" style="margin-bottom:6px">${fchip('all','All')}${fchip('todo','Not drawn')}${fchip('done','Drawn')}${pers.map(x=>fchip(x,isC?x:x+'p')).join('')}</div>
+ ${isC&&(fst||LIB.allst)?`<div class="note" style="margin:4px 0">${LIB.allst?'Showing every structure.':'Showing concepts for '+esc(fst)+' formations only'+(hid?' ('+hid+' hidden).':'.')} <button class="chip" data-lst="1" style="min-height:0;padding:2px 9px">${LIB.allst?'Match the formation':'Show all structures'}</button></div>`:''}<div class="chips" style="margin-bottom:6px">${fchip('all','All')}${fchip('todo','Not drawn')}${fchip('done','Drawn')}${pers.map(x=>fchip(x,isC?x:x+'p')).join('')}</div>
  <div id="lb_l" style="max-height:52vh;overflow:auto">${keys.map(k=>`<div class="lab" style="margin-top:8px;display:flex;justify-content:space-between"><span>${esc(k)} (${groups[k].length})</span>${k!=='No drawing yet'?`<button class="chip" data-lgrp="${esc(k)}" style="min-height:0;padding:2px 9px">Select all ${isC?esc(k.split(' ')[0].toLowerCase()):esc(k.split(' ')[0])+'p'}</button>`:''}</div>`+groups[k].map(t=>{const d=libDraw(t);return`<div style="display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0">
    <input type="checkbox" data-lsel="${esc(t.id)}" ${LIB.sel.has(t.id)?'checked':''} ${d?'':'disabled'} style="width:22px;height:22px">
    <div style="width:120px;flex:none">${d?`<div style="pointer-events:none">${svgOf(d)}</div>`:'<span class="note">no drawing yet</span>'}</div>
@@ -556,6 +561,7 @@ function libOpen(){const g=glossary();if(!g)return toast('No glossary on this de
  $('lb_pp').onchange=e=>{LIB.pp=+e.target.value};{const on=$('lb_on');if(on)on.onchange=e=>{LIB.on=e.target.value;libOpen()}}
  $('mbox').onclick=e=>{const T=x=>e.target.closest(x),G0=glossary();let b;
   if(b=T('[data-lk]')){LIB.kind=b.dataset.lk;LIB.f='all';LIB.sel.clear();return libOpen()}
+  if(b=T('[data-lst]')){LIB.allst=!LIB.allst;return libOpen()}
   if(b=T('[data-lf]')){LIB.f=b.dataset.lf;return libOpen()}
   if(b=T('[data-lsel]')){const id=b.dataset.lsel;b.checked?LIB.sel.add(id):LIB.sel.delete(id);return libOpen()}
   if(b=T('[data-lgrp]')){const k=b.dataset.lgrp;show.filter(t=>libDraw(t)&&grp(t)===k).forEach(t=>LIB.sel.add(t.id));return libOpen()}
