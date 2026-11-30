@@ -127,7 +127,7 @@ function renderHome(){const act=G.terms.filter(t=>t.status==='active'),rvl=GL.re
 /* ---- fill-in-the-blanks definition builder: writes the meaning in the sentence shapes Draw all looks can read ---- */
 /* ---- blocking verbs: the base set (Noah, 11/30). [name, sentence the drawing code reads, connector, group, target kind, other names]. Target kind: auto = the app works it out from the lineman's job, pick = the coach picks (second-level player). Any target typed or picked overrules the automatic one. ---- */
 const OLV0=[
- ['Pull trap','pulls and traps','','Gap scheme','auto','kick, kicks out, pulls and kicks out, trap, traps, pull and trap'],
+ ['Pull trap','pulls and traps','','Gap scheme','auto','kick, pulls and kicks out, trap, traps, pull and trap'],
  ['Pull wrap','pulls and wraps for','','Gap scheme','pick','wrap, wraps for, pull and wrap'],
  ['Combo','combos','to','Gap scheme','pick','combo with, combos with, double team, double teams, down combo, combo down'],
  ['Down','down blocks','','Gap scheme','auto','down block, block back, blocks back, block back gap, block backside gap'],
@@ -135,6 +135,7 @@ const OLV0=[
  ['Solo','solos','','Inside zone','auto','base, base block, base blocks'],
  ['Flip','flips','','Outside zone','auto',''],
  ['Press','presses','','Outside zone','auto',''],
+ ['Kick out','kicks out','','Tight end','auto','kick out, same-side trap, same side trap'],
  ['Insert','inserts for','','Tight end','pick','iso, same-side wrap, same side wrap'],
  ['Arc release','arc releases to','','Extra verbs','pick','arc, arc releases'],
  ['Climb','climbs to','','Extra verbs','pick','climbs'],
@@ -170,6 +171,7 @@ const tgOpt=x=>{x=String(x||'').trim().toLowerCase();return tgAll().find(o=>o.to
 /* what the app works out by itself for each verb, by lineman (play side is the side the play goes to) */
 function rbAuto(id,vn){const O=['BST','BSG','C','PSG','PST'],i=O.indexOf(id),te=i<0;
  if(vn==='Pull trap')return'the first man outside the tackle';
+ if(vn==='Kick out')return'the play-side DE';
  if(vn==='Down')return te?'the C gap':['the backside C gap','the backside B gap','the backside A gap','the A gap','the B gap'][i];
  if(vn==='Slam')return te?'his play-side gap':['the backside B gap','the backside A gap','the A gap','the B gap','the C gap'][i];
  if(vn==='Solo')return'the man on him';
@@ -265,7 +267,7 @@ const MAD={
   <div class="lab" style="margin-top:10px">Or type it</div>
   <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
   <div class="note" id="rb_und" style="margin:4px 0"></div><button type="button" class="btn" id="rb_apply">Apply to table</button>
-  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></div>
+  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><span style="display:flex;gap:6px"><button type="button" class="btn" id="rb_hand">Draw by hand</button><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></span></div>
   <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes.</div></div></div></div>`,
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
@@ -274,6 +276,7 @@ const MAD={
    box.addEventListener('change',e=>{if(e.target.id==='rb_tgsel'&&e.target.value){box.dataset.tags=((box.dataset.tags||'')+'|'+e.target.value).replace(/^\|/,'');rbTags(box);rbDraw(box)}});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-tgx]');if(x){box.dataset.tags=(box.dataset.tags||'').split('|').filter(n=>n&&n!==x.dataset.tgx).join('|');rbTags(box);rbDraw(box)}});
    rbTags(box);
+   $('rb_hand').onclick=()=>{if(!t||!t.id){toast('Save the concept first, then draw by hand');return}location.href='gameplan.html'+location.search+'#draw:'+t.id};
    box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
    $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
