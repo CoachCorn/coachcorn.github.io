@@ -51,7 +51,7 @@ const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));re
 addEventListener('storage',e=>{if(e.key==='suite_sync'){let n=false;try{const x=JSON.parse(e.newValue);n=!!(x&&x.token&&x.exp>Date.now())}catch(_){}if(n!==SIGNED)location.reload()}});
 const PROGRAM=SIGNED?(new URLSearchParams(location.search).get('program')||'deer-creek'):'demo';
 if(!SIGNED&&window.DefVocab)DefVocab.demoGlossary(PROGRAM);
-const TYPES=[['formation','Formations'],['ftag','Formation tags'],['motion','Motion / Shift'],['tag','Play tags'],['run','Run concepts'],['pass','Pass concepts'],['oneword','One words'],...(SIGNED?[['glf','Green light']]:[]),['route','Routes'],['front','Fronts'],['frontmod','Front tags'],['coverage','Coverages'],['shell','Shells']];
+const TYPES=[['formation','Formations'],['ftag','Formation tags'],['motion','Motion / Shift'],['tag','Play tags'],['run','Run concepts'],['blockverb','Blocking verbs'],['pass','Pass concepts'],['oneword','One words'],...(SIGNED?[['glf','Green light']]:[]),['route','Routes'],['front','Fronts'],['frontmod','Front tags'],['coverage','Coverages'],['shell','Shells']];
 const DEF_SIDE=t=>['front','frontmod','coverage','shell'].includes(t)?'D':'O';
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
@@ -102,7 +102,7 @@ function render(){setTimeout(postBack,0);
  const list=G.terms.filter(t=>(!S.type||t.type===S.type)&&(!S.review||t.needsReview)&&(!S.nodef||noDef(t))&&(!q||[t.name,...t.aliases,t.meaning.text||'',t.code||''].some(x=>GL.U(x).includes(q))))
   .sort((a,b)=>(a.status===b.status?0:a.status==='active'?-1:1)||a.type.localeCompare(b.type)||a.name.localeCompare(b.name));
  const tl=t=>(TYPES.find(x=>x[0]===t)||[t,t])[1];
- const head=canDraw(S.type)?`<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="toLib">${S.type==='formation'?'Draw formations':'Draw concepts'}</button><span class="note">${G.terms.filter(t=>t.type===S.type&&t.status==='active'&&!drawn(t)).length} not drawn yet. Opens the ${S.type==='formation'?'formation':'concept'} library in Gameplan.</span></p>`:'';
+ const head=S.type==='blockverb'?'<p class="note">Base verbs (always there): '+OLV0.map(v=>v[0]).join(', ')+'. Add your own here; each one draws like one of these.</p>':canDraw(S.type)?`<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="toLib">${S.type==='formation'?'Draw formations':'Draw concepts'}</button><span class="note">${G.terms.filter(t=>t.type===S.type&&t.status==='active'&&!drawn(t)).length} not drawn yet. Opens the ${S.type==='formation'?'formation':'concept'} library in Gameplan.</span></p>`:'';
  $('list').innerHTML=head+`<table><thead><tr><th>Term</th><th>Type</th><th>Meaning</th></tr></thead><tbody>${list.map(t=>`<tr class="r" data-id="${esc(t.id)}" style="${t.status==='retired'?'opacity:.45':''}"><td><b>${esc(t.name)}</b>${t.code?' <span class="mut">'+esc(t.code)+(t.package?' '+t.package:'')+'</span>':''}${t.needsReview?'<span class="badge">REVIEW</span>':''}${t.status==='retired'?' <span class="mut">retired</span>':''}${t.aliases.length?'<div class="mut">also '+esc(t.aliases.join(', '))+'</div>':''}</td><td class="mut">${esc(tl(t.type))}${t.uses.length?' · '+t.uses.join('/'):''}</td><td>${esc(t.meaning.text||'')||'<span class="mut">no meaning yet</span>'}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Nothing matches.</td></tr>'}</tbody></table>`;
  $('types').insertAdjacentHTML('afterbegin','<button class="chip" data-home="1" style="font-weight:700">← Categories</button>');document.querySelector('[data-home]').onclick=()=>{S.home=true;S.type='';S.review=false;S.nodef=false;S.q='';$('q').value='';render()};
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;S.review=false;if(!b.dataset.t)S.nodef=false;render()});
@@ -111,7 +111,7 @@ function render(){setTimeout(postBack,0);
  document.querySelectorAll('tr.r').forEach(r=>r.onclick=()=>edit(r.dataset.id));
  const tl0=$('toLib');if(tl0)tl0.onclick=()=>{try{parent.postMessage({open:'gameplan',gpLib:S.type==='formation'?'formation':'concept'},location.origin)}catch(e){}if(parent===window)location.href='gameplan.html#lib-'+(S.type==='formation'?'formation':'concept')}}
 /* ---- home: one tile per category with badges for what still needs work (like a locker with new items) ---- */
-const drawn=t=>t.type==='run'||t.type==='pass'?!!t.rt:!!(t.draw&&t.draw.t),canDraw=k=>['formation','run','pass'].includes(k);
+const drawn=t=>t.type==='run'||t.type==='pass'?(!!t.rt||!!(t.links&&t.links.mirror_of)):!!(t.draw&&t.draw.t),canDraw=k=>['formation','run','pass'].includes(k);
 function renderHome(){const act=G.terms.filter(t=>t.status==='active'),rvl=GL.reviewList(G);
  const tile=(k,l)=>{const ts=act.filter(t=>t.type===k),nd=ts.filter(t=>noDef(t)||t.needsReview).length,ud=canDraw(k)?ts.filter(t=>!drawn(t)).length:0,work=nd+ud;
   return`<button class="tile" data-cat="${k}" style="position:relative;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card,#151c24);color:inherit;min-height:96px;cursor:pointer">
@@ -119,14 +119,14 @@ function renderHome(){const act=G.terms.filter(t=>t.status==='active'),rvl=GL.re
    <div style="font-weight:800;font-size:16px">${esc(l)}</div><div class="note" style="margin-top:2px">${ts.length} term${ts.length===1?'':'s'}</div>
    ${nd?`<div style="margin-top:6px;font-size:13px;color:var(--warn,#f2b632)">${nd} need${nd===1?'s':''} a definition</div>`:''}
    ${ud?`<div style="margin-top:2px;font-size:13px;color:var(--warn,#f2b632)">${ud} not drawn yet</div>`:''}</button>`};
- const used=TYPES.filter(([k])=>act.some(t=>t.type===k)||['formation','ftag','motion','tag','run','pass','oneword'].includes(k));
+ const used=TYPES.filter(([k])=>act.some(t=>t.type===k)||['formation','ftag','motion','tag','run','pass','oneword','blockverb'].includes(k));
  $('types').innerHTML='';
  $('list').innerHTML=`${rvl.length?`<button class="tile" data-cat="__review" style="width:100%;text-align:left;padding:12px 14px;border:1px solid var(--warn,#f2b632);border-radius:14px;background:transparent;color:inherit;margin-bottom:12px;cursor:pointer"><b>Review: ${rvl.length} new word${rvl.length===1?'':'s'}</b> <span class="note">added from the Almanac, the grid or an import; check spelling, define, or retire</span></button>`:''}
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px">${used.map(([k,l])=>tile(k,l)).join('')}</div>`;
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const k=b.dataset.cat;S.home=false;if(k==='__review'){S.review=true;S.type=''}else{S.type=k;S.review=false}S.nodef=false;render()})}
 /* ---- fill-in-the-blanks definition builder: writes the meaning in the sentence shapes Draw all looks can read ---- */
 /* ---- blocking verbs: the base set (Noah, 11/30). [name, sentence the drawing code reads, connector, group, target kind, other names]. Target kind: auto = the app works it out from the lineman's job, pick = the coach picks (second-level player). Any target typed or picked overrules the automatic one. ---- */
-const OLV=[
+const OLV0=[
  ['Pull trap','pulls and traps','','Gap scheme','auto','kick, kicks out, pulls and kicks out, trap, traps, pull and trap'],
  ['Pull wrap','pulls and wraps for','','Gap scheme','pick','wrap, wraps for, pull and wrap'],
  ['Combo','combos','to','Gap scheme','pick','combo with, combos with, double team, double teams, down combo, combo down'],
@@ -145,13 +145,22 @@ const OLV=[
  ['Lead up','pulls and leads up on','','Extra verbs','pick','lead, leads up on, lead up on'],
  ['Log','pulls and logs','','Extra verbs','auto','logs, pull and log']],
  OLVN={},ORDN={PST:'Play-Side Tackle',PSG:'Play-Side Guard',C:'Center',BSG:'Backside Guard',BST:'Backside Tackle'};
-OLV.forEach((v,i)=>[v[0],v[1],...v[5].split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean).forEach(k=>{if(!(k in OLVN))OLVN[k]=i}));
+const OLV=[...OLV0];
+/* the base verbs plus the program's own (Glossary > Blocking verbs); each custom verb draws like one base verb */
+function olvBuild(){OLV.length=0;OLV.push(...OLV0);
+ try{if(typeof G!=='undefined'&&G)G.terms.filter(t=>t.type==='blockverb'&&t.status==='active'&&t.verb&&OLSENT[t.verb.like]).forEach(t=>{const b=OLV0.find(v=>v[0]===t.verb.like);OLV.push([t.name,t.name.toLowerCase(),b[2],t.verb.group||b[3],b[4],(t.aliases||[]).join(','),t.verb.like])})}catch(e){}
+ Object.keys(OLVN).forEach(k=>delete OLVN[k]);OLV.forEach((v,i)=>[v[0],v[1],...v[5].split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean).forEach(k=>{if(!(k in OLVN))OLVN[k]=i}));
+ olCustom(Object.fromEntries(OLV.slice(OLV0.length).flatMap(v=>[v[1],...v[5].split(',')].map(x=>x.trim().toLowerCase().replace(/\s+/g,' ')).filter(Boolean).map(k=>[k,OLSENT[v[6]]]))))}
+const olLike=vn=>{const v=OLV[OLVN[String(vn).toLowerCase()]];return v?(v[6]||v[0]):''};
+olvBuild();
 const G1T=['the A gap','the B gap','the C gap','the D gap','the backside A gap','the backside B gap','the backside C gap'],
  G2T=['the 2nd level A gap','the 2nd level B gap','the 2nd level C gap','the 2nd level D gap','the backside 2nd level A gap','the backside 2nd level B gap'],
  TECT=[['the man on him'],['the next man inside'],['the next man outside'],['the 3 tech','the 3-tech'],['the nose','the nose / shade'],['the DE','the DE'],['the backer','the backer'],['the backside inside LB','the backside inside LB'],['the playside inside LB','the playside inside LB']];
 /* the program's own letters from Setup (Almanac lists): TE slots M A F, back slots B T */
 function setLet(key,defs){let L=null;try{L=(JSON.parse(localStorage.getItem(ALMK()))||{}).lists}catch(e){}const a=(L&&L[key])||[];return defs.map((d,i)=>String(a[i]||d).toUpperCase().trim()).filter((v,i,A)=>v&&A.indexOf(v)===i)}
 const teLet=()=>setLet('pTE',['M','A','F']),rbLet=()=>setLet('pRB',['B','T']);
+/* a mirror (Carolina of Panther) is the same blocking with left and right swapped */
+const flipLR=x=>String(x||'').replace(/to the (left|right)\b/i,(m,w)=>'to the '+(w.toLowerCase()==='left'?'right':'left'));
 const OLF=['the A gap','the B gap','the C gap','the D gap','the man on him'],OLB=['PST','PSG','C','BSG','BST'],RAIM=[['the midline of the center (inside zone)','the midline of the center'],['the inside leg of the TE (wide / outside zone)','the inside leg of the TE'],['the inside leg of the 2nd puller (gap)','the inside leg of the 2nd puller']];
 /* defenders by the program's own Defensive Setup letters, so a program that calls its Mike something else sees its own name here */
 const dvPos=()=>{try{return(window.DefVocab&&DefVocab(PROGRAM,SIGNED).positions())||[]}catch(e){return[]}};
@@ -169,11 +178,11 @@ function rbAuto(id,vn){const O=['BST','BSG','C','PSG','PST'],i=O.indexOf(id),te=
 function rbTOpts(id,vn){const v=OLV[OLVN[String(vn).toLowerCase()]];if(!v)return'<option value="">—</option>';
  const op=a=>`<option value="${esc(a[0])}">${esc(a[1]||a[0])}</option>`,og=(l,arr)=>`<optgroup label="${l}">${arr.map(op).join('')}</optgroup>`,auto=v[4]==='auto';
  const defs=[...defT(),...TECT.filter(x=>auto||/backer|inside LB/.test(x[0]))];
- return`<option value="">${auto?'Auto: '+rbAuto(id,v[0]):'Pick a target…'}</option>`+og('Defender',defs)+(auto?og('First level',G1T.map(x=>[x])):'')+og('Second level',G2T.map(x=>[x]))}
-const vSel=id=>`<select data-m="${id}" style="max-width:100%"><option value="">—</option>${['Gap scheme','Inside zone','Outside zone','Tight end','Extra verbs'].map(g=>`<optgroup label="${g}">${OLV.filter(v=>v[3]===g).map(v=>`<option>${v[0]}</option>`).join('')}</optgroup>`).join('')}</select>`;
+ return`<option value="">${auto?'Auto: '+rbAuto(id,v[6]||v[0]):'Pick a target…'}</option>`+og('Defender',defs)+(auto?og('First level',G1T.map(x=>[x])):'')+og('Second level',G2T.map(x=>[x]))}
+const vSel=id=>`<select data-m="${id}" style="max-width:100%"><option value="">—</option>${[...new Set(OLV.map(v=>v[3]))].map(g=>`<optgroup label="${g}">${OLV.filter(v=>v[3]===g).map(v=>`<option>${v[0]}</option>`).join('')}</optgroup>`).join('')}</select>`;
 function rbRow(id,who,te){return `<tr data-rid="${id}"><td>${who}</td><td>${vSel('a_'+id)}</td><td>${mSel('w_'+id,OLB.map(k=>'with the '+k),'—')} ${mSel('f_'+id,OLF,'from…')}</td><td><select data-m="t_${id}" style="max-width:100%"></select></td><td>${te?'<button type="button" class="btn" data-rbx style="min-height:28px;padding:2px 8px">×</button>':''}</td></tr>`}
 function rbSync(box){box.querySelectorAll('.rbt tr[data-rid]').forEach(r=>{const id=r.dataset.rid,a=r.querySelector('[data-m^="a_"]'),w=r.querySelector('[data-m^="w_"]'),fr=r.querySelector('[data-m^="f_"]'),t=r.querySelector('[data-m^="t_"]');if(!a||!w||!t)return;
-  const on=a.value==='Combo';w.style.visibility=on?'visible':'hidden';if(!on)w.value='';if(fr){fr.style.display=on?'':'none';if(!on)fr.value=''}
+  const on=olLike(a.value)==='Combo';w.style.visibility=on?'visible':'hidden';if(!on)w.value='';if(fr){fr.style.display=on?'':'none';if(!on)fr.value=''}
   const key=a.value+'|'+id;if(t.dataset.k!==key){const prev=t.value;t.innerHTML=rbTOpts(id,a.value);t.dataset.k=key;if(prev&&[...t.options].some(o=>o.value===prev))t.value=prev}
   t.disabled=!a.value;r.style.opacity=a.value?1:.6;r.classList.toggle('rbsel',box.dataset.sel===id)})}
 /* the live preview draws the rules with the same engine as Draw all looks (shared/oldraw.js), on a generic 4-3 front */
@@ -198,8 +207,8 @@ function rbTyped(txt){const keys=Object.keys(OLVN).sort((a,b)=>b.length-a.length
   if(!it.ids.length){it.flag='No lineman found';out.push(it);return}
   it.verbs=vm.map(x=>OLV[OLVN[x[1].toLowerCase().replace(/\s+/g,' ')]][0]);
   const last=vm[vm.length-1],rest=low.slice(last.index+last[0].length);
-  const wm=rest.match(/with\s+(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/);if(wm)it.w=wm[1]==='center'?'C':wm[1].toUpperCase();
-  let tx=rest.replace(/with\s+(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/,'').replace(/^\s*(down\s+)?(to|on|for)?\s*/,'').replace(/^the\s+/,'').trim();
+  let wm=rest.match(/with\s+(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/);if(!wm&&/\bwith$/.test(last[0]))wm=rest.match(/^\s*(?:the\s+)?(pst|psg|bsg|bst|center|c)\b/);if(wm)it.w=wm[1]==='center'?'C':wm[1].toUpperCase();
+  let tx=rest.replace(wm?wm[0]:'',' ').replace(/^\s*(down\s+)?(to|on|for)?\s*/,'').replace(/^the\s+/,'').trim();
   if(tx){const g=n=>`the ${n}`;let o='';
    if(/backside\s+(inside\s+(lb|backer)|ilb)|\bbsilb\b/.test(tx))o='the backside inside LB';else if(/playside\s+(inside\s+(lb|backer)|ilb)|\bpsilb\b/.test(tx))o='the playside inside LB';
    else if((m=tx.match(/(?:backside|bs)\s+(?:(2nd|second)\s+level\s+)?([abcd])\s+gap/)))o=tgOpt('the backside '+(m[1]?'2nd level ':'')+m[2]+' gap');
@@ -215,7 +224,7 @@ function rbExplain(items){return items.map(it=>{const nm=it.ids.map(i=>/^TE:/.te
   return`<div style="padding:3px 0;border-top:1px solid var(--line)">${esc(it.line)} <span class="mut">→</span> ${it.flag?'<span style="color:var(--warn)">'+esc(it.flag)+'</span>':'<b>'+esc(nm)+'</b> · '+esc(it.verbs.join(' / '))+' · '+(it.tg?esc(it.tg):'target auto')+(it.w?' · with '+it.w:'')}</div>`}).join('')}
 function rbApply(box,items){let n=0;items.filter(i=>!i.flag).forEach(it=>{it.ids.forEach((id0,ix)=>{let id=id0;if(/^TE:/.test(id)){const l=id.slice(3);let r=[...box.querySelectorAll('[data-m^="p_te"]')].find(e=>e.value===l);if(!r){box._addTe&&box._addTe(l);r=[...box.querySelectorAll('[data-m^="p_te"]')].find(e=>e.value===l)}if(!r)return;id=r.dataset.m.slice(2)}
   const vb=it.verbs.length===it.ids.length?it.verbs[ix]:it.verbs[0],set=(k,x)=>{const e=box.querySelector(`[data-m="${k}_${id}"]`);if(e)e.value=x};set('a',vb);rbSync(box);
-  if(vb==='Combo'&&it.ids.length>1){const o=it.ids.filter(z=>z!==id0)[0];if(OLB.includes(o))set('w','with the '+o)}else if(it.w)set('w','with the '+it.w);
+  if(olLike(vb)==='Combo'&&it.ids.length>1){const o=it.ids.filter(z=>z!==id0)[0];if(OLB.includes(o))set('w','with the '+o)}else if(it.w)set('w','with the '+it.w);
   set('t',it.tg);n++});});rbSync(box);return n}
 const MP=['X','Z','H','Y','M','A','F','B','T','Q'],MOL=['LT','LG','C','RG','RT'],SIDES=['left','right','field','boundary'];
 const mSel=(id,opts,ph)=>`<select data-m="${id}" style="max-width:100%">${ph?`<option value="">${ph}</option>`:''}${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
@@ -249,7 +258,7 @@ const MAD={
   <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes.</div></div></div></div>`,
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
-   rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=a[0]==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
+   rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=(a[6]||a[0])==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
   after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet()),1));const r=tb.lastElementChild,set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
    box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
@@ -274,7 +283,7 @@ const MAD={
   f:v=>`${v.who?v.who+' ':''}${v.chg}${v.chg?' ':''}on ${v.on}.`},
  oneword:{h:'What it calls',b:()=>`Formation ${mIn('fm','e.g. Trips',110)} Left hash ${mIn('L','call',120)} Right hash ${mIn('R','call',120)} ${mIn('x','anything else (optional)',200)}`,
   f:v=>`${v.fm||''}${v.fm?'. ':''}${v.L?'Left hash '+v.L+'. ':''}${v.R?'Right hash '+v.R+'. ':''}${v.x||''}`.trim()}};
-function madRender(ty,t){const box=$('e_mad');if(!box)return;$('mbox').style.width=ty==='run'?'min(1120px,96vw)':'';const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
+function madRender(ty,t){const box=$('e_mad');if(!box)return;if(ty==='run')olvBuild();$('mbox').style.width=ty==='run'?'min(1120px,96vw)':'';const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Build the definition</b><span class="note">${esc(M.h)}</span></div><div style="margin:8px 0;line-height:2.3">${M.b()}</div><div class="note" id="mad_pv" style="margin-bottom:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mad_add">Add to meaning</button><button class="btn" id="mad_rep">Replace meaning</button></div>`;
  const val=()=>{const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());return v},pv=()=>{$('mad_pv').textContent='Preview: '+M.f(val())};
  const sy=()=>{if(M.sync)M.sync(box,val())};if(M.init)M.init(box,t);if(M.after)M.after(box,pv,t);
@@ -299,16 +308,24 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
   <div class="lab">Call from the left hash / right hash (optional)</div><div style="display:flex;gap:8px"><input type="text" id="e_owl" style="flex:1" value="${esc(h.L||'')}" placeholder="Left hash"><input type="text" id="e_owr" style="flex:1" value="${esc(h.R||'')}" placeholder="Right hash"></div>
   <div class="lab">Adds this play tag (optional)</div><input type="text" id="e_owg" style="width:100%" value="${esc(w.tg||'')}">
   <div class="lab">Analysis name (optional)</div><input type="text" id="e_owa" style="width:100%" value="${esc(w.an||'')}"></div>`})()}
+ ${tv==='run'||!t?`<div id="e_mirw" style="display:${tv==='run'?'block':'none'}"><div class="lab">Mirror of (optional)</div><select id="e_mir" style="width:100%"><option value="">(not a mirror)</option>${(G?G.terms:[]).filter(x=>x.type==='run'&&x.status==='active'&&(!t||x.id!==t.id)).map(x=>`<option value="${esc(x.id)}" ${t&&t.links.mirror_of===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="note" id="e_mirn"></div></div>`:''}
+ ${tv==='blockverb'||!t?`<div id="e_vb" style="display:${tv==='blockverb'?'block':'none'};border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><b>Blocking verb</b> <span class="note">a verb borrows one of the base drawings, so the app always knows what to draw</span>
+  <div class="lab">Group</div><select id="e_vbg" style="width:100%">${['Gap scheme','Inside zone','Outside zone','Tight end','Extra verbs'].map(x=>`<option ${t&&t.verb&&t.verb.group===x?'selected':''}>${x}</option>`).join('')}</select>
+  <div class="lab">Who uses it</div><select id="e_vbw" style="width:100%">${['Offensive line','Tight end','Either'].map(x=>`<option ${t&&t.verb&&t.verb.who===x?'selected':''}>${x}</option>`).join('')}</select>
+  <div class="lab">Draws like</div><select id="e_vbl" style="width:100%"><option value="">(pick one)</option>${Object.keys(OLSENT).map(x=>`<option ${t&&t.verb&&t.verb.like===x?'selected':''}>${x}</option>`).join('')}</select>
+  <div class="note">Pull trap, Down, Slam, Solo, Flip, Press: the app works out the target. Pull wrap, Combo, Insert: you pick the second-level target.</div></div>`:''}
  <div id="e_mad" style="border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"></div>
  <div class="lab">Meaning</div><textarea id="e_m">${t?esc(t.meaning.text||''):''}</textarea>
  ${t&&t.code!=null?`<div class="lab">Technique code</div><input type="text" id="e_c" style="width:100%" value="${esc(t.code)}">`:''}
  ${t&&t.type==='coverage'?`<div class="lab">Means (coarse tags)</div><div class="chips">${G.terms.filter(x=>x.type==='shell'&&x.status==='active').map(x=>`<label class="chip"><input type="checkbox" class="e_mp" value="${esc(x.id)}" ${(t.links.maps_to||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div>`:''}
  ${t?`<p class="note">id ${esc(t.id)} · added ${esc(t.added||'')} (${esc(t.source||'')})${t.history.length>1?' · '+t.history.length+' versions: '+t.history.map(h=>esc(h.since+' '+h.name)).join(' → '):''}</p>`:''}
  <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="e_s">${t&&t.needsReview?'Approve and save':'Save'}</button>${t?`<button class="btn ${t.status==='active'?'bad':''}" id="e_r">${t.status==='active'?'Retire':'Bring back'}</button>`:''}<button class="btn" id="e_x">Cancel</button></p>`);
- $('e_x').onclick=close;madRender(tv,t);{const ts=$('e_t');if(ts)ts.onchange=()=>{$('e_ow').style.display=ts.value==='oneword'?'block':'none';madRender(ts.value,null)}}
+ $('e_x').onclick=close;madRender(tv,t);{const ts=$('e_t');if(ts)ts.onchange=()=>{$('e_ow').style.display=ts.value==='oneword'?'block':'none';const a=$('e_mirw'),b=$('e_vb');if(a)a.style.display=ts.value==='run'?'block':'none';if(b)b.style.display=ts.value==='blockverb'?'block':'none';madRender(ts.value,null)}}
+ {const mi=$('e_mir');if(mi){const sync=()=>{const x=(G?G.terms:[]).find(z=>z.id===mi.value);$('e_mad').style.display=x?'none':'block';$('e_mirn').textContent=x?'Draws as '+x.name+' flipped (left and right swap). Edit '+x.name+' to change both.':'';if(x)$('e_m').value=flipLR(x.meaning.text||'')};mi.onchange=sync;sync()}}
  const uses=()=>{const r=$('e_ur');return r?[r.checked&&'run',$('e_up').checked&&'pass'].filter(Boolean):null};
  $('e_s').onclick=()=>{load();let n=$('e_n').value.trim();if(!n){toast('Give it a name');return}
   const al=$('e_a').value.split(',').map(x=>x.trim()).filter(Boolean),mt=$('e_m').value;let term=t&&GL.byId(G,t.id);const old=term?term.name:null;
+  if((t?t.type:$('e_t').value)==='blockverb'){if(!$('e_vbl').value){toast('Pick what it draws like');return}const used=new Set();OLV0.forEach(v=>[v[0],v[1],...v[5].split(',')].map(x=>x.trim().toLowerCase()).forEach(k=>used.add(k)));if([n,...al].some(x=>used.has(x.trim().toLowerCase()))){toast('That name is already a base verb');return}}
   if(!term){const ty=$('e_t').value;const ex=GL.find(G,ty,n);if(ex){close();toast(n+' is already in the glossary');edit(ex.id);return}
    n=ty==='formation'?n.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()):n.toUpperCase();
    term=GL.add(G,{type:ty,name:n,side:DEF_SIDE(ty),source:'coach',uses:ty==='tag'?(uses()||['run','pass']):[]}).term}
@@ -319,6 +336,9 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
   const mp=[...document.querySelectorAll('.e_mp')];if(mp.length){term.links.maps_to=mp.filter(x=>x.checked).map(x=>x.value)}
   if(term.type==='oneword'){const ty=$('e_owt').value,fam=$('e_owf').value.trim(),L=$('e_owl').value.trim().toUpperCase(),Rr=$('e_owr').value.trim().toUpperCase(),tg=$('e_owg').value.trim().toUpperCase(),an=$('e_owa').value.trim();
    if(ty&&fam){const o={t:ty,fam:fam.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase())};if(L||Rr)o.byHash={L:L||Rr,R:Rr||L};if(ty==='pass')o.pp=1;if(tg)o.tg=tg;if(an)o.an=an;term.ow=o}else delete term.ow}
+  if(term.type==='blockverb'){term.verb={like:$('e_vbl').value,group:$('e_vbg').value,who:$('e_vbw').value};GL.setMeaning(term,'Draws like '+term.verb.like+'. '+term.verb.group+'. '+term.verb.who+'.')}
+  if(term.type==='run'){const mi=$('e_mir')?$('e_mir').value:'',src=mi&&GL.byId(G,mi);if(src){term.links.mirror_of=mi;GL.setMeaning(term,flipLR(src.meaning.text||''))}else delete term.links.mirror_of;
+   G.terms.filter(x=>x.type==='run'&&x.links.mirror_of===term.id).forEach(x=>{GL.setMeaning(x,flipLR(term.meaning.text||''));GL.touch(x)})}
   const u=uses();if(u&&term.type==='tag'){term.uses=u;if(!u.length)term.status='retired'}
   commit(term);close();toast('Saved '+term.name)};
  const rb=$('e_r');if(rb)rb.onclick=()=>{load();const x=GL.byId(G,t.id);x.status==='active'?GL.retire(x):GL.activate(x);x.needsReview=false;commit(x);close();toast((x.status==='active'?'Brought back ':'Retired ')+x.name)}}

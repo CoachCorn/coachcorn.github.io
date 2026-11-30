@@ -2,7 +2,12 @@
    Needs fielddraw-style globals at call time: LOS, YD, OLSP, OLK, PSW, PST, PSR, lab(). */
 /* OL rules from a run concept's meaning ("BSG pulls and traps the 1st man in the C gap", "PSG combos with the C to the M").
    PS / BS = playside / backside of the run; drawn against the defense on the drawing if there is one, else to a spot. */
-const OLRX=new RegExp('^(PS TE|BS TE|[A-Z]{1,3})\\s+((?:pulls?(?:\\s+and)?\\s+)?(?:traps?|kicks?\\s+out|wraps?(?:\\s+(?:for|to))?|leads?(?:\\s+up)?(?:\\s+(?:on|for))?|logs?)|down\\s+combos?|solos?|flips?|press(?:es)?|slams?|inserts?|base(?:\\s+blocks?)?|down(?:\\s+blocks?)?|blocks?\\s+back(?:side)?(?:\\s+gap)?|reach(?:\\s+blocks?)?|zone\\s+steps?(?:\\s+to)?|combos?|double(?:\\s+teams?)?|arc(?:\\s+releases?)?(?:\\s+to)?|hinges?|cuts?\\s+off|scoops?|climbs?(?:\\s+to)?|blocks?)(?:\\s+with\\s+the\\s+(\\w+))?(?:\\s+from\\s+(?:the\\s+)?([abcd]\\s+gap|man on him))?(?:\\s+(?:to|for|on)(?=\\s))?(?:\\s+(.+?))?\\.?$','i');
+function olRxBuild(ex){return new RegExp('^(PS TE|BS TE|[A-Z]{1,3})\\s+('+ex+'(?:pulls?(?:\\s+and)?\\s+)?(?:traps?|kicks?\\s+out|wraps?(?:\\s+(?:for|to))?|leads?(?:\\s+up)?(?:\\s+(?:on|for))?|logs?)|down\\s+combos?|solos?|flips?|press(?:es)?|slams?|inserts?|base(?:\\s+blocks?)?|down(?:\\s+blocks?)?|blocks?\\s+back(?:side)?(?:\\s+gap)?|reach(?:\\s+blocks?)?|zone\\s+steps?(?:\\s+to)?|combos?|double(?:\\s+teams?)?|arc(?:\\s+releases?)?(?:\\s+to)?|hinges?|cuts?\\s+off|scoops?|climbs?(?:\\s+to)?|blocks?)(?:\\s+with\\s+the\\s+(\\w+))?(?:\\s+from\\s+(?:the\\s+)?([abcd]\\s+gap|man on him))?(?:\\s+(?:to|for|on)(?=\\s))?(?:\\s+(.+?))?\\.?$','i')}
+let OLRX=olRxBuild('');
+/* coach-added verbs (Glossary > Blocking verbs) each draw like one base verb: olCustom({'seals':'slams'}) */
+const OLSENT={'Pull trap':'pulls and traps','Pull wrap':'pulls and wraps for','Combo':'combos','Down':'down blocks','Slam':'slams','Solo':'solos','Flip':'flips','Press':'presses','Insert':'inserts for'};
+let OLCUS={};
+function olCustom(m){OLCUS=m||{};OLRX=olRxBuild(Object.keys(OLCUS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')).join('|')+(Object.keys(OLCUS).length?'|':''))}
 const unlab=k=>{if(/^(PST|PSG|BSG|BST|C|LT|LG|RG|RT|PS TE|BS TE)$/.test(k))return k;for(const sl of [...PSW,...PST,...PSR])if(lab(sl)===k)return sl;return k};
 function olRules(text){return String(text||'').split(/\.\s+|\.$|;\s*|\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(OLRX);return m?{p:m[1].toUpperCase(),a:m[2].toLowerCase(),w:(m[3]||'').toUpperCase(),fr:(m[4]||'').toLowerCase(),tg:(m[5]||'').toLowerCase()}:null}).filter(Boolean)}
 function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.length)return 0;
@@ -37,7 +42,7 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
   if((m=tg.match(/^the\s+([a-z]{1,3})$/i)))return lab(m[1].toUpperCase(),p.x)||spot(gx.b,LOS-5*YD);   // a defender by his letter from Defensive Setup
   return null};
  const end=(a,b,r)=>{const dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return[Math.round(b.x-dx/m*r),Math.round(b.y-dy/m*r)]};
- let n=0,pulls=0;const climbed=[];R.forEach(r=>{const p=P(r.p);if(!p)return;const T=target(r.tg,p),toC=p===C?-s:(C.x>p.x?1:-1),a=r.a;n++;
+ let n=0,pulls=0;const climbed=[];R.forEach(r=>{const p=P(r.p);if(!p)return;const T=target(r.tg,p),toC=p===C?-s:(C.x>p.x?1:-1),a=OLCUS[r.a.replace(/\s+/g,' ')]||r.a;n++;
   if(/trap|kick|wrap|lead|log|insert/.test(a)){const PL=Math.max(LOS+1.7*YD,p.y+.6*YD)+(pulls++)*.8*YD,back=[Math.round(p.x+s*.5*YD),Math.round(PL)],pts=[[p.x,p.y],back];
    const first=/trap|kick|log/.test(a),tg=first?target(r.tg||'the c gap',p,1):(T||spot(gx.b,LOS-5*YD));
    if(/trap|kick/.test(a))pts.push([Math.round(tg.x-s*Math.max(0,PL-tg.y)),Math.round(PL)]);   // last leg at 45 degrees into the LOS

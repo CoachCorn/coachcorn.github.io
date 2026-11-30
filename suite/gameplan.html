@@ -454,7 +454,8 @@ function runSide(text,b){const m=String(text||'').match(/to the (left|right|fiel
 function applyConcept(d,rt){if(!rt||!rt.routes)return 0;const ord=rcvOrder(d,rt.side||'L');let n=0;
  for(const r of rt.routes){const k=r.n?ord[r.n-1]:(d.t[r.k]&&d.t[r.k].on?r.k:null);if(!k)continue;const p=standAt(d,k),l=Object.assign({},r);delete l.n;delete l.k;
   l.pts=r.pts.map(q=>[Math.max(4,Math.min(VW-4,p.x+q[0])),p.y+q[1]]);(d.l||(d.l=[])).push(l);n++}return n}
-function lookFor(b,c){if(c&&c.look&&c.look.d)return{d:c.look.d,did:[],guess:[],not:[],none:[],gl:[],part:[],defs:[],saved:1};const d=clone(b.draw||baseDraw());d.sh=(d.sh||[]).filter(h=>h.k!=='txt');const t=d.t,L=d.l=(d.l||[]),t0={},anc=lineAnchors(d);for(const k in t)t0[k]={x:t[k].x,y:t[k].y};const s=(c&&c.s)||{},did=[],guess=[],not=[],none=[],gl=[],part=[],defs=[],ccs=[],runs=[];
+function olCV(){const g=glossary(),m={};if(g)g.terms.filter(t=>t.type==='blockverb'&&t.status==='active'&&t.verb&&OLSENT[t.verb.like]).forEach(t=>[t.name,...(t.aliases||[])].forEach(n=>{const k=String(n).trim().toLowerCase().replace(/\s+/g,' ');if(k)m[k]=OLSENT[t.verb.like]}));olCustom(m)}
+function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.look.d,did:[],guess:[],not:[],none:[],gl:[],part:[],defs:[],saved:1};const d=clone(b.draw||baseDraw());d.sh=(d.sh||[]).filter(h=>h.k!=='txt');const t=d.t,L=d.l=(d.l||[]),t0={},anc=lineAnchors(d);for(const k in t)t0[k]={x:t[k].x,y:t[k].y};const s=(c&&c.s)||{},did=[],guess=[],not=[],none=[],gl=[],part=[],defs=[],ccs=[],runs=[];
  for(const [k,v] of ['ftag','motion','concept','tag'].flatMap(k=>s[k]?splitT(k,s[k]).map(v=>[k,v]):[])){const df=defOf(k,v);defs.push({k,v,df});
   if(k==='concept'){const ct=conTerm(v);if(ct&&ct.rt){ccs.push(ct);did.push(v)}else if(ct&&ct.type==='run'&&olRules(df).length){runs.push(df);guess.push(v)}else not.push(v);continue}
   if(k==='tag'){not.push(v);continue}
