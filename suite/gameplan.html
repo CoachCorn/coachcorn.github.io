@@ -749,11 +749,11 @@ function openCell(bi,key){const p=plan(),b=p.blocks[bi],r=p.rows.find(x=>x.id===
    C.s=parse(txt).s;$('mbox').innerHTML='<input id="cn">';$('cn').value=keep;then()}}
  function doSave(){C.n=$('cn').value.trim();Object.keys(C.s).forEach(k=>{if(!C.s[k])delete C.s[k]});if(Object.keys(C.s).length||C.n){const old=b.cells[key],keep=old&&old.look&&JSON.stringify(old.s)===JSON.stringify(C.s);b.cells[key]=keep?{s:C.s,n:C.n,look:old.look}:{s:C.s,n:C.n}}else delete b.cells[key];touch(p)}
  function nextKey(){const ri=p.rows.indexOf(r),ci=p.cols.indexOf(c);if(ci+1<p.cols.length)return r.id+'|'+p.cols[ci+1].id;if(ri+1<p.rows.length)return p.rows[ri+1].id+'|'+p.cols[0].id;return null}
- function chips(k){const q=(C.q[k]||'').trim().toUpperCase(),list=opts[k].filter(n=>!q||n.toUpperCase().includes(q)).slice(0,40),cv=C.s[k];
+ function chips(k){const q=(C.q[k]||'').trim().toUpperCase(),list=(gpHide()&&!q?[]:opts[k].filter(n=>!q||n.toUpperCase().includes(q))).slice(0,40),cv=C.s[k];
   let h=list.map(n=>`<button class="chip ${(cv===n||(MULTI[k]&&hasW(cv,n)))?'on':''}" data-pick="${k}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
   if(cv&&!list.includes(cv)&&!MULTI[k])h=`<button class="chip on" data-pick="${k}" data-v="${esc(cv)}">${esc(cv)}</button>`+h;
   const typed=(C.q[k]||'').trim();if(typed&&!list.some(n=>n.toUpperCase()===typed.toUpperCase()))h+=`<button class="chip" data-pick="${k}" data-v="${esc(typed)}" style="border-style:dashed">Use “${esc(typed)}”</button>`;
-  if(!opts[k].length&&!typed&&!cv)h+=`<span class="note">No ${k} words in the glossary yet. Type one above.</span>`;return h}
+  if(!gpHide()&&!opts[k].length&&!typed&&!cv)h+=`<span class="note">No ${k} words in the glossary yet. Type one above.</span>`;return h}
  $('mbox').style.width='min(1100px,96vw)';$('mbox').innerHTML=`<h3>${esc(p.blocks[bi].name||'Formation')} · ${esc(r.label)} × ${esc(c.head||'column')}</h3>
  <input type="text" id="qb" value="${esc(barText(C.s))}" placeholder="Type the call: tags, formation, play" autocapitalize="characters" autocorrect="off" autocomplete="off" enterkeyhint="next" style="font-size:20px;font-weight:700;padding:12px;margin:6px 0">
  <div id="qs" class="chips" style="margin-bottom:4px"></div><div id="qp" style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${pv('')}</div>
