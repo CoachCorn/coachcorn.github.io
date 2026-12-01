@@ -109,8 +109,39 @@ function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0
   case'cross':{const tx=o.far?(x>=c.cx?c.HASHX:c.HASHR):(call>0?c.HASHR:c.HASHX);return[[x,y0],[x,D(2)],[cl(tx),D(d)]]}
  }return null}
 
-/* returns {lines, miss:[#n with nobody there], unk:[words I do not know]} */
-function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[];
+/* the lines for one route item on one receiver */
+function rdOne(c,o,it,k){const pk=c.pos(k),r2=q=>[Math.round(q[0]),Math.round(q[1])];
+ if(it.drawn)return rdDrawnAll(it.drawn,pk,c).map(L=>({pts:L.pts.map(r2),arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:k}));
+ const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);return pts?[{pts:pts.map(r2),arrow:1,rt:1,rk:k}]:[]}
+
+/* returns {lines, miss:[#n with nobody there], unk:[words I do not know], used:[{it,k}] what each receiver runs} */
+function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=[];
  o.items.forEach(it=>{if(!it.type){unk.push(it.name||('#'+it.n));return}const k=ord[it.n-1];if(!k){miss.push('#'+it.n+' '+it.name);return}
-  const pk=c.pos(k);if(it.drawn){rdDrawnAll(it.drawn,pk,c).forEach(L=>lines.push({pts:L.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1,dot:L.dot,curve:L.curve}));return}const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);if(pts)lines.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1})});
- return{lines,miss,unk}}
+  rdOne(c,o,it,k).forEach(l=>lines.push(l));used.push({it,k})});
+ return{lines,miss,unk,used}}
+
+/* Route tags: a play tag whose meaning changes routes.
+   "From the left: #1 post."  (Lance)  the widest receiver on the left runs a post instead of what the concept gave him
+   "The Out runs out then up. The receiver outside him runs a post."  (Wheel)  every receiver whose route is called Out changes; the next receiver out on his side changes too
+   info = {o, used} from the concept that was drawn (needed for changes by route name). Returns {rm:Set of receivers whose lines are replaced, add:[lines], bad:[things I could not do]} */
+function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStruct(c),cl=rdClause(text,st);let t=cl.by[st]||cl.base||String(text||'');
+ const hasNum=/#[1-4]\b/.test(t)||rdNum(t)!==t;
+ if(hasNum){const o=rdParse(t,st,'',bank);if(o){const ord=rdOrder(c,o.origin);o.items.forEach(it=>{const k=ord[it.n-1];if(!k){res.bad.push('no receiver for #'+it.n);return}if(!it.type){res.bad.push('route not known: '+it.name);return}res.rm.add(k);rdOne(c,(info&&info.o)||o,it,k).forEach(l=>res.add.push(l))});return res}}
+ const changed=[];
+ t.split(/[.;\n]+|,\s*|\s+and\s+(?=the\s)/i).map(x=>x.trim()).filter(Boolean).forEach(s=>{
+  let m=s.match(/^(?:and\s+)?(?:the\s+)?(?:receiver|wr|player|man)\s+(?:outside(?:\s+(?:of\s+)?(?:him|that|it))?|on\s+that\s+side)\s*(?:runs|becomes|goes\s+to|to|:)?\s*(?:an?\s+)?(.+)$/i);
+  if(m){if(!changed.length){res.bad.push('no receiver to be outside of');return}
+   const o2=rdParse('#1 '+m[1],'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+m[1]);return}
+   changed.slice().forEach(ch=>{const p0=c.pos(ch),left=p0.x<c.cx,same=(c.keys||[]).filter(k=>{const p=c.pos(k);return p&&p.y<=c.LOS+3.8*c.YD&&((p.x<c.cx)===left)}).sort((a,b)=>Math.abs(c.pos(b).x-c.cx)-Math.abs(c.pos(a).x-c.cx)),ok=same[same.indexOf(ch)-1];
+    if(!ok){res.bad.push('nobody outside '+ch);return}
+    if(changed.includes(ok))return;   // he is changing his own route already
+    res.rm.add(ok);rdOne(c,(info&&info.o)||o2,it,ok).forEach(l=>res.add.push(l))});return}
+  m=s.match(/^(?:the\s+)?(.+?)(?:\s+route)?\s+(?:becomes|turns\s+into|runs)\s+(.+)$/i);
+  if(m){if(!info||!info.used){res.bad.push('a change by route name needs the concept written as a sentence of routes');return}
+   const want=m[1].toLowerCase().trim().replace(/\s+/g,' '),nmOf=x=>String(x.it.name||'').toLowerCase().replace(/^\d+(?:\.\d+)?\s*(?:yds?|yards?)\s*/,'').trim(),
+    u=info.used.filter(x=>{const nm=nmOf(x);return nm===want||nm.startsWith(want+' ')||x.it.type===want});
+   if(!u.length){res.bad.push('no '+m[1]+' in this concept');return}
+   u.forEach(x=>{const dep=x.it.phr?x.it.phr.depth:(x.it.depth||(x.it.drawn&&x.it.drawn.pts[1]?Math.round(Math.abs(x.it.drawn.pts[1][1])/c.YD):8)||8),
+     ph=rdPhrase('runs '+dep+' yds then '+m[2].replace(/\s+and\s+/gi,' then '));if(!ph||!ph.steps.length){res.bad.push('route not known: '+m[2]);return}
+     res.rm.add(x.k);rdOne(c,info.o,{n:x.it.n,name:m[2],type:'bank',phr:ph},x.k).forEach(l=>res.add.push(l));changed.push(x.k)})}});
+ return res}
