@@ -31,7 +31,7 @@ function rdPhrase(text){const t=String(text||'').toLowerCase();let m=t.match(/(?
  while((m=re.exec(rest)))steps.push({b:m[1]==='flag'?'corner':m[1]==='sit'?'settle':m[1]==='vertical'?'up':m[1],to:m[2]||'',len:m[3]?+m[3]:0});
  return{depth,steps}}
 const RDDEF={out:[4,0,'so'],in:[5,0,'tw'],dig:[5,0,'tw'],post:[4,6,'tw'],corner:[4,4,'so'],sail:[4,3,'so'],curl:[.8,-1.8,'tw'],hitch:[.7,-1,'tw'],comeback:[1.8,-3,'so'],fade:[2.5,6,'so'],flat:[5,0,'so'],settle:[.6,0,'tw'],up:[0,6,'so'],cross:[12,1,'tw']};
-function rdPhr(ph,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),cl=v=>Math.max(8,Math.min(c.VW-8,v)),mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,tw=-so,call=o.call==='R'?1:-1;
+function rdPhr(ph,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),cl=v=>Math.max(8,Math.min(c.VW-8,v)),mid=(c.HASHX+c.HASHR)/2,so=p.x<rdPv(c)?-1:1,tw=-so,call=o.call==='R'?1:-1;
  let x=p.x,y=D(ph.depth);const pts=[[p.x,p.y],[x,y]];
  ph.steps.forEach(s=>{const d=RDDEF[s.b];if(!d)return;let lat=d[2]==='so'?so:tw,hx=null;const w=s.to;
   if(w){if(/^away/.test(w))lat=-call;else if(w==='call')lat=call;else if(w==='middle'||w==='inside'||w==='qb')lat=tw;else if(w==='sideline'||w==='numbers'||w==='outside')lat=so;else if(w==='field')lat=1;else if(w==='boundary')lat=-1;
@@ -41,7 +41,9 @@ function rdPhr(ph,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),cl=v=>Ma
   if(hx!=null&&d[1]<=1&&s.b!=='curl'&&s.b!=='comeback'&&s.b!=='hitch')dx=hx-x;
   x=cl(x+dx);y=Math.max(c.VT+8,y-dy);pts.push([x,y])});
  return pts}
-function rdDrawn(rt,p,c){const mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,f=rt.so&&rt.so!==so?-1:1;return rt.pts.map(q=>[Math.max(8,Math.min(c.VW-8,p.x+f*q[0])),Math.max(c.VT+4,p.y+q[1])])}
+/* "toward the ball" / "away from the ball": the side of a receiver is where he stands relative to the ball (c.cx), not relative to the middle of the field */
+const rdPv=c=>c.cx!=null?c.cx:(c.HASHX+c.HASHR)/2;
+function rdDrawn(rt,p,c){const so=p.x<rdPv(c)?-1:1,f=rt.so&&rt.so!==so?-1:1;return rt.pts.map(q=>[Math.max(8,Math.min(c.VW-8,p.x+f*q[0])),Math.max(c.VT+4,p.y+q[1])])}
 
 function rdDrawnAll(rt,p,c){const L=rt.lines&&rt.lines.length?rt.lines:[{pts:rt.pts}];return L.map(l=>({pts:rdDrawn({so:rt.so,pts:l.pts},p,c),dot:l.dot?1:0,curve:(l.curve!=null?l.curve:rt.curve)?1:0}))}
 
@@ -90,8 +92,8 @@ function rdStart(name,c,bank){const t=RDSTART.find(x=>x.name===name);if(!t)retur
 function rdOrder(c,origin){const ks=(c.keys||[]).filter(k=>{const p=c.pos(k);return p&&p.y<=c.LOS+3.8*c.YD});
  return ks.sort((a,b)=>origin==='R'?c.pos(b).x-c.pos(a).x:c.pos(a).x-c.pos(b).x)}
 
-function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0=p.y,mid=(c.HASHX+c.HASHR)/2,
-  so=x<mid?-1:1,tw=-so,call=o.call==='R'?1:-1,cl=v=>Math.max(8,Math.min(c.VW-8,v)),d=it.depth||0;
+function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0=p.y,mid=(c.HASHX+c.HASHR)/2,pv=rdPv(c),
+  so=x<pv?-1:1,tw=-so,call=o.call==='R'?1:-1,cl=v=>Math.max(8,Math.min(c.VW-8,v)),d=it.depth||0;
  switch(it.type){
   case'vert':return[[x,y0],[x,D(d)]];
   case'hitch':return[[x,y0],[x,D(d)],[cl(x+tw*.7*YD),D(d-1)]];
@@ -101,7 +103,7 @@ function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0
   case'comeback':return[[x,y0],[x,D(d)],[cl(x+so*1.8*YD),D(d-3)]];
   case'out':return[[x,y0],[x,D(d)],[cl(x+so*4*YD),D(d)]];
   case'dig':return[[x,y0],[x,D(d)],[cl(x+tw*5*YD),D(d)]];
-  case'post':return[[x,y0],[x,D(d)],[cl(x+(mid>x?1:-1)*4*YD),D(d+6)]];
+  case'post':return[[x,y0],[x,D(d)],[cl(x+(pv>x?1:-1)*4*YD),D(d+6)]];
   case'corner':return[[x,y0],[x,D(d)],[cl(x+so*4*YD),D(d+4)]];
   case'seam':return[[x,y0],[cl(x+so*.8*YD),D(2)],[cl(x+so*.8*YD),D(Math.max(d,14))]];
   case'sail':return[[x,y0],[x,D(d)],[cl(x+call*4*YD),D(d+3)]];
@@ -145,7 +147,11 @@ function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStr
     toks.forEach(tk=>{if(ROLE[tk.toLowerCase()]){ROLE[tk.toLowerCase()]().forEach(k=>ks.push({k,tk:'WR'}))}else if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const k=uni.find(u=>labOf(u)===tk);if(k)ks.push({k,tk});else ok=false}});
     if(ok&&!ks.length){if(!res.bad.length)res.bad.push('nobody to apply it to');return}
     if(!ok&&toks.every(tk=>/^[A-Z]{1,2}$/.test(tk))){res.bad.push(toks.filter(tk=>!uni.some(u=>labOf(u)===tk)).join(', ')+' is not a position letter (see Setup)');return}
-    if(ok&&ks.length){let rt=pm[2].trim().replace(/[.]+$/,''),dir=0;const dm=rt.match(/^(.*?)\s+to\s+(?:the\s+)?(boundary|field)$/i);if(dm&&!/\bthen\b/i.test(rt)){rt=dm[1];dir=/field/i.test(dm[2])?1:-1}
+    if(ok&&ks.length){let rt=pm[2].trim().replace(/[.]+$/,''),dir=0;
+     /* a route from the Glossary may be followed by a direction or notes ("Rail to Boundary - arc to the numbers and vertical"): take the longest start that is a known route, and read the direction from what follows */
+     const wd=rt.split(/\s+/);let bn='',rest='';if(bank){for(let n=wd.length;n>=1;n--){const cand=wd.slice(0,n).join(' ').replace(/[\s.,;:-]+$/,'');if(cand&&bank(cand)){bn=cand;rest=wd.slice(n).join(' ');break}}}
+     if(bn){rt=bn;const d2=rest.match(/\bto\s+(?:the\s+)?(boundary|field)\b/i);if(d2)dir=/field/i.test(d2[1])?1:-1}
+     else{const dm=rt.match(/^(.*?)\s+to\s+(?:the\s+)?(boundary|field)$/i);if(dm&&!/\bthen\b/i.test(rt)){rt=dm[1];dir=/field/i.test(dm[2])?1:-1}}
      const o2=rdParse('#1 '+rt,'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+rt);return}it.dir=dir;
      const seen=new Set();ks.forEach(({k,tk})=>{if(seen.has(k))return;seen.add(k);if(!allk.includes(k)||!c.pos(k)){if(!GR[tk.toLowerCase()])res.bad.push(tk+' is not on the field');return}
       res.rm.add(k);changed.push(k);rdOne(c,(info&&info.o)||o2,it,k).forEach(l=>res.add.push(l))});return}}}
