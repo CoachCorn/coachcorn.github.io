@@ -692,9 +692,9 @@ function parseCsv(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;
  else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
  if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
 const cellS=v=>String(v==null?'':v).trim();
-function findHeader(g){for(let i=0;i<Math.min(g.length,12);i++){if((g[i]||[]).some(c=>cellS(c).toUpperCase()==='PLAY #'))return i}return -1}
+function findHeader(g,slot){for(let i=0;i<Math.min(g.length,12);i++){if((g[i]||[]).some(c=>{const v=cellS(c),u=v.toUpperCase();return u==='PLAY #'||(window.HC&&(slot?[slot]:['oppD','oppO']).some(sl=>HC.canon(v,sl)==='PLAY #'))}))return i}return -1}
 /* --- turn the sheet rows into defensive plays, split into opponent blocks --- */
-function parseScout(g){const hi=findHeader(g),H={};(g[hi]||[]).forEach((c,i)=>{const k=cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
+function parseScout(g){const hi=findHeader(g,'oppD'),H={};(g[hi]||[]).forEach((c,i)=>{const k=window.HC?HC.canon(cellS(c),'oppD'):cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
  const need=['DN','DIST','OFF FORM','COVERAGE'],miss=need.filter(k=>H[k]==null);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
  const pn=H['PLAY #'],get=(r,k)=>H[k]==null?'':cellS(r[H[k]]);
  const blocks=[];let cur=null,last=-1,skipped=0,zoneMis=0,zoneChk=0;

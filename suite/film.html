@@ -991,8 +991,9 @@ function hudlRows0(){
     Object.assign(r,{'YARD LN':c.yl??'','HASH':c.hash||'','DN':c.dn??'','DIST':c.dist??'','GN/LS':c.gn??'','EFF':c.eff||'','EXPLOSIVE?':c.exp||c.expl==='YES'&&'YES'||'',
       'PLAY TYPE':/^(Penalty|Timeout)/.test(c.result)?'':c.type||'','RESULT':c.result||''});
     if(HOPT.call)r['OFF PLAY']=c.call||'';if(HOPT.player)r['PLAYER']=c.player||'';return r})}
-function hudlRows(){const own=!(OPP()&&G&&G.local),L=window.HC&&own&&HC.layout();if(L){HOPT.call=true;HOPT.player=true}const rows=hudlRows0();return L?rows.map(r=>HC.film(r,{'PLAY':'OFF PLAY'})):rows}
-function hudlCols(){if(window.HC&&!(OPP()&&G&&G.local)&&HC.heads())return HC.heads();const cols=OPP()&&G&&G.local?['PLAY #','ODK','YARD LN','HASH','DN','DIST','GN/LS','EFF','EXPLOSIVE?','PLAY TYPE','RESULT','BOX','MOF','COVERAGE','PRESSURE BROUGHT']:[...HCOLS];if(HOPT.call)cols.push('OFF PLAY');if(HOPT.player)cols.push('PLAYER');return cols}
+function hudlSlot(){return OPP()&&G&&G.local?'oppD':'selfO'}
+function hudlRows(){const sl=hudlSlot(),L=window.HC&&HC.layout(sl);if(L&&sl==='selfO'){HOPT.call=true;HOPT.player=true}const rows=hudlRows0();return L?rows.map(r=>HC.film(r,{'PLAY':'OFF PLAY'},sl)):rows}
+function hudlCols(){if(window.HC&&HC.heads(hudlSlot()))return HC.heads(hudlSlot());const cols=OPP()&&G&&G.local?['PLAY #','ODK','YARD LN','HASH','DN','DIST','GN/LS','EFF','EXPLOSIVE?','PLAY TYPE','RESULT','BOX','MOF','COVERAGE','PRESSURE BROUGHT']:[...HCOLS];if(HOPT.call)cols.push('OFF PLAY');if(HOPT.player)cols.push('PLAYER');return cols}
 function renderHudl(){
   if(G.local&&!S.plays.length)return `<div class="panel empty">Load and tag clips in Film Tagger first.</div>`;
   const cols=hudlCols(),rows=hudlRows(),nRev=G.local?S.plays.filter(needsReview).length:0;
