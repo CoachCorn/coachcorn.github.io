@@ -1098,7 +1098,7 @@ function openOSetup(){
 
  $s('ssave').onclick=()=>{
   const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||(OWNTAB()?df:'')));
-  const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb].filter(Boolean),dup=all.find((x,i)=>all.indexOf(x)!==i);
+  const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb].filter(Boolean),dup=(OWNTAB()?[all]:[wr,te,rb].map(g=>g.filter(Boolean))).map(g=>g.find((x,i)=>g.indexOf(x)!==i)).find(Boolean);
   if(!OWNTAB()&&!all.length){$s('sp_err').textContent='Enter at least one letter.';$s('sp_err').scrollIntoView({block:'center'});return}
   if(dup){$s('sp_err').textContent='The letter '+dup+' is used twice. Each slot needs its own letter.';$s('sp_err').scrollIntoView({block:'center'});return}
   L.pWR=wr;L.pTE=te;L.pRB=rb;if(!OWNTAB()&&window.HC)HC.setLetters({pWR:wr,pTE:te,pRB:rb});
