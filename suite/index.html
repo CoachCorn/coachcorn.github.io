@@ -132,7 +132,7 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px}
 <div id="bar"><button class="home" id="homebtn">‹ Home</button><span class="ttl" id="ttl"></span><span class="sp"></span><button class="demob" id="demob1">Demo mode</button><span class="st" id="st"></span></div>
 <div id="views"></div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
-<script src="../shared/glossary.js"></script>
+<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
 <script src="sync.js"></script>
 <script>
 /* One installed app for the staff tools. Every tool runs in its own frame from the same site, so they all share
@@ -174,7 +174,7 @@ function frame(t){if(made[t.id])return made[t.id];let el;
  if(t.soon){el=document.createElement('div');el.className='soonv';el.innerHTML='<h2>'+t.name+'</h2><p>'+t.soon+'</p>'}
  else{el=document.createElement('iframe');el.src=t.id==='mreps'?mrSrc():t.src;el.title=t.name;el.setAttribute('allow','clipboard-write');el.addEventListener('load',()=>hookEsc(el))}
  $('views').appendChild(el);return made[t.id]=el}
-function open(id){const t=TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();
+function open(id){if(window.HC&&HC.gated()){gateCheck();return}const t=TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();
  for(const k in made)made[k].classList.toggle('on',k===t.id);frame(t).classList.add('on');
  $('ttl').textContent=t.name;document.body.classList.add('tool');CURT=t.id;homeLabel();try{localStorage.setItem('suite_tab',t.id)}catch(e){}}
 /* Escape = the Home / Back button. A dialog that is open keeps Escape for itself; the Defensive Setup panel closes first. */
@@ -346,14 +346,35 @@ addEventListener('online',()=>{renderHome();barStatus()});addEventListener('offl
 /* sign in */
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show')}
 function closeM(){$('modal').classList.remove('show')}
-$('modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+$('modal').onclick=e=>{if(e.target.id==='modal'&&!(window.HC&&HC.gated()))closeM()};
 /* Password boxes get a Show / Hide button. */
 function pwToggle(id){const i=$(id);if(!i||i.dataset.pw)return;i.dataset.pw=1;const w=document.createElement('div');w.style.cssText='display:flex;gap:6px;align-items:center';
  i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Show';b.style.minWidth='72px';
  b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';i.focus()};w.appendChild(b)}
+
+/* Hudl columns (program setting). A signed-in program other than Deer Creek must save its layout before any tool opens. */
+function hudlModal(){const first=HC.gated(),cur=HC.layout(),sp=SUITESYNC.status().program,dc=sp==='deer-creek';let cols=cur?cur.map(c=>({h:c.h,f:c.f})):[];
+ const opts=sel=>`<option value="">not used by KDNCE</option>`+HC.CANON.map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('');
+ const draw=()=>{const miss=HC.missing(cols);$('hc_tbl').innerHTML=cols.length?`<div style="max-height:40vh;overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse">${cols.map((c,i)=>`<tr><td style="padding:4px 6px;color:var(--mut)">${i+1}</td><td style="padding:4px 6px"><b>${esc(c.h)}</b></td><td style="padding:4px 6px"><select data-i="${i}" class="hc_s">${opts(c.f)}</select></td></tr>`).join('')}</table></div>
+   <p class="note">${miss.length?'<span style="color:var(--bad)">Still needed: '+miss.map(esc).join(', ')+'</span>':'Needed columns found.'} A column marked "not used by KDNCE" is exported blank and ignored on import.</p>`:'';
+  document.querySelectorAll('.hc_s').forEach(s=>s.onchange=()=>{const i=+s.dataset.i;cols[i].f=s.value;if(s.value)cols.forEach((c,j)=>{if(j!==i&&c.f===s.value)c.f=''});draw()})};
+ modal(`<h3 style="margin-top:0">Hudl columns</h3><p class="note">${first?'Before anything opens, tell KDNCE the columns your Hudl export uses, so exports and imports match your files. ':''}Paste the header row from one of your Hudl exports (copy the first row of the sheet). KDNCE matches each column to what it tracks; fix any match that is wrong.</p>
+  <textarea id="hc_t" rows="3" style="width:100%" placeholder="PLAY #, DN, DIST, …">${esc(cols.map(c=>c.h).join('\t'))}</textarea>
+  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="hc_r">Read columns</button><button class="btn" id="hc_d">Use the 27-column layout</button></p>
+  <div id="hc_tbl"></div>
+  ${dc?'':`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="hc_g" ${(HC.get()||{}).drive?'checked':''} style="width:20px;height:20px;flex:none"><span class="note">Allow Google Drive clip import in Film Room. Turn on only after this staff's Google account is added in Google Cloud.</span></label>`}
+  <div id="hc_e" class="err"></div>
+  <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="hc_s">Save columns</button>${first?'':'<button class="btn" id="hc_x">Close</button>'}</p>`);
+ $('hc_r').onclick=()=>{const h=HC.parseHeader($('hc_t').value);if(!h.length){$('hc_e').textContent='Paste the header row first.';return}$('hc_e').textContent='';cols=HC.autoMap(h);draw()};
+ $('hc_d').onclick=()=>{cols=HC.defaultLayout();$('hc_t').value=cols.map(c=>c.h).join('\t');$('hc_e').textContent='';draw()};
+ $('hc_s').onclick=()=>{const m=HC.missing(cols);if(!cols.length){$('hc_e').textContent='Read your columns first.';return}if(m.length){$('hc_e').textContent='Match these first: '+m.join(', ');return}
+  const patch={hudl:{cols}};if($('hc_g'))patch.drive=$('hc_g').checked;if(!HC.save(patch)){$('hc_e').textContent='Could not save on this device.';return}
+  closeM();renderHome();SUITESYNC.syncNow();document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({settings:'changed'},location.origin)}catch(e){}})};
+ const x=$('hc_x');if(x)x.onclick=closeM;draw()}
+function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;hudlModal();return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
-  <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="sx">Close</button></p>`);
+  <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="hcb">Hudl columns</button><button class="btn" id="sx">Close</button></p>`);$('hcb').onclick=()=>hudlModal();
   $('sn').onclick=()=>{SUITESYNC.syncNow();closeM()};$('so').onclick=()=>{SUITESYNC.signOut();closeM();renderHome()};$('sx').onclick=closeM;return}
  modal(`<h3 style="margin-top:0">Sign in to sync</h3><p class="note">Signing in keeps this device's glossary and games in step with the rest of the staff. Everything still works offline.</p>
  <div class="lab">Server address</div><input id="su" value="${esc(s.url||DEFAULT_SERVER)}" placeholder="https://coach-suite.….workers.dev" autocapitalize="off" autocorrect="off">
@@ -375,10 +396,10 @@ function signInModal(){const s=SUITESYNC.status();
  $('ss').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.setup($('su').value,$('sp').value.trim().toLowerCase(),$('sn2').value,$('sc').value,$('sa').value);$('se').style.color='var(--ok)';$('se').textContent='Program set. Now tap Sign in.'}catch(e){$('se').style.color='';$('se').textContent=e.message}}}
 (()=>{let x0=null,y0=null;const h=$('home');h.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  h.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))setSide(dx<0?'D':'O')},{passive:true})})();
-SUITESYNC.onChange(()=>{renderHome();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
+SUITESYNC.onChange(()=>{renderHome();gateCheck();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
 frame(TOOLS[0]); // load the Almanac in the background so it is ready (and so sync can reach it)
 let start='';try{start=localStorage.getItem('suite_tab')||''}catch(e){}
-renderHome();   // the app always opens on the home page
+renderHome();gateCheck();   // the app always opens on the home page
 barStatus();setInterval(()=>{if(!document.body.classList.contains('tool'))renderHome()},30000);
 SUITESYNC.start();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -137,7 +137,7 @@ html,button,.chip,input,select{touch-action:manipulation;-webkit-tap-highlight-c
  <section class="panel" id="logp"></section>
 </main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
-<script src="../shared/glossary.js"></script>
+<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
 <script src="../shared/autocap.js"></script>
 <script src="../shared/demoseed.js"></script>
 <script src="../shared/gscout.js"></script>
@@ -889,7 +889,7 @@ function hudlRows(){const out=[HUDL_HEAD];let first=true;
   const run=p.ptype==='run',form=p.formation?[p.formation+(p.dir?' '+(p.dir==='RT'?'Rt':'Lt'):''),...(p.ftag?[p.ftag]:p.jumbo?['JUMBO']:[])].join(' '):'';
   out.push(['','O','',first?'Y':'',p.down,p.dist,p.gain,ylFmt(p.f),'',eff(p),p.result==='PEN'?'':(expl(p)==='Y'?'YES':'NO'),'',run?'Run':'Pass',(HUDL_RES[p.result]||'')+(p.td?' TD':''),form,'',motionFull(p),p.shift?'Y':'',p.call||'',p.tag||'',p.owc||'',p.target||'',p.player||'',p.passer||'',run?famOf(p.call):'',run?RLDIR(p.call):'',(!run&&p.owc&&(OW[p.owc]||{}).pp)?'BLACK/BROWN':'']);
   first=false}
- return out}
+ return window.HC?HC.apply(out):out}
 const hudlCsv=()=>hudlRows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
 const hudlTsv=()=>hudlRows().map(r=>r.join('\t')).join('\n');
 

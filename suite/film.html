@@ -5,7 +5,7 @@
 <script>(function(){var p=location.pathname;if(!/\/$/.test(p)&&!/\.html?$/.test(p)){var b=document.createElement("base");b.href=p+"/";document.head.appendChild(b);}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Film Room - Staff View</title>
-<script src="../shared/demoseed.js"></script>
+<script src="../shared/demoseed.js"></script><script src="../shared/hudlcols.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;600;700&display=swap">
@@ -712,7 +712,7 @@ function clipPlan(gid,files){const need=clipsNeeded(gid),by=new Map(),up=[];let 
   for(const [n,o] of by)up.push({f:o.f,key:'clip'+pad3(n)+'.mp4'});
   return{up,skipped,need}}
 function renderMg(){const sv=SAVED(),P=$('#mgPanel');
-  const clipBtns=gid=>CLOUD.ready?` <span class="sub" style="font-size:12px">${(n=>n?'needs clips '+[...n].sort((a,b)=>a-b).join(', ')+' · ':'')(clipsNeeded(gid))}</span><span class="sub" style="font-size:12px" data-csz="${esc(gid)}">${CLOUD.have[gid]?CLOUD.have[gid].size+' clips':''}</span> <label style="font-size:12px;padding:2px 8px;border:1.5px solid var(--line);border-radius:6px;cursor:pointer">Upload clips<input type="file" multiple accept="video/*,image/*,.mp4,.mov,.m4v,.jpg,.png" data-cup="${esc(gid)}" hidden></label> <button data-gdrive="${esc(gid)}" style="font-size:12px;padding:2px 8px">From Drive</button> <button data-cdel="${esc(gid)}" style="font-size:12px;padding:2px 8px">Delete clips</button>`:'';
+  const clipBtns=gid=>CLOUD.ready?` <span class="sub" style="font-size:12px">${(n=>n?'needs clips '+[...n].sort((a,b)=>a-b).join(', ')+' · ':'')(clipsNeeded(gid))}</span><span class="sub" style="font-size:12px" data-csz="${esc(gid)}">${CLOUD.have[gid]?CLOUD.have[gid].size+' clips':''}</span> <label style="font-size:12px;padding:2px 8px;border:1.5px solid var(--line);border-radius:6px;cursor:pointer">Upload clips<input type="file" multiple accept="video/*,image/*,.mp4,.mov,.m4v,.jpg,.png" data-cup="${esc(gid)}" hidden></label> ${!window.HC||HC.driveOn()?`<button data-gdrive="${esc(gid)}" style="font-size:12px;padding:2px 8px">From Drive</button>`:''} <button data-cdel="${esc(gid)}" style="font-size:12px;padding:2px 8px">Delete clips</button>`:'';
   P.innerHTML=`<h3>Games on this device</h3>${CLOUD.ready?'':'<div class="sub">Sign in on the KDNCE home screen (and connect clip storage) to upload or delete clips.</div>'}${EMB.index.length?`<div class="sub">Finished games:</div>${EMB.index.map(g=>`<div class="bar" style="border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(g.label)}</span>${clipBtns(g.id)}<button data-pubdel="${esc(g.id)}" style="font-size:12px;padding:2px 8px">Remove</button></div>`).join('')}`:''}`+
     (sv.length?sv.map(g=>`<div class="bar" style="border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(g.label)}</span>${clipBtns(g.id)}<button data-mgdel="${esc(g.id)}">Delete</button></div>`).join('')+`<div class="bar"><button id="mgAll">Delete all ${sv.length} saved game${sv.length>1?'s':''} (keep published games)</button></div>`:'<div class="sub">No saved test games.</div>');
   if(CLOUD.ready)[...EMB.index.map(g=>g.id),...sv.map(g=>g.id)].forEach(async id=>{if(!CLOUD.have[id])await cloudList(id);const el=P.querySelector(`[data-csz="${CSS.escape(id)}"]`);if(el)el.textContent=CLOUD.have[id].size+' clips'+(CLOUD.size[id]?' · '+(CLOUD.size[id]/1048576).toFixed(0)+' MB':'')});
@@ -978,7 +978,7 @@ async function saveFile(name,data,mime){
 /* ---------- Export to Hudl ---------- */
 const HCOLS=['PLAY #','ODK','YARD LN','HASH','DN','DIST','GN/LS','EFF','EXPLOSIVE?','PLAY TYPE','RESULT'];
 let HOPT={start:1,call:false,player:false};
-function hudlRows(){
+function hudlRows0(){
   const src=G.local?S.plays.map(p=>p.calc&&!p.skip?{...p.calc,result:(p.calc.result||'')+(p.calc.td&&p.calc.result?', TD':''),player:p.calc.player||p.carrier,expl:p.calc.exp,box:p.box,mof:p.mof,cov:p.cov,press:p.press}:null)
     :G.plays.map(p=>({...p,exp:p.expl==='YES'?'YES':''}));
   return src.map((c,k)=>{const r={'PLAY #':(G.local?+HOPT.start+k:(c.hudl??+HOPT.start+k)),'ODK':OPP()&&G.local?'D':'O'};
@@ -991,7 +991,8 @@ function hudlRows(){
     Object.assign(r,{'YARD LN':c.yl??'','HASH':c.hash||'','DN':c.dn??'','DIST':c.dist??'','GN/LS':c.gn??'','EFF':c.eff||'','EXPLOSIVE?':c.exp||c.expl==='YES'&&'YES'||'',
       'PLAY TYPE':/^(Penalty|Timeout)/.test(c.result)?'':c.type||'','RESULT':c.result||''});
     if(HOPT.call)r['OFF PLAY']=c.call||'';if(HOPT.player)r['PLAYER']=c.player||'';return r})}
-function hudlCols(){const cols=OPP()&&G&&G.local?['PLAY #','ODK','YARD LN','HASH','DN','DIST','GN/LS','EFF','EXPLOSIVE?','PLAY TYPE','RESULT','BOX','MOF','COVERAGE','PRESSURE BROUGHT']:[...HCOLS];if(HOPT.call)cols.push('OFF PLAY');if(HOPT.player)cols.push('PLAYER');return cols}
+function hudlRows(){const own=!(OPP()&&G&&G.local),L=window.HC&&own&&HC.layout();if(L){HOPT.call=true;HOPT.player=true}const rows=hudlRows0();return L?rows.map(r=>HC.film(r,{'PLAY':'OFF PLAY'})):rows}
+function hudlCols(){if(window.HC&&!(OPP()&&G&&G.local)&&HC.heads())return HC.heads();const cols=OPP()&&G&&G.local?['PLAY #','ODK','YARD LN','HASH','DN','DIST','GN/LS','EFF','EXPLOSIVE?','PLAY TYPE','RESULT','BOX','MOF','COVERAGE','PRESSURE BROUGHT']:[...HCOLS];if(HOPT.call)cols.push('OFF PLAY');if(HOPT.player)cols.push('PLAYER');return cols}
 function renderHudl(){
   if(G.local&&!S.plays.length)return `<div class="panel empty">Load and tag clips in Film Tagger first.</div>`;
   const cols=hudlCols(),rows=hudlRows(),nRev=G.local?S.plays.filter(needsReview).length:0;
