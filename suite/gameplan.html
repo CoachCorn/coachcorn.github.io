@@ -201,7 +201,7 @@ function svgOf(d,sel,cur,selL){const n=++svgN,used=new Set(),edit=selL!==undefin
 
 /* ---------- glossary ---------- */
 try{if(window.DemoSeedD)DemoSeedD.formations()}catch(e){}
-try{if(window.DefVocab){const DVL=DefVocab(PROGRAM,signedIn());window.DEFLAB=DVL.dotLabel}}catch(e){}
+try{if(window.DefVocab){const DVL=DefVocab(PROGRAM,signedIn()&&PROGRAM==='deer-creek');window.DEFLAB=DVL.dotLabel}}catch(e){}
 let GLO=null;function glossary(){try{GLO=window.GL?GL.load(PROGRAM):null}catch(e){GLO=null}return GLO}
 /* ---- standard formation drawings, kept on the glossary's formation terms (term.draw = {t,side,pers}) ---- */
 function fmParse(name){const m=String(name||'').trim().match(/^(.*?)\s+(LT|RT|LEFT|RIGHT)$/i);if(!m)return{base:String(name||'').trim(),side:''};const x=m[2].toUpperCase();return{base:m[1].trim(),side:(x==='LT'||x==='LEFT')?'LT':'RT'}}
@@ -631,7 +631,7 @@ $('prn').onclick=()=>{try{window.print()}catch(e){toast('Print is not available 
 /* ---------- scout: predicted defense ---------- */
 const SKEY='gpscout_v1_'+PROGRAM+'_';
 const U=x=>String(x==null?'':x).trim().toUpperCase();
-const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return(s&&s.token&&s.exp>Date.now())?'almanac_v1':'almanac_demo'}catch(e){return'almanac_demo'}};
+const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));if(!(s&&s.token&&s.exp>Date.now()))return'almanac_demo';const p=s.program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p}catch(e){return'almanac_demo'}};
 /* Player letters are slots (X Z H Y / M A F / B T); the Setup lists decide what letter each slot shows */
 const PSW=['X','Z','H','Y'],PST=['M','A','F'],PSR=['B','T'];
 function lab(k){const A=almData(),L=(A&&A.lists)||{},g=(key,defs)=>{const i=defs.indexOf(k);if(i<0)return null;const v=L[key]&&L[key][i];return v?String(v).toUpperCase():null};return g('pWR',PSW)||g('pTE',PST)||g('pRB',PSR)||k}
@@ -1009,6 +1009,6 @@ if(e.origin===location.origin&&e.data&&e.data.gameplan==='library'){if(e.data.ki
 if(/^#lib/.test(location.hash)){if(/concept/.test(location.hash))LIB.kind='concept';if(/route/.test(location.hash))LIB.ty='route';setTimeout(()=>{try{libOpen()}catch(e){}},600)}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='changed'&&!E&&!$('modal').classList.contains('show')){ST=readStore();render()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gscout==='changed'&&!E&&!$('modal').classList.contains('show'))render()});
-addEventListener('storage',e=>{if(!E&&!$('modal').classList.contains('show')){if(e.key===KEY){ST=readStore();render()}else if(e.key==='almanac_v1')render()}});
+addEventListener('storage',e=>{if(!E&&!$('modal').classList.contains('show')){if(e.key===KEY){ST=readStore();render()}else if(e.key===ALMK())render()}});
 boot();
 </script><script src="../shared/filedrop.js"></script></body></html>

@@ -64,7 +64,7 @@ main{padding:10px 12px;max-width:900px;margin:0 auto}
 <script src="../shared/defvocab.js"></script>
 <script>
 const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return !!(s&&s.token&&s.exp>Date.now())}catch(e){return false}})();
-const PROGRAM=SIGNED?'deer-creek':'demo';
+const PROGRAM=SIGNED?(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})():'demo';
 /* Almanac starting choices (this device): the defensive almanac reads dalm_prefs */
 (function(){const g=id=>document.getElementById(id),rd=()=>{try{return JSON.parse(localStorage.getItem('dalm_prefs'))||{}}catch(e){return{}}};
  const init=()=>{const p=rd();g('a_noc').checked=!!p.startNochip;g('a_pred').checked=!p.predOff;g('a_hash').value=p.hashDef==='none'?'none':'prev';
@@ -72,7 +72,7 @@ const PROGRAM=SIGNED?'deer-creek':'demo';
   ['a_noc','a_pred','a_hash'].forEach(i=>g(i).addEventListener('change',sv))};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 if(!SIGNED)DefVocab.demoGlossary(PROGRAM);
-const DV=DefVocab(PROGRAM,SIGNED);
+const DCP=SIGNED&&PROGRAM==='deer-creek';const DV=DefVocab(PROGRAM,DCP);
 const $=id=>document.getElementById(id),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2400)};
 let L=DV.positions().map(x=>({...x}));

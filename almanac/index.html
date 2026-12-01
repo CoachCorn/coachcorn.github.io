@@ -147,7 +147,8 @@ html,button,.chip,input,select{touch-action:manipulation;-webkit-tap-highlight-c
 /* Signed out = demo space (own storage, generic football calls, nothing of Deer Creek's). Signed in = the program's real data. */
 const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return !!(s&&s.token&&s.exp>Date.now())}catch(e){return false}})();
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const o=JSON.parse(e.newValue),ids=new Set(A.games.map(g=>g.id)),add=(o.games||[]).filter(g=>g&&!ids.has(g.id));if(add.length){A.games.push(...add);localStorage.setItem(KEY,JSON.stringify(A));renderAll()}}catch(x){}}if(e.key==='suite_sync'){let n=false;try{const x=JSON.parse(e.newValue);n=!!(x&&x.token&&x.exp>Date.now())}catch(_){}if(n!==SIGNED)location.reload()}});
-const CONFIG=SIGNED?{program:'deer-creek',name:'Deer Creek',filmRoom:'https://claude.ai/artifact/83Jt11X8MfVHj1xD2UB6CA',storageKey:'almanac_v1',blankUntilPlan:true}:{program:'demo',name:'Your Team',filmRoom:'../suite/film.html',storageKey:'almanac_demo',blankUntilPlan:false};
+const SYN=(()=>{try{return JSON.parse(localStorage.getItem('suite_sync'))||{}}catch(e){return{}}})();const SPROG=SIGNED?(SYN.program||'deer-creek'):'demo';const DCP=SIGNED&&SPROG==='deer-creek'; /* DCP = this is the Deer Creek program: only then do Deer Creek's own lists, meanings and fronts load */
+const CONFIG=SIGNED?(DCP?{program:'deer-creek',name:'Deer Creek',filmRoom:'https://claude.ai/artifact/83Jt11X8MfVHj1xD2UB6CA',storageKey:'almanac_v1',blankUntilPlan:true}:{program:SPROG,name:SYN.name||SPROG,filmRoom:'../suite/film.html',storageKey:'almanac_v1_'+SPROG,blankUntilPlan:false}):{program:'demo',name:'Your Team',filmRoom:'../suite/film.html',storageKey:'almanac_demo',blankUntilPlan:false};
 const KEY=CONFIG.storageKey;
 const DEF_DC={
  ftags:['SLAM','SCRUNCH','SPILL','POUR','PINCH','STOOGE','HIP','SQUINT','ALL IN','HULK','THOR','OVER','STACK','SQUEEZE','TRI','TITE','LITE','HEAVY'],
@@ -179,7 +180,9 @@ const DEF_DEMO={
  pWR:['X','Z','H','Y'],pRB:['B','T'],pTE:['M','A','F'],show5012:0,useOW:0,callSeq:['ftag','motion','formation','tag','concept'],
  expRun:15,expPass:15
 };
-const DEF=SIGNED?DEF_DC:DEF_DEMO;
+/* A new program starts with empty word lists (the glossary / Hudl import fills them); only structure (position letters, route names) is pre-set. */
+const DEF_NEW={ftags:[],motions:[],formations:[],runs:[],passes:[],glfs:[],owcs:[],tagsRun:[],tagsPass:[],targets:DEF_DEMO.targets.slice(),passers:[],players:[],pWR:['X','Z','H','Y'],pRB:['B','T'],pTE:['M','A','F'],show5012:0,useOW:0,callSeq:['ftag','motion','formation','tag','concept'],expRun:15,expPass:15};
+const DEF=DCP?DEF_DC:SIGNED?DEF_NEW:DEF_DEMO;
 const RS={GH:['TROJANS','STATE','CAROLINA','PANTHER','ALTER STEELER'],BUCK:['TEXAS','VEGAS','RAIDER','G VEGAS','G RAIDER','GANG VEGAS','GANG RAIDER'],IZ:['SOONERS','WASHINGTON','COMMANDER','PHILLY','EAGLE'],GT:['HOUSTON','PITT','STEELER','CLEV','BROWNS'],POWER:['LA','CHARGER','RAVEN'],JET:['BRUINS','H RAIDER','Y VEGAS','X RAIDER','Z VEGAS']};
 /* Concept families: pairs are the Left/Right versions of one concept (shown boxed together on the button grid), FAM folds them in the report. */
 const PAIRS=[['CAROLINA','PANTHER'],['LA','CHARGER'],['VEGAS','RAIDER'],['PITT','STEELER'],['LAP','RACE'],['FLASH','STRIKE'],['G VEGAS','G RAIDER'],['GANG VEGAS','GANG RAIDER']];
@@ -190,7 +193,7 @@ const OW={TEXAS:{t:'run',fam:'Trips',pair:['G VEGAS','G RAIDER']},HOUSTON:{t:'ru
  AGGIES:{t:'pass',fam:'Trips',pp:1},MINERS:{t:'pass',fam:'Trips',pp:1,byHash:{L:'STRIKE',R:'FLASH'},tg:'FLIP'},BRONCHOS:{t:'pass',fam:'Kong',pp:1,byHash:{L:'RACE SAIL',R:'LAP SAIL'}},TULSA:{t:'pass',fam:'Kong',pp:1},CAL:{t:'pass',fam:'Crown',pp:1,byHash:{L:'LAP',R:'RACE'}},STANFORD:{t:'pass',fam:'Crown',pp:1}};
 /* One-word rules now live on the glossary's one-word terms (term.ow). OW0 is the Deer Creek seed; owLoad copies it onto the glossary once, then OW is rebuilt from the glossary. */
 const OW0=JSON.parse(JSON.stringify(OW));
-function owLoad(){if(!glOn())return;let ch=false;for(const t of GLO.terms){if(t.type!=='oneword')continue;const k=GL.U(t.name);if(!t.ow&&SIGNED&&OW0[k]){t.ow=JSON.parse(JSON.stringify(OW0[k]));if(OW_NAME[k])t.ow.an=OW_NAME[k];GL.touch(t);ch=true}else if(t.ow&&t.ow.an==='Shock'){t.ow.an='Aggies';GL.touch(t);ch=true}}if(ch)GL.save(GLO);
+function owLoad(){if(!glOn())return;let ch=false;for(const t of GLO.terms){if(t.type!=='oneword')continue;const k=GL.U(t.name);if(!t.ow&&DCP&&OW0[k]){t.ow=JSON.parse(JSON.stringify(OW0[k]));if(OW_NAME[k])t.ow.an=OW_NAME[k];GL.touch(t);ch=true}else if(t.ow&&t.ow.an==='Shock'){t.ow.an='Aggies';GL.touch(t);ch=true}}if(ch)GL.save(GLO);
  for(const k in OW)delete OW[k];for(const t of GLO.terms)if(t.type==='oneword'&&t.status==='active'&&t.ow&&t.ow.fam)OW[GL.U(t.name)]=t.ow;
  for(const k in OW_NAME)delete OW_NAME[k];for(const k in OW)if(OW[k].an)OW_NAME[k]=OW[k].an}
 const ALIAS={PITTSBURGH:'PITT',PITTS:'PITT'};const al=x=>{const u=String(x||'').toUpperCase();return ALIAS[u]||x};
@@ -201,7 +204,7 @@ const famOf=c=>c?(FAM[String(c).toUpperCase()]||String(c).toUpperCase()):'';
 const RESULTS=[['COMP','Complete'],['INC','Incomplete'],['RUSH','Rush'],['SCRAM','Scramble'],['SACK','Sack'],['PEN','Penalty'],['INT','INT'],['FUM','Fumble lost']];
 let A;
 function load(){if(!SIGNED&&window.DemoSeed)DemoSeed.ensure();try{A=JSON.parse(localStorage.getItem(KEY))}catch(e){A=null}
- if(!A){A={games:[],cur:null,lists:JSON.parse(JSON.stringify(DEF))};if(!SIGNED)A.v=15}
+ if(!A){A={games:[],cur:null,lists:JSON.parse(JSON.stringify(DEF))};if(!DCP)A.v=15} /* a new program starts at the current data version, so Deer Creek's old upgrade steps never add words to it */
  for(const k in DEF)if(A.lists[k]==null)A.lists[k]=DEF[k];
  if(!A.v||A.v<2){const un=(a,b)=>[...a,...b.filter(x=>!a.includes(x))],L=A.lists;L.formations=un(L.formations.filter(x=>!['Slam Kong','Jet Army','Spill','Pour'].includes(x)),DEF.formations);L.motions=un(L.motions,DEF.motions);L.runs=un(L.runs,DEF.runs);L.passes=un(L.passes,DEF.passes);A.v=2}
  if(A.v<4){const bad=['G VEGAS','G RAIDER','GANG VEGAS','GANG RAIDER'];A.lists.runs=A.lists.runs.filter(x=>!bad.includes(x));if(!A.lists.tagsRun.includes('G'))A.lists.tagsRun.unshift('G');if(!A.lists.tagsRun.includes('GANG'))A.lists.tagsRun.push('GANG');for(const g of A.games)if(g.plan&&g.plan.runs)g.plan.runs=g.plan.runs.filter(x=>!bad.includes(x))}
@@ -782,19 +785,21 @@ const DEMO_MEAN={'tag|SWITCH':'1 and 2 switch jobs.','tag|SPEED':'Single receive
 function glSeed(){const g=GL.blank(CONFIG.program,CONFIG.name);const L=A.lists;
  const isDef=(k,x)=>(DEF[k]||[]).some(y=>GL.U(y)===GL.U(x));
  for(const k in GLX_MAP){const m=GLX_MAP[k];for(const x of [...(DEF[k]||[]),...(L[k]||[])]){if(!String(x).trim())continue;
-  const mean=(!SIGNED&&DEMO_MEAN[m.type+'|'+GL.U(x)])||DC_MEAN[m.type+'|'+x]||DC_MEAN[m.type+'|'+GL.U(x)]||(m.type==='oneword'?owText(GL.U(x)):'');
+  const mean=(!SIGNED&&DEMO_MEAN[m.type+'|'+GL.U(x)])||((DCP||!SIGNED)&&(DC_MEAN[m.type+'|'+x]||DC_MEAN[m.type+'|'+GL.U(x)]))||((DCP||!SIGNED)&&m.type==='oneword'?owText(GL.U(x)):'');
   GL.add(g,{type:m.type,name:x,side:'O',source:'seed',needsReview:!isDef(k,x),uses:m.use?[m.use]:[],meaning:{text:mean}})}}
- for(const pr of PAIRS){const a=GL.find(g,'run',pr[0])||GL.find(g,'pass',pr[0]),b=GL.find(g,'run',pr[1])||GL.find(g,'pass',pr[1]);if(a&&b){a.links.pair=b.id;b.links.pair=a.id}}
+ for(const pr of DCP||!SIGNED?PAIRS:[]){const a=GL.find(g,'run',pr[0])||GL.find(g,'pass',pr[0]),b=GL.find(g,'run',pr[1])||GL.find(g,'pass',pr[1]);if(a&&b){a.links.pair=b.id;b.links.pair=a.id}}
  for(const t of g.terms)if((t.type==='run'||t.type==='pass'||t.type==='oneword')&&FAM[GL.U(t.name)])t.links.family=FAM[GL.U(t.name)];
- for(const pk of['odd','even'])for(const nm in TECH[pk]){const both=TECH.odd[nm]&&TECH.even[nm];
+ if(DCP||!SIGNED)for(const pk of['odd','even'])for(const nm in TECH[pk]){const both=TECH.odd[nm]&&TECH.even[nm];
   GL.add(g,{id:'front.'+GL.slug(nm)+(both?'.'+pk:''),type:'front',name:nm,side:'D',source:'seed',code:TECH[pk][nm],package:pk,meaning:{text:(pk==='odd'?'Odd':'Even')+' front, '+TECH[pk][nm]+'.'}})}
  // BEAR / OVER / UNDER share a display name across odd and even, so add the even ones by id
- for(const nm of Object.keys(TECH.even))if(TECH.odd[nm]&&!GL.byId(g,'front.'+GL.slug(nm)+'.even'))g.terms.push(Object.assign(GL.add(GL.blank('tmp'),{id:'front.'+GL.slug(nm)+'.even',type:'front',name:nm,side:'D',source:'seed',code:TECH.even[nm],package:'even',meaning:{text:'Even front, '+TECH.even[nm]+'.'}}).term));
+ if(DCP||!SIGNED)for(const nm of Object.keys(TECH.even))if(TECH.odd[nm]&&!GL.byId(g,'front.'+GL.slug(nm)+'.even'))g.terms.push(Object.assign(GL.add(GL.blank('tmp'),{id:'front.'+GL.slug(nm)+'.even',type:'front',name:nm,side:'D',source:'seed',code:TECH.even[nm],package:'even',meaning:{text:'Even front, '+TECH.even[nm]+'.'}}).term));
+ if(DCP||!SIGNED){
  GL.add(g,{id:'frontmod.mug',type:'frontmod',name:'MUG',side:'D',source:'seed',meaning:{text:'LBs walked up. Added after the front code (505 MUG).'}});
  GL.add(g,{id:'frontmod.boss',type:'frontmod',name:'BOSS',side:'D',source:'seed',meaning:{text:'Both DTs aligned to the same side. Added after the front code.'}});
  for(const s of['MFC','MFO','1-HIGH','2-HIGH','3-HIGH','MAN','ZONE'])GL.add(g,{type:'shell',name:s,side:'D',source:'seed',meaning:{text:{MFC:'Middle of the field closed.',MFO:'Middle of the field open.',MAN:'Man coverage.',ZONE:'Zone coverage.'}[s]||s.toLowerCase()+' safety shell.'}});
  for(const c of['BLACK','STAR','CLAMP','CLEO','SINK','READ']){const star=c==='STAR';
   GL.add(g,{type:'coverage',name:c,side:'D',source:'seed',needsReview:!star,links:{maps_to:star?['shell.mfc','shell.3-high','shell.zone']:[]},meaning:{text:star?'Cover 3, cloud to the field.':'Map to coarse tags (MFC/MFO, high safeties, man/zone).'}})}
+ }
  for(const t of g.terms)t.updated='0';
  return g}
 /* Glossary -> Almanac lists: add active names, swap old names for renamed ones, drop retired ones. */

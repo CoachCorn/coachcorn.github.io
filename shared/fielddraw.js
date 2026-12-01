@@ -4,7 +4,7 @@
 const clone=window.clone||(o=>JSON.parse(JSON.stringify(o)));
 /* position letters: the program's own letters (Almanac lists pWR / pTE / pRB) for the standard slots; same as gameplan.html */
 const PSW=window.PSW||['X','Z','H','Y'],PST=window.PST||['M','A','F'],PSR=window.PSR||['B','T'];
-const ALMK=window.ALMK||(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return(s&&s.token&&s.exp>Date.now())?'almanac_v1':'almanac_demo'}catch(e){return'almanac_demo'}});
+const ALMK=window.ALMK||(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));if(!(s&&s.token&&s.exp>Date.now()))return'almanac_demo';const p=s.program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p}catch(e){return'almanac_demo'}});
 const almData=window.almData||(()=>{try{return JSON.parse(localStorage.getItem(ALMK()))}catch(e){return null}});
 const lab=window.lab||(k=>{const A=almData(),L=(A&&A.lists)||{},g=(key,defs)=>{const i=defs.indexOf(k);if(i<0)return null;const v=L[key]&&L[key][i];return v?String(v).toUpperCase():null};return g('pWR',PSW)||g('pTE',PST)||g('pRB',PSR)||k});
 const OFF=40;   // the line of scrimmage sits 40 px (about 3 yards) lower than in version 1 drawings, so the defense has room
