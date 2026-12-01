@@ -486,9 +486,11 @@ function lookSend(p,bl,key,st){const cell=bl.cells[key];if(!cell)return Promise.
  if(!signedIn()){try{const old=JSON.parse(localStorage.getItem('gp.demodeck')||'[]').filter(c=>c.deck!==name);cards.forEach(c=>old.push({deck:name,q:c.q,a:c.a,wrong:c.wrong,back:c.expl,img:c.img}));localStorage.setItem('gp.demodeck',JSON.stringify(old));toast('Added to the demo deck “'+name+'” ('+cards.length+' cards)');}catch(e){toast('Could not save the demo deck (storage full?)')}return Promise.resolve(true)}
  return fetch(mrEndpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'deck',code,name,cards})}).then(r=>r.text()).then(t=>{t=t.trim();if(/^ok:/.test(t)){toast('Sent. “'+name+'” now has '+t.slice(3)+' cards');return true}
    cell.look.sent=false;touch(p);toast(t==='bad code'?'That coach code was not accepted':t==='exists'?'A tab called “'+name+'” already exists and was not made by Gameplan':'The sheet said: '+t);return false}).catch(()=>{cell.look.sent=false;touch(p);toast('Could not reach the Mental Reps sheet');return false})}
+let LKF=-1;
 $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Start a plan first');
- const cards=[];p.blocks.forEach((b,bi)=>p.rows.forEach(r=>p.cols.forEach(c=>{const cell=b.cells[r.id+'|'+c.id],t=callText(cell,b);if(!t)return;cards.push({b,bi,r,c,t,key:r.id+'|'+c.id,cell,L:lookFor(b,cell)})})));
- if(!cards.length)return toast('No calls in the grid yet');
+ if(LKF>=p.blocks.length)LKF=-1;
+ const cards=[];p.blocks.forEach((b,bi)=>LKF>=0&&bi!==LKF?0:p.rows.forEach(r=>p.cols.forEach(c=>{const cell=b.cells[r.id+'|'+c.id],t=callText(cell,b);if(!t)return;cards.push({b,bi,r,c,t,key:r.id+'|'+c.id,cell,L:lookFor(b,cell)})})));
+ if(!cards.length){if(LKF>=0){LKF=-1;return $('looks').onclick()}return toast('No calls in the grid yet')}
  const svg=d=>svgOf(d).replace('<svg viewBox','<svg style="width:100%;height:auto;display:block;border-radius:8px" viewBox'),ch=(a,c)=>a.map(x=>`<span class="chip" style="${c}">${esc(x)}</span>`).join('');
  const needCode=signedIn()&&!(()=>{try{return localStorage.getItem('cs.code')}catch(e){return''}})();
  let last=null,h='';
@@ -498,12 +500,13 @@ $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Sta
    <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button class="btn sm" data-lk="edit" data-b="${k.bi}" data-k="${esc(k.key)}">Edit drawing</button><button class="btn sm pri" data-lk="send" data-b="${k.bi}" data-k="${esc(k.key)}">${stale?'Send update to Mental Reps':sent?'Sent ✓ · send again':'Send to Mental Reps'}</button>${lk&&lk.edited?'<span class="chip" style="border-color:var(--ok)">Your edit</span><button class="btn sm" data-lk="redo" data-b="'+k.bi+'" data-k="'+esc(k.key)+'">Redraw (drop my edit)</button>':''}</div>
    <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;text-align:center">${L.gl.length?'<span class="note" style="line-height:1;padding:0 2px">Drawn from your glossary</span>'+ch(L.gl,'border-color:var(--ok);background:#1d3a2b'):''}${L.did.length?'<span class="note" style="line-height:1;padding:0 2px">Drawn (rule you taught me in chat)</span>'+ch(L.did,'border-color:var(--ok)'):''}${L.guess.length?'<span class="note" style="line-height:1;padding:0 2px">Drawn (my guess, please correct)</span>'+ch(L.guess,'border-color:var(--warn)'):''}${L.none.length?'<span class="note" style="line-height:1;padding:0 2px">No rule yet</span>'+ch(L.none,'border-color:var(--bad)'):''}${L.not.length?'<span class="note" style="line-height:1;padding:0 2px">Not drawn yet (routes)</span>'+ch(L.not,''):''}</div>
    <div style="margin-top:8px;font-size:12px;color:var(--mut)">${(L.defs||[]).map(x=>`<div><b style="color:var(--tx)">${esc(x.v)}</b> · ${x.df?esc(x.df):'<span style="color:var(--warn)">no definition in your glossary yet</span>'}${(L.part.find(q=>q.v===x.v)||{bad:[]}).bad.length?'<div style="color:var(--warn)">I could not read: “'+esc(L.part.find(q=>q.v===x.v).bad.join('”, “'))+'”</div>':''}</div>`).join('')}</div></div>`});
- $('mbox').style.width='min(980px,96vw)';
- $('mbox').innerHTML=`<h3>Draw all looks</h3><div class="note">Each call starts from its formation's drawing plus your glossary wording. Fix any drawing with <b>Edit drawing</b> (same tool as the grid), then <b>Send to Mental Reps</b> on that card when it is right. Concepts and play tags are not drawn yet.</div>
+ $('mbox').style.width='min(1280px,98vw)';
+ $('mbox').innerHTML=`<h3>Draw all looks</h3><div style="margin:4px 0 8px"><select id="lk_f" aria-label="Filter by formation"><option value="-1">All formations</option>${p.blocks.map((b,i)=>`<option value="${i}" ${i===LKF?'selected':''}>${esc(b.name||'Formation '+(i+1))}</option>`).join('')}</select></div><div class="note">Each call starts from its formation's drawing plus your glossary wording. Fix any drawing with <b>Edit drawing</b> (same tool as the grid), then <b>Send to Mental Reps</b> on that card when it is right. Concepts and play tags are not drawn yet.</div>
   ${needCode?'<div class="lab">Coach code (needed to send)</div><input type="password" id="lk_code" autocapitalize="off" autocorrect="off" value="'+esc(LKCODE)+'">':''}${h}
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="lk_cp">Save + copy my corrections</button><button class="btn" id="lk_x">Close</button></div><textarea id="lk_ta" style="display:none;width:100%;height:160px;margin-top:8px;font-size:12px"></textarea>`;
  $('modal').classList.add('show');$('mbox').onkeydown=null;const y0=$('modal').scrollTop;
  const again=()=>{const y=$('mbox').scrollTop;$('looks').onclick();$('mbox').scrollTop=y};
+ $('lk_f').onchange=e=>{LKF=+e.target.value;$('looks').onclick();$('mbox').scrollTop=0};
  if($('lk_code'))$('lk_code').oninput=e=>{LKCODE=e.target.value};
  $('mbox').onclick=async e=>{const x=e.target.closest('[data-lk]');if(!x)return;const bl=p.blocks[+x.dataset.b],c=bl&&bl.cells[x.dataset.k];if(!c)return;
   if(x.dataset.lk==='edit'){const gen=lookFor(bl,Object.assign({},c,{look:null})).d;$('modal').classList.remove('show');$('mbox').style.width='';openDraw(+x.dataset.b,{key:x.dataset.k,gen,d:c.look&&c.look.d||lookFor(bl,c).d});return}
@@ -846,7 +849,7 @@ function edRender(){const p=plan(),b=edB();
 function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max(VT+8,Math.min(VH-8,Math.round(r.y)))}}
 function finishLine(){if(E.cur&&E.cur.pts.length>1){snap();E.d.l.push(E.cur);convShift()}E.cur=null}
 function redrawCanvas(){const cv=$('cv');if(cv)cv.innerHTML=svgOf(E.d,E.sel,E.cur,E.selL)}
-$('ed').addEventListener('pointerdown',e=>{const cv=e.target.closest('#cv');if(!cv||!E)return;let g=e.target.closest('[data-k]');const p0=pt(e);
+const edDown=e=>{const cv=e.target.closest('#cv');if(!cv||!E)return;let g=e.target.closest('[data-k]');const p0=pt(e);
  {const sh=!g&&(E.mode==='combo'||E.mode==='line')&&e.target.closest('[data-s]'),H=sh&&E.d.sh&&E.d.sh[+sh.dataset.s];if(H&&H.k==='pos'&&E.d.t[H.p])g={dataset:{k:H.p}}}
  {/* double tap / double click on a note opens it for editing, in any mode */const sh=e.target.closest('[data-s]'),si=sh?+sh.dataset.s:-1,H=si>=0&&E.d.sh?E.d.sh[si]:null;
   if(H&&H.k==='txt'){const now=Date.now(),L=E.lastTap;E.lastTap={si,t:now};if(L&&L.si===si&&now-L.t<400){E.lastTap=null;E.drag=null;e.preventDefault();return txtEdit(si)}}else E.lastTap=null}
@@ -883,8 +886,15 @@ $('ed').addEventListener('pointerdown',e=>{const cv=e.target.closest('#cv');if(!
   snap();const q=snapSeg(la,p0);L.pts.push([Math.round(q.x),Math.round(q.y)]);redrawCanvas();edRender();e.preventDefault();return}
  if(g&&!E.cur){E.sel=(E.sel===g.dataset.k)?null:g.dataset.k;E.selL=null;redrawCanvas();edRender();return}
  if(!E.cur){if(!E.sel||!E.d.t[E.sel]||!E.d.t[E.sel].on){if(E.selL!=null||E.selS!=null){E.selL=null;E.selS=null;redrawCanvas();edRender()}return}const t=posOf(E.sel);E.cur={pts:[[t.x,t.y]],dot:E.dot,arrow:E.arrow&&!E.blk,blk:E.blk,curve:E.curve,col:E.col}}
- {const la=E.cur.pts[E.cur.pts.length-1],q=snapSeg(la,p0);p0.x=q.x;p0.y=q.y}E.cur.pts.push([p0.x,p0.y]);E.cur.dot=E.dot;E.cur.arrow=E.arrow&&!E.blk;E.cur.blk=E.blk;E.cur.curve=E.curve;E.cur.col=E.col;{const n0=E.d.l.length;finishLine();const L=E.d.l[E.d.l.length-1];E.ext=(E.d.l.length>n0&&L&&!L.mv)?E.d.l.length-1:null}E.selL=null;E.sel=null;redrawCanvas();edRender();e.preventDefault()});
-$('ed').addEventListener('pointermove',e=>{if(!E||!E.drag)return;const d=E.drag,p1=pt(e),dx=p1.x-d.p0.x,dy=p1.y-d.p0.y;
+ {const la=E.cur.pts[E.cur.pts.length-1],q=snapSeg(la,p0);p0.x=q.x;p0.y=q.y}E.cur.pts.push([p0.x,p0.y]);E.cur.dot=E.dot;E.cur.arrow=E.arrow&&!E.blk;E.cur.blk=E.blk;E.cur.curve=E.curve;E.cur.col=E.col;{const n0=E.d.l.length;finishLine();const L=E.d.l[E.d.l.length-1];E.ext=(E.d.l.length>n0&&L&&!L.mv)?E.d.l.length-1:null}E.selL=null;E.sel=null;redrawCanvas();edRender();e.preventDefault()};
+/* Line mode: a press that turns into a drag does what you meant. Drag from empty field = freehand (from the selected player if one is picked); drag from a player = move him. A plain tap still works as before. */
+$('ed').addEventListener('pointerdown',e=>{const cv=e.target.closest('#cv');
+ if(cv&&E&&E.mode==='line'&&!E.cur&&E.ext==null&&!e.target.closest('[data-l],[data-s],[data-h],[data-m]')){E.pend={e,x:e.clientX,y:e.clientY,g:e.target.closest('[data-k]')};try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
+ edDown(e)});
+function pendDrag(q){const p0=pt(q.e),g=q.g,k=g&&g.dataset.k,cv=$('cv');
+ if(k&&E.d.t[k]){E.sel=k;E.selL=null;E.selS=null;snap();const start={},ids=(OLK.includes(k)&&E.grp)?OLK:[k];ids.forEach(i=>start[i]={x:E.d.t[i].x,y:E.d.t[i].y});E.drag={kind:'tok',p0,start,was:false,anc:lineAnchors(E.d).filter(a=>ids.includes(a.k))};redrawCanvas();return}
+ const t=E.sel&&E.d.t[E.sel],st=t&&t.on?[t.x,t.y]:null;E.cur={pts:st?[st]:[[p0.x,p0.y]],dot:E.dot,arrow:E.arrow&&!E.blk,blk:E.blk,curve:!!E.curve,col:E.col,free:1};E.selL=null;E.drag={kind:'free',p0};redrawCanvas()}
+$('ed').addEventListener('pointermove',e=>{if(E&&E.pend){const q=E.pend;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>8){E.pend=null;pendDrag(q)}else return}if(!E||!E.drag)return;const d=E.drag,p1=pt(e),dx=p1.x-d.p0.x,dy=p1.y-d.p0.y;
  if(d.kind==='free'){const P=E.cur&&E.cur.pts,l=P&&P[P.length-1];if(l&&Math.hypot(p1.x-l[0],p1.y-l[1])>=4){P.push([p1.x,p1.y]);redrawCanvas()}return}
  if(d.kind==='sh'){const H=E.d.sh[d.si];H.x=Math.max(16,Math.min(VW-16,d.ox+dx));H.y=Math.max(VT+18,Math.min(VH-16,d.oy+dy));if(H.k==='pos'){const L=E.d.l.find(l=>l.mv===H.p);if(L)L.pts[L.pts.length-1]=[H.x,H.y]}}
  else if(d.kind==='pt')E.d.l[d.li].pts[d.pi]=[p1.x,p1.y];
@@ -893,7 +903,7 @@ $('ed').addEventListener('pointermove',e=>{if(!E||!E.drag)return;const d=E.drag,
  redrawCanvas()});
 const endDrag=()=>{if(E&&E.drag&&E.drag.kind==='free'){E.drag=null;finishFree();E.sel=null;E.selL=null;E.selS=null;redrawCanvas();edRender();return}if(E&&E.drag){const dg=E.drag,k=dg.kind;E.drag=null;if(E.hist.length&&JSON.stringify(E.d)===E.hist[E.hist.length-1]){E.hist.pop();if(k==='tok'&&dg.was){E.sel=null;redrawCanvas()}if(dg.tapEdit){edRender();return txtEdit(dg.si)}}else{E.sel=null;if(k!=='pt'&&k!=='ln')E.selL=null;E.selS=null;redrawCanvas()}edRender()}};
 $('ed').addEventListener('pointerdown',e=>{if(!E||!e.target.isConnected||e.target.closest('button,.chip,.sw,input,#cv,.fh'))return;if(E.sel||E.selL!=null||E.selS!=null){E.sel=null;E.selL=null;E.selS=null;E.cur=null;redrawCanvas();edRender()}});
-$('ed').addEventListener('pointerup',endDrag);$('ed').addEventListener('pointercancel',endDrag);
+$('ed').addEventListener('pointerup',e=>{if(E&&E.pend){const q=E.pend;E.pend=null;try{edDown(q.e)}catch(x){}return}endDrag()});$('ed').addEventListener('pointercancel',()=>{if(E)E.pend=null;endDrag()});
 $('ed').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!E)return;const a=b.dataset.e,t=E.d.t;if(!['solid','dotted','arrow','noarrow','curve','straight','blk','block','col'].includes(a))E.ext=null;if(a==='ldone'){redrawCanvas();edRender();return}
  if(a==='cancel'&&E.lb){E=null;$('ed').classList.remove('show');return libOpen()}if(a==='cancel'){const lk=E.look;E=null;$('ed').classList.remove('show');if(lk)$('looks').onclick();return}
  if(a==='flip'){snap();E.d=mirrorDraw(E.d);E.selL=null;E.sel=null;return edRender()}
