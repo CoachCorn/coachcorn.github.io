@@ -810,7 +810,10 @@ function openCell(bi,key){const p=plan(),b=p.blocks[bi],r=p.rows.find(x=>x.id===
 
 /* ---------- drawing editor ---------- */
 let E=null;
-function edBack(){if(!E)return;if(E.lb&&E.lb.concept&&!E.d.mini&&conLeave())return;const b=document.querySelector('#ed [data-e="save"]');if(b)b.click()}
+function edBack(){if(!E)return;if(E.lb&&E.lb.concept&&!E.d.mini&&conLeave())return;
+ /* Back with nothing changed just closes: it must not leave a saved edit that overrides the concept and tags */
+ if(!E.lb&&(!E.hist||!E.hist.length)&&!E.cur){const lk=E.look;E=null;$('ed').classList.remove('show');render();if(lk)$('looks').onclick();return}
+const b=document.querySelector('#ed [data-e="save"]');if(b)b.click()}
 /* Back from a pass/run concept drawing: keep any changes using the side already saved (left if none), without asking. Save is the only button that asks which side to count from. */
 function conLeave(){finishLine();const g=glossary(),t=g&&GL.byId(g,E.lb.concept);if(!t||t.type==='route')return false;if(E.hist&&E.hist.length){const side=(t.rt&&t.rt.side)||'L',routes=recConcept(E.d,side);t.rt={side,routes};GL.touch&&GL.touch(t);GL.save(g);toast('Saved '+t.name)}E=null;$('ed').classList.remove('show');render();libOpen();return true}
 /* formation under a concept drawing: swap it, and carry the routes over by receiver number */
