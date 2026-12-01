@@ -111,8 +111,10 @@ function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0
 
 /* the lines for one route item on one receiver */
 function rdOne(c,o,it,k){const pk=c.pos(k),r2=q=>[Math.round(q[0]),Math.round(q[1])];
- if(it.drawn)return rdDrawnAll(it.drawn,pk,c).map(L=>({pts:L.pts.map(r2),arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:k}));
- const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);return pts?[{pts:pts.map(r2),arrow:1,rt:1,rk:k}]:[]}
+ /* "to the boundary" / "to the field": turn the route so it breaks that way (boundary is the left side of the drawing, field the right) */
+ const fl=L=>{if(!it.dir||!L.length)return L;const f=L[0].pts,net=f[f.length-1][0]-pk.x;if(!net||(net>0)===(it.dir>0))return L;return L.map(l=>Object.assign({},l,{pts:l.pts.map(q=>[Math.round(2*pk.x-q[0]),q[1]])}))};
+ if(it.drawn)return fl(rdDrawnAll(it.drawn,pk,c).map(L=>({pts:L.pts.map(r2),arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:k})));
+ const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);return pts?fl([{pts:pts.map(r2),arrow:1,rt:1,rk:k}]):[]}
 
 /* returns {lines, miss:[#n with nobody there], unk:[words I do not know], used:[{it,k}] what each receiver runs} */
 function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=[];
@@ -131,6 +133,17 @@ function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStr
  if(hasNum){const o=rdParse(t,st,'',bank);if(o){const ord=rdOrder(c,o.origin);o.items.forEach(it=>{const k=ord[it.n-1];if(!k){res.bad.push('no receiver for #'+it.n);return}if(!it.type){res.bad.push('route not known: '+it.name);return}res.rm.add(k);rdOne(c,(info&&info.o)||o,it,k).forEach(l=>res.add.push(l))});return res}}
  const changed=[];
  t.split(/[.;\n]+|,\s*|\s+and\s+(?=the\s)/i).map(x=>x.trim()).filter(Boolean).forEach(s=>{
+  /* by position: "M runs a rail to the boundary." / "X and Z run post." / "The RBs run a flat." Letters are the program's own (c.lab); WR / TE / RB are groups */
+  s=s.replace(/\s+on\s+(?:run and pass|pass|run)\s+plays\.?$/i,'');
+  {const pm=s.match(/^(?:and\s+)?(?:[Tt]he\s+)?([A-Za-z]+(?:\s*(?:\/|,|&|\band\b)\s*[A-Za-z]+)*)\s+(?:runs?|becomes|turns\s+into|goes\s+to)\s+(?:an?\s+)?(.+)$/);
+   if(pm){const GR={wr:'WR',wrs:'WR',rb:'RB',rbs:'RB',back:'RB',backs:'RB',te:'TE',tes:'TE','tight end':'TE','tight ends':'TE'},grp=c.grp||{WR:['X','Z','H','Y'],TE:['M','A','F'],RB:['B','T']},uni=[].concat(grp.WR,grp.TE,grp.RB),labOf=k=>String((c.lab&&c.lab(k))||k).toUpperCase(),
+     allk=c.all||(c.keys||[]).concat(c.backs||[]),toks=pm[1].split(/\s*(?:\/|,|&|\band\b)\s*/i),ks=[];let ok=true;
+    toks.forEach(tk=>{if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const k=uni.find(u=>labOf(u)===tk);if(k)ks.push({k,tk});else ok=false}});
+    if(!ok&&toks.every(tk=>/^[A-Z]{1,2}$/.test(tk))){res.bad.push(toks.filter(tk=>!uni.some(u=>labOf(u)===tk)).join(', ')+' is not a position letter (see Setup)');return}
+    if(ok&&ks.length){let rt=pm[2].trim().replace(/[.]+$/,''),dir=0;const dm=rt.match(/^(.*?)\s+to\s+(?:the\s+)?(boundary|field)$/i);if(dm&&!/\bthen\b/i.test(rt)){rt=dm[1];dir=/field/i.test(dm[2])?1:-1}
+     const o2=rdParse('#1 '+rt,'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+rt);return}it.dir=dir;
+     const seen=new Set();ks.forEach(({k,tk})=>{if(seen.has(k))return;seen.add(k);if(!allk.includes(k)||!c.pos(k)){if(!GR[tk.toLowerCase()])res.bad.push(tk+' is not on the field');return}
+      res.rm.add(k);changed.push(k);rdOne(c,(info&&info.o)||o2,it,k).forEach(l=>res.add.push(l))});return}}}
   let m=s.match(/^(?:and\s+)?(?:the\s+)?(?:receiver|wr|player|man)\s+(?:outside(?:\s+(?:of\s+)?(?:him|that|it))?|on\s+that\s+side)\s*(?:runs|becomes|goes\s+to|to|:)?\s*(?:an?\s+)?(.+)$/i);
   if(m){if(!changed.length){res.bad.push('no receiver to be outside of');return}
    const o2=rdParse('#1 '+m[1],'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+m[1]);return}
