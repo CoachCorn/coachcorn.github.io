@@ -17,6 +17,7 @@ database_name = "kdnce"
 database_id = "89a730a4-8c76-44ff-a857-14560fb1fea3"
 
 # Secrets (set in the dashboard, never in this file): SIGNING_KEY, ADMIN_KEY, ANTHROPIC_API_KEY (Film Room AI reading)
+# Optional variable AI_USAGE_PASSWORD: password for the AI usage table (default CTT when not set)
 
 # Highlight clips (R2 bucket kdnce-clips)
 [[r2_buckets]]

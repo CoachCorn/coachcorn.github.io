@@ -51,8 +51,8 @@ async function aiCostEnsure(env){if(aiCostCol)return;try{await env.DB.prepare('A
 const aiRoutes={
  'GET /aistatus':async(env,req)=>{const p=await auth(env,req);const u=await aiUsed(env,p.p);await aiCostEnsure(env);const m=aiDay().slice(0,7),mo=await env.DB.prepare('SELECT COALESCE(SUM(cost),0) c, COALESCE(SUM(calls),0) n FROM ai_use WHERE program=? AND day LIKE ?').bind(p.p,m+'%').first()||{c:0,n:0},td=await env.DB.prepare('SELECT cost FROM ai_use WHERE program=? AND day=?').bind(p.p,aiDay()).first();
   return J(env,req,{ready:!!env.ANTHROPIC_API_KEY,imgMax:AI_IMG_MAX,cap:aiCap(env),used:u.calls,tokensIn:u.tin,tokensOut:u.tout,usdToday:((td&&td.cost)||0)/1e6,usdMonth:(mo.c||0)/1e6,callsMonth:mo.n||0})},
- /* Admin: what each program has cost. ?month=2026-12 (default this month). Needs the admin key, like /setup. */
- 'GET /aiusage':async(env,req)=>{const k=req.headers.get('X-Admin-Key')||'';if(!env.ADMIN_KEY||!eq(k,env.ADMIN_KEY))return J(env,req,{error:'Admin key is wrong'},403);
+ /* Admin: what each program has cost. ?month=2026-12 (default this month). Password: the AI_USAGE_PASSWORD variable (default CTT; set it in the Worker settings to change it), or the admin key. Read-only: it cannot create programs or change passcodes. */
+ 'GET /aiusage':async(env,req)=>{const k=req.headers.get('X-Admin-Key')||'';if(!eq(k,env.AI_USAGE_PASSWORD||'CTT')&&!(env.ADMIN_KEY&&eq(k,env.ADMIN_KEY)))return J(env,req,{error:'Password is wrong'},403);
   await aiUsed(env,'-');await aiCostEnsure(env);const q=new URL(req.url).searchParams.get('month')||aiDay().slice(0,7);
   const mo=await env.DB.prepare('SELECT program, SUM(calls) calls, SUM(tin) tin, SUM(tout) tout, SUM(cost) cost FROM ai_use WHERE day LIKE ? GROUP BY program ORDER BY cost DESC').bind(q+'%').all(),
    all=await env.DB.prepare('SELECT program, SUM(calls) calls, SUM(cost) cost, MIN(day) since FROM ai_use GROUP BY program').all(),A={};for(const r of all.results||[])A[r.program]=r;
