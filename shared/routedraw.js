@@ -135,10 +135,15 @@ function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStr
  t.split(/[.;\n]+|,\s*|\s+and\s+(?=the\s)/i).map(x=>x.trim()).filter(Boolean).forEach(s=>{
   /* by position: "M runs a rail to the boundary." / "X and Z run post." / "The RBs run a flat." Letters are the program's own (c.lab); WR / TE / RB are groups */
   s=s.replace(/\s+on\s+(?:run and pass|pass|run)\s+plays\.?$/i,'');
+  s=s.replace(/\b(?:the\s+)?(tagged|pinched|boundary|field)\s+(?:wr|wide\s*receiver|receiver)s?\b/gi,(m,w)=>w.toUpperCase()+'WR');   // roles: the WR named in the call, the WR Pinch moved, the boundary / field WR
   {const pm=s.match(/^(?:and\s+)?(?:[Tt]he\s+)?([A-Za-z]+(?:\s*(?:\/|,|&|\band\b)\s*[A-Za-z]+)*)\s+(?:runs?|becomes|turns\s+into|goes\s+to)\s+(?:an?\s+)?(.+)$/);
    if(pm){const GR={wr:'WR',wrs:'WR',rb:'RB',rbs:'RB',back:'RB',backs:'RB',te:'TE',tes:'TE','tight end':'TE','tight ends':'TE'},grp=c.grp||{WR:['X','Z','H','Y'],TE:['M','A','F'],RB:['B','T']},uni=[].concat(grp.WR,grp.TE,grp.RB),labOf=k=>String((c.lab&&c.lab(k))||k).toUpperCase(),
      allk=c.all||(c.keys||[]).concat(c.backs||[]),toks=pm[1].split(/\s*(?:\/|,|&|\band\b)\s*/i),ks=[];let ok=true;
-    toks.forEach(tk=>{if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const k=uni.find(u=>labOf(u)===tk);if(k)ks.push({k,tk});else ok=false}});
+    const wrOn=(grp.WR||[]).filter(k=>allk.includes(k)&&c.pos(k)),ROLE={taggedwr:()=>{const t=c.ref&&c.ref.tagged;if(!t)res.bad.push('no tagged WR: write his letter before the tag in the call (X Arrow)');return t?[t]:[]},
+     pinchedwr:()=>{const t=c.ref&&c.ref.pinched,a=t?[].concat(t):[];if(!a.length)res.bad.push('no pinched WR: the Pinch tag did not move a receiver on this call');return a},
+     boundarywr:()=>wrOn.length?[wrOn.slice().sort((a,b)=>c.pos(a).x-c.pos(b).x)[0]]:[],fieldwr:()=>wrOn.length?[wrOn.slice().sort((a,b)=>c.pos(b).x-c.pos(a).x)[0]]:[]};
+    toks.forEach(tk=>{if(ROLE[tk.toLowerCase()]){ROLE[tk.toLowerCase()]().forEach(k=>ks.push({k,tk:'WR'}))}else if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const k=uni.find(u=>labOf(u)===tk);if(k)ks.push({k,tk});else ok=false}});
+    if(ok&&!ks.length){if(!res.bad.length)res.bad.push('nobody to apply it to');return}
     if(!ok&&toks.every(tk=>/^[A-Z]{1,2}$/.test(tk))){res.bad.push(toks.filter(tk=>!uni.some(u=>labOf(u)===tk)).join(', ')+' is not a position letter (see Setup)');return}
     if(ok&&ks.length){let rt=pm[2].trim().replace(/[.]+$/,''),dir=0;const dm=rt.match(/^(.*?)\s+to\s+(?:the\s+)?(boundary|field)$/i);if(dm&&!/\bthen\b/i.test(rt)){rt=dm[1];dir=/field/i.test(dm[2])?1:-1}
      const o2=rdParse('#1 '+rt,'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+rt);return}it.dir=dir;
@@ -157,6 +162,8 @@ function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStr
     u=info.used.filter(x=>{const nm=nmOf(x);return nm===want||nm.startsWith(want+' ')||x.it.type===want});
    if(!u.length){res.bad.push('no '+m[1]+' in this concept');return}
    u.forEach(x=>{const dep=x.it.phr?x.it.phr.depth:(x.it.depth||(x.it.drawn&&x.it.drawn.pts[1]?Math.round(Math.abs(x.it.drawn.pts[1][1])/c.YD):8)||8),
-     ph=rdPhrase('runs '+dep+' yds then '+m[2].replace(/\s+and\s+/gi,' then '));if(!ph||!ph.steps.length){res.bad.push('route not known: '+m[2]);return}
+     raw=m[2].trim().replace(/^an?\s+/i,'');
+     if(!/\bthen\b|\band\b/i.test(raw)){const o3=rdParse('#1 '+raw,'','',bank),i3=o3&&o3.items[0];if(!i3||!i3.type){res.bad.push('route not known: '+m[2]);return}res.rm.add(x.k);rdOne(c,info.o,Object.assign({},i3,{n:x.it.n}),x.k).forEach(l=>res.add.push(l));changed.push(x.k);return}
+     const ph=rdPhrase('runs '+dep+' yds then '+raw.replace(/\s+and\s+/gi,' then '));if(!ph||!ph.steps.length){res.bad.push('route not known: '+m[2]);return}
      res.rm.add(x.k);rdOne(c,info.o,{n:x.it.n,name:m[2],type:'bank',phr:ph},x.k).forEach(l=>res.add.push(l));changed.push(x.k)})}});
  return res}
