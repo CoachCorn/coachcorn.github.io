@@ -41,7 +41,7 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
   if(/playside inside (?:lb|backer)/.test(tg))return near(lb.filter(q=>(q.x-C.x)*s>-4),C.x+s*OLSP*.5,LOS-5*YD,OLSP*2.2)||spot(gx.a,LOS-5*YD);
   if(/backer/.test(tg))return near(lb,p.x+s*OLSP*.5,LOS-5*YD)||spot(gx.b,LOS-5*YD);
   if(/man on him/.test(tg))return near(dl,p.x,LOS-2*YD,OLSP*.6)||spot(p.x,LOS-1.6*YD);
-  if((m=tg.match(/next man (inside|outside)/))){const dir=(p.x>=C.x?1:-1)*(m[1]==='inside'?-1:1);return near(dl.filter(q=>(q.x-p.x)*dir>4),p.x+dir*OLSP,LOS-2*YD,OLSP*1.6)||spot(p.x+dir*OLSP*.8,LOS-1.6*YD)}
+  if((m=tg.match(/next man (inside|outside)/))){const dir=p===C?(m[1]==='inside'?-s:s):(p.x>=C.x?1:-1)*(m[1]==='inside'?-1:1);   /* the center's inside is away from the play side */return near(dl.filter(q=>(q.x-p.x)*dir>4),p.x+dir*OLSP,LOS-2*YD,OLSP*1.6)||spot(p.x+dir*OLSP*.8,LOS-1.6*YD)}
   if((m=tg.match(/^the\s+([a-z]{1,3})$/i)))return lab(m[1].toUpperCase(),p.x)||spot(gx.b,LOS-5*YD);   // a defender by his letter from Defensive Setup
   return null};
  const end=(a,b,r)=>{const dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return[Math.round(b.x-dx/m*r),Math.round(b.y-dy/m*r)]};

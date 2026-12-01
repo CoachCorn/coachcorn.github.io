@@ -947,7 +947,6 @@ function boot(){ST=readStore();try{cur=localStorage.getItem('gp_cur')||null}catc
  if(!signedIn()&&!ST.rows.length&&!(ST.deleted||[]).length){ST.rows.push(samplePlan());writeStore()}
  render()}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='library'){if(e.data.kind==='concept'||e.data.kind==='formation')LIB.kind=e.data.kind;if(!E&&!($('modal').classList.contains('show')&&$('lb_q')))libOpen();else if(!E)libOpen();return}});
-if(/^#draw:/.test(location.hash)){setTimeout(()=>{try{const g=glossary(),t=g&&GL.byId(g,location.hash.slice(6));if(t){LIB.kind='concept';libDrawTerm(t)}else toast('That concept was not found on this device')}catch(e){}},700)}
 if(/^#lib/.test(location.hash)){if(/concept/.test(location.hash))LIB.kind='concept';setTimeout(()=>{try{libOpen()}catch(e){}},600)}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='changed'&&!E&&!$('modal').classList.contains('show')){ST=readStore();render()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gscout==='changed'&&!E&&!$('modal').classList.contains('show'))render()});

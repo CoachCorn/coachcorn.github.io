@@ -267,7 +267,7 @@ const MAD={
   <div class="lab" style="margin-top:10px">Or type it</div>
   <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
   <div class="note" id="rb_und" style="margin:4px 0"></div><button type="button" class="btn" id="rb_apply">Apply to table</button>
-  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><span style="display:flex;gap:6px"><button type="button" class="btn" id="rb_hand">Draw by hand</button><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></span></div>
+  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></div>
   <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes.</div></div></div></div>`,
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
@@ -276,7 +276,6 @@ const MAD={
    box.addEventListener('change',e=>{if(e.target.id==='rb_tgsel'&&e.target.value){box.dataset.tags=((box.dataset.tags||'')+'|'+e.target.value).replace(/^\|/,'');rbTags(box);rbDraw(box)}});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-tgx]');if(x){box.dataset.tags=(box.dataset.tags||'').split('|').filter(n=>n&&n!==x.dataset.tgx).join('|');rbTags(box);rbDraw(box)}});
    rbTags(box);
-   $('rb_hand').onclick=()=>{if(!t||!t.id){toast('Save the concept first, then draw by hand');return}location.href='gameplan.html'+location.search+'#draw:'+t.id};
    box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
    $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
