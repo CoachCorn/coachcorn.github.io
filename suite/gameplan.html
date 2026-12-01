@@ -451,7 +451,7 @@ function followAnchors(d,anc,t0){for(const a of anc){const t=d.t[a.k],o=t0[a.k],
 const RCVK=['X','Z','H','Y','M','A','F'];
 function standAt(d,k){const h=(d.sh||[]).find(h=>h.k==='pos'&&h.p===k),t=d.t[k];return h?{x:h.x,y:h.y}:t?{x:t.x,y:t.y}:null}
 function rcvOrder(d,side){return RCVK.filter(k=>d.t[k]&&d.t[k].on).map(k=>({k,p:standAt(d,k)})).sort((a,b)=>side==='R'?b.p.x-a.p.x:a.p.x-b.p.x).map(x=>x.k)}
-function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
+function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,all:SK.filter(k=>k!=='Q'&&d.t[k]&&d.t[k].on&&!d.t[k].df),lab:k=>lab(k),grp:{WR:PSW,TE:PST,RB:PSR},keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
 function rdBank(n){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(n),t=GL.active(g,'route').find(x=>[x.name,...(x.aliases||[])].some(a=>lc(a)===q));return t?{sentence:(t.meaning&&t.meaning.text)||'',rt:t.rt||null}:null}
 /* a hand-drawn record only counts when it has routes in it: an empty one (saved with nothing drawn) must not hide the written definition */
 const hasRt=t=>!!(t&&t.rt&&(t.type==='route'?t.rt.pts&&t.rt.pts.length>1:(t.rt.routes||[]).length));
