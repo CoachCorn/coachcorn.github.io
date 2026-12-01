@@ -29,13 +29,13 @@ function parseCsv(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;
  else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
  if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
 const cellS=v=>String(v==null?'':v).trim();
-function findHeader(g){for(let i=0;i<Math.min(g.length,12);i++){if((g[i]||[]).some(c=>cellS(c).toUpperCase()==='PLAY #'))return i}return -1}
+function findHeader(g){for(let i=0;i<Math.min(g.length,12);i++){if((g[i]||[]).some(c=>(window.HC?HC.canon(cellS(c)):cellS(c).toUpperCase())==='PLAY #'))return i}return -1}
 function yardF(v){const s=cellS(v);if(!s)return null;const n=parseFloat(s.replace('+',''));if(isNaN(n)||n===0)return null;if(n<0)return Math.min(50,-n);return n>=50?50:100-n}
 const resCode=(s,pt,gn)=>{const u=String(s||'').toUpperCase();if(/FUMB|^FUM/.test(u))return'FUM';if(/INTERC|^INT\b/.test(u))return'INT';if(/SACK/.test(u))return'SACK';if(/SCRAM/.test(u))return'SCRAM';if(/PENAL|^PEN\b/.test(u))return'PEN';if(/INCOMP|^INC\b/.test(u))return'INC';if(/COMP/.test(u))return'COMP';if(/RUSH|^RUN/.test(u))return'RUSH';return pt==='run'?'RUSH':(gn>0?'COMP':'INC')};
 const ttl=x=>String(x||'').toLowerCase().replace(/\b\w/g,m=>m.toUpperCase());
 function splitForm(s){const t=String(s||'').trim().split(/\s+/).filter(Boolean);if(!t.length)return{formation:null,dir:null,ftags:[]};const i=t.findIndex(x=>/^(LT|RT|LEFT|RIGHT|L|R)\.?$/i.test(x));
  if(i<0)return{formation:ttl(t.join(' ')),dir:null,ftags:[]};return{formation:ttl(t.slice(0,i).join(' '))||null,dir:/^R/i.test(t[i])?'RT':'LT',ftags:t.slice(i+1).map(x=>x.toUpperCase())}}
-function parseOwn(g,fname){const hi=findHeader(g),H={};(g[hi]||[]).forEach((c,i)=>{const k=cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
+function parseOwn(g,fname){const hi=findHeader(g),H={};(g[hi]||[]).forEach((c,i)=>{const k=window.HC?HC.canon(cellS(c)):cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
  const miss=['DN','DIST'].filter(k=>H[k]==null);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
  const get=(r,k)=>H[k]==null?'':cellS(r[H[k]]),pn=H['PLAY #'],base=String(fname||'Game').replace(/\.[^.]+$/,'');
  const blocks=[];let cur=null,last=-1,skipped=0,prev=null,stamp=Date.now();
