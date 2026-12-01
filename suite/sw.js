@@ -1,4 +1,4 @@
-const V='suite-v260';
+const V='suite-v261';
 const FILES=['./','index.html','glossary.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','turf.jpg','stats.html','film.html','gameplan.html','mux.min.js','../shared/glossary.js','../shared/glsheet.js','../shared/oldraw.js','../shared/routedraw.js','../shared/filedrop.js','../shared/ask.js','../shared/gscout.js','../shared/autocap.js','../shared/scout.js','../shared/scoutO.js','dscout.html','dalmanac.html','dgameplan.html','../shared/defvocab.js','../shared/fielddraw.js','sync.js','../shared/demoseed.js','../shared/demoseedD.js','dsettings.html','../shared/importer.js','../shared/hudlcols.js','../shared/roster.js','demo/helm2.jpg','demo/helmet.jpg','demo/pic3.jpg','demo/pic1.jpg','demo/pic2.jpg','demo/hero.jpg','demo/stadium.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.indexOf('suite-')===0&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
