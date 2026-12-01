@@ -43,7 +43,7 @@ function rdPhr(ph,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),cl=v=>Ma
  return pts}
 function rdDrawn(rt,p,c){const mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,f=rt.so&&rt.so!==so?-1:1;return rt.pts.map(q=>[Math.max(8,Math.min(c.VW-8,p.x+f*q[0])),Math.max(c.VT+4,p.y+q[1])])}
 
-function rdDrawnAll(rt,p,c){const L=rt.lines&&rt.lines.length?rt.lines:[{pts:rt.pts}];return L.map(l=>({pts:rdDrawn({so:rt.so,pts:l.pts},p,c),dot:l.dot?1:0}))}
+function rdDrawnAll(rt,p,c){const L=rt.lines&&rt.lines.length?rt.lines:[{pts:rt.pts}];return L.map(l=>({pts:rdDrawn({so:rt.so,pts:l.pts},p,c),dot:l.dot?1:0,curve:(l.curve!=null?l.curve:rt.curve)?1:0}))}
 
 function rdParse(text,st,name,bank){
  const c=rdClause(text,st);let t=c.by[st]||c.base;
@@ -94,5 +94,5 @@ function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0
 /* returns {lines, miss:[#n with nobody there], unk:[words I do not know]} */
 function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[];
  o.items.forEach(it=>{if(!it.type){unk.push(it.name||('#'+it.n));return}const k=ord[it.n-1];if(!k){miss.push('#'+it.n+' '+it.name);return}
-  const pk=c.pos(k);if(it.drawn){rdDrawnAll(it.drawn,pk,c).forEach(L=>lines.push({pts:L.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1,dot:L.dot}));return}const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);if(pts)lines.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1})});
+  const pk=c.pos(k);if(it.drawn){rdDrawnAll(it.drawn,pk,c).forEach(L=>lines.push({pts:L.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1,dot:L.dot,curve:L.curve}));return}const pts=it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);if(pts)lines.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1})});
  return{lines,miss,unk}}
