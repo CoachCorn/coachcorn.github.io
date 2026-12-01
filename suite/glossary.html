@@ -274,7 +274,7 @@ const MAD={
   <div>${mSel('rb',['T','B','Q'])} aims at ${mSel('aim',RAIM.map(a=>a[0]),'(type your own)')} ${mIn('aimx','or type your own',170)}</div>
   <div>Read ${mIn('read','(optional) e.g. backside end',200)}</div>
   <table class="rbt"><thead><tr><th>Lineman</th><th>Verb</th><th>With</th><th>Target</th><th></th></tr></thead><tbody>${OLB.map(k=>rbRow(k,ORDN[k])).join('')}</tbody><tbody id="rb_te"></tbody></table>
-  <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ Add tight end</button> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
+  <button type="button" class="btn" id="rb_note_te" aria-pressed="false" style="min-height:32px;padding:4px 10px">No TE (10p)</button> <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ 2nd TE (12p)</button> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
   <div class="lab" style="margin-top:10px">Tags on this play <span class="note">(preview only; a tag replaces the table's rule for the players it names)</span></div><div id="rb_tags"></div><div class="note" id="rb_tgnote"></div>
   <div class="lab" style="margin-top:10px">Or type it</div>
   <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
@@ -284,11 +284,16 @@ const MAD={
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
    rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=(a[6]||a[0])==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
-  after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet()),1));const r=tb.lastElementChild,set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
+  after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');box.dataset.note='';const nb=box.querySelector('#rb_note_te');if(nb){nb.setAttribute('aria-pressed','false');nb.classList.remove('pri')}tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet()),1));const r=tb.lastElementChild;if(tb.children.length===1){const x=r.querySelector('[data-rbx]');if(x)x.remove()}const set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
    box.addEventListener('change',e=>{if(e.target.id==='rb_tgsel'&&e.target.value){box.dataset.tags=((box.dataset.tags||'')+'|'+e.target.value).replace(/^\|/,'');rbTags(box);rbDraw(box)}});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-tgx]');if(x){box.dataset.tags=(box.dataset.tags||'').split('|').filter(n=>n&&n!==x.dataset.tgx).join('|');rbTags(box);rbDraw(box)}});
    rbTags(box);
-   box._addTe=add;box.querySelector('#rb_addte').onclick=()=>add(teLet()[0]);
+   box._addTe=add;
+   /* the M tight end is always on the table; No TE (10p) takes him off, and a second TE (12p) is one more row */
+   const noTe=box.querySelector('#rb_note_te'),tbx=box.querySelector('#rb_te');
+   box.querySelector('#rb_addte').onclick=()=>{const used=[...box.querySelectorAll('[data-m^="p_te"]')].map(e=>e.value);add(teLet().find(l=>!used.includes(l))||teLet()[0])};
+   noTe.onclick=()=>{const on=noTe.getAttribute('aria-pressed')!=='true';if(on){tbx.innerHTML='';noTe.setAttribute('aria-pressed','true');noTe.classList.add('pri');box.dataset.note='1';pv();rbDraw(box)}else add(teLet()[0])};
+   add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
    $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
    $('rb_live').onclick=()=>{const on=box.dataset.live!=='1';box.dataset.live=on?'1':'';$('rb_live').setAttribute('aria-pressed',on);$('rb_live').classList.toggle('pri',on);$('rb_note').textContent=on?'Edit live: pick a lineman, then tap a defender to make him the target.':'Generic 4-3 front. Tap a lineman\'s row to see where he goes.'};
