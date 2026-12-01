@@ -116,8 +116,8 @@ function rdOne(c,o,it,k){const pk=c.pos(k),r2=q=>[Math.round(q[0]),Math.round(q[
 
 /* returns {lines, miss:[#n with nobody there], unk:[words I do not know], used:[{it,k}] what each receiver runs} */
 function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=[];
- /* 20p and the like: fewer receivers than the concept has numbers. Backs on the field take the leftover numbers (left to right), so a back runs #4 instead of nobody */
- const need=Math.max(0,...o.items.map(it=>it.n||0));if(need>ord.length&&c.backs){const bk=c.backs.filter(k=>c.pos(k)).sort((a,b)=>o.origin==='R'?c.pos(b).x-c.pos(a).x:c.pos(a).x-c.pos(b).x);bk.forEach(k=>{if(ord.length<need)ord.push(k)})}
+ /* 20p and the like: fewer receivers than the concept has numbers. Backs on the field (B before T) fill the gap, then everyone is numbered together left to right, so the back runs the number where he lines up */
+ const need=Math.max(0,...o.items.map(it=>it.n||0));if(need>ord.length&&c.backs){const bk=c.backs.filter(k=>c.pos(k));while(ord.length<need&&bk.length)ord.push(bk.shift());ord.sort((a,b)=>o.origin==='R'?c.pos(b).x-c.pos(a).x:c.pos(a).x-c.pos(b).x)}
  o.items.forEach(it=>{if(!it.type){unk.push(it.name||('#'+it.n));return}const k=ord[it.n-1];if(!k){miss.push('#'+it.n+' '+it.name);return}
   rdOne(c,o,it,k).forEach(l=>lines.push(l));used.push({it,k})});
  return{lines,miss,unk,used}}
