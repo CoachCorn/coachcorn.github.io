@@ -132,19 +132,21 @@
 
  /* --- Film Room: one document per game (newest save wins); finished games too; deletions stick --- */
  const J=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
- function filmLocal(){const out=new Map(),list=J('fr:games',[]),pub=J('fr:pub',{index:[],games:{}});
-  for(const g of list){const st=J('fr:game:'+g.id,null);if(st)out.set('film/'+g.id,{upd:+(localStorage.getItem('fr:upd:'+g.id)||0),body:{meta:g,state:st}})}
-  const pu=+(localStorage.getItem('fr:upd:pub')||0);for(const x of pub.index){const g=pub.games[x.id];if(g)out.set('film/pub-'+x.id,{upd:pu,body:{pub:x,game:g}})}
+ /* Film Room storage prefix: Deer Creek keeps fr: (its data does not move); every other program gets fr_<id>: so films never cross programs on one browser. */
+ const FRP=()=>{const p=st().program||'deer-creek';return p==='deer-creek'?'fr:':'fr_'+p+':'};
+ function filmLocal(){const out=new Map(),list=J(FRP()+'games',[]),pub=J(FRP()+'pub',{index:[],games:{}});
+  for(const g of list){const st=J(FRP()+'game:'+g.id,null);if(st)out.set('film/'+g.id,{upd:+(localStorage.getItem(FRP()+'upd:'+g.id)||0),body:{meta:g,state:st}})}
+  const pu=+(localStorage.getItem(FRP()+'upd:pub')||0);for(const x of pub.index){const g=pub.games[x.id];if(g)out.set('film/pub-'+x.id,{upd:pu,body:{pub:x,game:g}})}
   return out}
  function filmWrite(key,body,upd){const id=key.slice(5);
-  if(id.startsWith('pub-')){const pub=J('fr:pub',{index:[],games:{}}),gid=id.slice(4);
+  if(id.startsWith('pub-')){const pub=J(FRP()+'pub',{index:[],games:{}}),gid=id.slice(4);
    if(body.deleted){pub.index=pub.index.filter(x=>x.id!==gid);delete pub.games[gid]}else{pub.games[gid]=body.game;if(!pub.index.some(x=>x.id===gid))pub.index.push(body.pub||{id:gid,label:gid})}
-   localStorage.setItem('fr:pub',JSON.stringify(pub));return}
-  let list=J('fr:games',[]);
-  if(body.deleted){list=list.filter(g=>g.id!==id);localStorage.removeItem('fr:game:'+id);localStorage.removeItem('fr:upd:'+id)}
-  else{localStorage.setItem('fr:game:'+id,JSON.stringify(body.state));localStorage.setItem('fr:upd:'+id,String(upd||Date.now()));const i=list.findIndex(g=>g.id===id);if(i>=0)list[i]=body.meta;else list.push(body.meta)}
-  localStorage.setItem('fr:games',JSON.stringify(list))}
- async function syncFilm(s,list){s.film=s.film||{};const loc=filmLocal(),dead=new Set(J('fr:deleted',[]).map(i=>'film/'+i));let wrote=false;
+   localStorage.setItem(FRP()+'pub',JSON.stringify(pub));return}
+  let list=J(FRP()+'games',[]);
+  if(body.deleted){list=list.filter(g=>g.id!==id);localStorage.removeItem(FRP()+'game:'+id);localStorage.removeItem(FRP()+'upd:'+id)}
+  else{localStorage.setItem(FRP()+'game:'+id,JSON.stringify(body.state));localStorage.setItem(FRP()+'upd:'+id,String(upd||Date.now()));const i=list.findIndex(g=>g.id===id);if(i>=0)list[i]=body.meta;else list.push(body.meta)}
+  localStorage.setItem(FRP()+'games',JSON.stringify(list))}
+ async function syncFilm(s,list){s.film=s.film||{};const loc=filmLocal(),dead=new Set(J(FRP()+'deleted',[]).map(i=>'film/'+i));let wrote=false;
   for(const k of dead){const sv=list.find(d=>d.key===k);const m=s.film[k];if(sv&&!(m&&m.gone&&m.rev===sv.rev)){const r=await call('PUT','/doc',{key:k,baseRev:sv.rev,body:{deleted:true,upd:Date.now()},device:device()});if(r.status===200)s.film[k]={rev:r.data.rev,gone:true}}}
   for(const [k,v] of loc){if(dead.has(k))continue;const sv=list.find(d=>d.key===k),m=s.film[k];
    if(!sv){const r=await call('PUT','/doc',{key:k,baseRev:0,body:Object.assign({upd:v.upd},v.body),device:device()});if(r.status===200)s.film[k]={rev:r.data.rev,upd:v.upd};continue}
@@ -228,7 +230,7 @@
   catch(e){const x=st();x.error=e.message||'Sync failed';put(x)}
   finally{busy=false;emit()}}
  function soon(ms=4000){clearTimeout(timer);timer=setTimeout(syncNow,ms)}
- function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0)))soon()});
+ function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0||e.key.indexOf('fr_')===0)))soon()});
   setInterval(()=>soon(0),60000);soon(3000)}
  root.SUITESYNC={mergeGame,mergeRows,status,login,setup,signOut,syncNow,start,onChange:f=>listeners.push(f)};
 })(window);
