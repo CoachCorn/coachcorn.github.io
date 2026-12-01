@@ -137,7 +137,7 @@ html,button,.chip,input,select{touch-action:manipulation;-webkit-tap-highlight-c
  <section class="panel" id="logp"></section>
 </main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
-<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
+<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script><script src="../shared/roster.js"></script>
 <script src="../shared/autocap.js"></script>
 <script src="../shared/demoseed.js"></script>
 <script src="../shared/gscout.js"></script>
@@ -269,7 +269,7 @@ function pickTags(text){let n=0;for(const t0 of text.split(',')){const t=t0.trim
 const sortedTargets=()=>[...(A.lists.targets||[])].sort((p,q)=>String(p).localeCompare(String(q)));
 const sbox=(id,ph,v)=>`<input id="${id}" type="search" placeholder="${ph}" autocomplete="off" autocapitalize="characters" value="${String(v).replace(/"/g,'')}" style="width:100%;margin-bottom:6px;padding:8px 10px;font-size:16px;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:8px">`;
 function tgtChipsHtml(){const q=SQ.target.trim().toUpperCase();return sortedTargets().filter(x=>!q||d.target===x||String(x).toUpperCase().includes(q)).map(x=>chip('target',x,x,d.target===x)).join('')+'<button class="chip" data-a="tother">+ Other</button>'}
-function plyChipsHtml(){const q=SQ.player.replace(/#/g,'').trim();return (A.lists.players||[]).filter(x=>!q||d.player===x||String(x).includes(q)).map(x=>chip('player',x,'#'+x,d.player===x)).join('')+'<button class="chip" data-a="pother">+ Other</button>'}
+function plyChipsHtml(){const q=SQ.player.replace(/#/g,'').trim();return (A.lists.players||[]).filter(x=>!q||d.player===x||String(x).includes(q)).map(x=>chip('player',x,'#'+x+RN(x),d.player===x)).join('')+'<button class="chip" data-a="pother">+ Other</button>'}
 function pickTarget(text){for(const t0 of text.split(',')){const t=t0.trim().toUpperCase();if(!t)continue;const T=A.lists.targets=A.lists.targets||[];const f=T.find(y=>String(y).toUpperCase()===t)||T.find(y=>String(y).toUpperCase().includes(t));if(f)d.target=f;else{T.push(t);d.target=t}}}
 function pickPlayer(text){const t=text.replace(/#/g,'').split(',').pop().trim();if(!t)return;const P=A.lists.players=A.lists.players||[];const f=P.find(y=>String(y)===t)||P.find(y=>String(y).includes(t));if(f)d.player=f;else{P.push(t);d.player=t}}
 const LS={ftags:{id:'fsrch',g:'ftags',multi:1,sel:()=>d.ftags,ph:'Search formation tags'},motions:{id:'msrch',g:'motion',sel:()=>[d.motion],ph:'Search motion / shift'},formations:{id:'frmsrch',g:'formation',sel:()=>[d.formation],ph:'Search formations'}};
@@ -470,6 +470,7 @@ function logPlay(){if(!d.result){toast('Pick a result');return}
  save();renderAll()}
 function lastNext(){const pl=G().plays;for(let i=pl.length-1;i>=0;i--)if(pl[i].k==='p'){const a=advance(pl[i]);return Object.assign({},a.next,{hash:pl[i].hash||null})}return{down:1,dist:10,f:25}}
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+const RN=x=>{const l=window.ROSTER&&ROSTER.last(x);return l?' '+esc2(l):''};
 const chip=(g,v,l,on,x='')=>`<button class="chip ${x} ${on?'on':''}" data-g="${g}" data-v="${String(v).replace(/"/g,'&quot;')}">${l??v}</button>`;
 const lab=(t,r='')=>`<div class="lab"><span>${t}</span><span>${r}</span></div>`;
 function conceptChips(list){const used=new Set(),out=[];for(const x of list){if(used.has(x))continue;const pr=PRS().find(q=>q.includes(x)&&q.every(y=>list.includes(y)));
@@ -492,7 +493,7 @@ function renderEntry(){const L=A.lists,e=edit!==null,mg=MGR()&&!e;
  h+=C('s2 sit ph6','Hash','',`<div class="chips">${chip('hash','L','L',d.hash==='L')}${chip('hash','M','M',d.hash==='M')}${chip('hash','R','R',d.hash==='R')}</div>`);
  h+=C('s8 sit','Distance','',`<div class="chips">${[1,2,3,4,5,6,7,8,9,10].map(n=>chip('dist',n,n,d.dist===n)).join('')}<input type="number" inputmode="numeric" id="distx" class="chipin ${d.dist>10?'on':''}" placeholder="11+" value="${d.dist>10?d.dist:''}"></div>`);
  h+=C('s4 sit','Ball on',ylFmt(d.f),`<div class="chips" style="align-items:center;justify-content:center">${chip('side','own','Own',ylSide(d.f)==='own')}${chip('side','opp','Opp',ylSide(d.f)==='opp')}<div class="step"><button class="chip" data-a="ym">−</button><input type="number" inputmode="numeric" id="ylx" min="1" max="50" value="${ylNum(d.f)}" style="width:62px;font-size:20px;font-weight:700;text-align:center;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 0"><button class="chip" data-a="yp">+</button></div></div>`);
- h+=C('s4 sit','QB','',`<div class="chips">${(L.passers||[]).map(x=>chip('passer',x,'#'+x,d.passer===x)).join('')}<button class="chip" data-a="qother">+ Other</button></div>`);
+ h+=C('s4 sit','QB','',`<div class="chips">${(L.passers||[]).map(x=>chip('passer',x,'#'+x+RN(x),d.passer===x)).join('')}<button class="chip" data-a="qother">+ Other</button></div>`);
  if(!mg){if(SIGNED&&SLON('glf'))h+=C('s10',SLL('glf','Green light formation (GLF)'),d.glf?`<span class="note">${d.formation&&d.formation.toUpperCase()!==d.glf?'shifted out to '+d.formation:'stayed in it'}</span>`:'',`${csbox('glf','Search green light formations')}<div class="chips" id="cc_glf">${(L.glfs||[]).map(x=>chip('glf',x,x,d.glf===x)).join('')}</div>`);
  }if(!mg){if(SLON('ftag'))h+=C('s3',SLL('ftag','Formation tag'),'',`${sbox('fsrch','Search…',SQ.ftags)}<div class="chips scroll" id="lschips_ftags">${lsChips('ftags')}</div>`);
  if(SLON('motion'))h+=C('s3',SLL('motion','Motion / Shift'),'',`${sbox('msrch','Search…',SQ.motions)}<div class="chips scroll" id="lschips_motions">${lsChips('motions')}</div>`);
@@ -679,7 +680,7 @@ async function unzipX(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let 
   const ln=dv.getUint16(lo+26,true),le=dv.getUint16(lo+28,true),ds=lo+30+ln+le,raw=u.subarray(ds,ds+csz);out[name]=meth===0?raw:await inflateRaw(raw)}
  return out}
 const xmlDoc=u8=>new DOMParser().parseFromString(new TextDecoder().decode(u8),'application/xml');
-async function readXlsx(buf){const z=await unzipX(buf);if(!z['xl/workbook.xml'])throw new Error('No workbook found in that file');
+async function readXlsx(buf,want){const z=await unzipX(buf);if(!z['xl/workbook.xml'])throw new Error('No workbook found in that file');
  const wb=xmlDoc(z['xl/workbook.xml']),rel=xmlDoc(z['xl/_rels/workbook.xml.rels']),rmap={};
  for(const r of rel.getElementsByTagName('Relationship'))rmap[r.getAttribute('Id')]=r.getAttribute('Target');
  const RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ss=[];
@@ -690,8 +691,8 @@ async function readXlsx(buf){const z=await unzipX(buf);if(!z['xl/workbook.xml'])
     if(t==='inlineStr')v=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(ve){v=ve.textContent;if(t==='s')v=ss[+v]==null?'':ss[+v];else if(t==='b')v=v==='1'?'TRUE':'FALSE'}arr[ci]=v}
    rows[ri]=arr}return rows};
  const pick=sheets.find(s=>/raw\s*data/i.test(s.name));const order=pick?[pick,...sheets.filter(s=>s!==pick)]:sheets;
- for(const s of order){if(!z[s.path])continue;const g=grid(z[s.path]);if(findHeader(g)>=0)return{rows:g,sheet:s.name}}
- throw new Error('Could not find a sheet with a PLAY # column. Pick the Raw Data tab export.')}
+ for(const s of order){if(!z[s.path])continue;const g=grid(z[s.path]);if(want?want(g):findHeader(g)>=0)return{rows:g,sheet:s.name}}
+ throw new Error(want?'Could not find a sheet with a number column and a name column.':'Could not find a sheet with a PLAY # column. Pick the Raw Data tab export.')}
 function parseCsv(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
  else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
  if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
@@ -1027,7 +1028,11 @@ function openOSetup(){
  <div class="sp-card"><div class="lab">Players</div><p class="note">Your program's own letters. Each slot keeps its place on the field; change the letter your program uses.</p>
   <div class="lab">Wide receivers</div>${letRows('pWR',DW,'WR','pw')}<div class="lab">Tight ends</div>${letRows('pTE',DT,'TE','pt')}<div class="lab">Backs</div>${letRows('pRB',DR,'RB','pr')}
   <div class="lab" style="margin-top:10px">Passers (QB jersey numbers, comma-separated)</div><textarea id="s_passers" rows="1">${E((L.passers||[]).join(', '))}</textarea>
-  <div class="lab">Jersey numbers (comma-separated)</div><textarea id="s_players" rows="2">${E((L.players||[]).join(', '))}</textarea><div id="sp_err" class="sp-err"></div></div>
+  <div class="lab">Jersey numbers (comma-separated)</div><textarea id="s_players" rows="2">${E((L.players||[]).join(', '))}</textarea><div id="sp_err" class="sp-err"></div>
+  <div class="lab" style="margin-top:12px">Roster (optional)</div><p class="note">Not needed: the Almanac works out jersey numbers from your calls. Import a roster (.xlsx or .csv: number, name, position) to show names next to the numbers and fill the lists above.</p>
+  <div id="ros_st" class="note"></div><input type="file" id="ros_f" accept=".xlsx,.xlsm,.csv,text/csv" style="width:100%"><div id="ros_msg" class="note"></div>
+  <button class="btn" id="ros_clr" style="margin-top:6px">Remove roster</button></div>
+ ${SIGNED?`<div class="sp-card"><div class="lab">Hudl columns</div><p class="note">The columns your program's Hudl exports use. Games you import and the file the Almanac exports follow these.</p><button class="btn" id="hc_open">Hudl columns…</button></div>`:''}
  <div class="sp-card"><div class="lab">Calls</div><p class="note">The order a call is said in, and which boxes your program uses on the entry screen. Turn off what you do not call; rename a box to your own word.</p>
   <div id="s_seq">${seq.map(slotRow).join('')}</div>
   <div class="sp-row" data-x="ow"><span class="sp-k sp-w" style="margin-left:80px">One word</span><input class="sp-lab" id="sl_ow" placeholder="One word" value="${E(sl.ow||'')}" autocomplete="off"><label class="sp-on"><input type="checkbox" id="s_ow" ${useOW()?'checked':''}> On</label></div>
@@ -1058,6 +1063,16 @@ function openOSetup(){
  const gh=()=>[0,1].forEach(i=>{const m=$s('g'+i+'m').value,M=GM[m];$s('g'+i+'h').textContent=M?(M.hi?'at or above':'at or below')+' the target'+(M.u?' ('+M.u+')':'')+(!$s('g'+i+'t').value?' · blank uses '+M.def:''):''});
  gh();[0,1].forEach(i=>{$s('g'+i+'m').onchange=gh;$s('g'+i+'t').oninput=gh});
  $s('scancel').onclick=modal_close;
+ {const hb=$s('hc_open');if(hb)hb.onclick=()=>{try{parent.postMessage({hudlCols:1},location.origin)}catch(e){}}}
+ {const rs=()=>{const d=window.ROSTER&&ROSTER.load();$s('ros_st').textContent=d&&d.players.length?d.players.length+' players on the roster'+(d.src?' ('+d.src+')':''):'No roster loaded.'};rs();
+  $s('ros_clr').onclick=()=>{ROSTER.clear();rs();$s('ros_msg').textContent='Roster removed. The number lists above are unchanged.';try{parent.postMessage({rosterChanged:1},location.origin)}catch(e){}};
+  $s('ros_f').onchange=async ev=>{const f=ev.target.files[0],m=$s('ros_msg');if(!f)return;m.textContent='Reading…';
+   try{let rows;if(/\.csv$/i.test(f.name))rows=parseCsv(await f.text());else if(/\.(xlsx|xlsm)$/i.test(f.name))rows=(await readXlsx(await f.arrayBuffer(),g=>ROSTER.findHeader(g)>=0)).rows;else throw new Error('Use an .xlsx or .csv file (a PDF roster: copy it into a spreadsheet first)');
+    const pl=ROSTER.parse(rows);ROSTER.save(pl,f.name);
+    const add=(id,nums)=>{const el=$s(id),cur=el.value.split(',').map(x=>x.trim()).filter(Boolean),all=[...new Set([...cur,...nums])].sort((a,b)=>(+a)-(+b)||String(a).localeCompare(String(b)));el.value=all.join(', ')};
+    add('s_passers',pl.filter(ROSTER.isQB).map(p=>p.n));add('s_players',pl.filter(ROSTER.isSkill).map(p=>p.n));
+    rs();m.textContent=pl.length+' players read. Passers and jersey numbers above now include them; press Save to keep those lists.';try{parent.postMessage({rosterChanged:1},location.origin);}catch(e){}}
+   catch(e){m.textContent=e.message}ev.target.value=''}}
  const afterDel=()=>{if(!A.games.length)newGame('Game 1',true);if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;edit=null;d=freshDraft(lastNext());save();renderAll();refreshGames()};   // stay in Setup: only the games card redraws, so nothing typed in the other cards is lost
  const refreshGames=()=>{const c=$s('gmcard');if(c){c.innerHTML=gmInner();bindGames()}};
  const bindGames=()=>{
