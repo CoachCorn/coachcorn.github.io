@@ -47,7 +47,7 @@ tr.click{cursor:pointer}tr.click:active{background:#223140}
 <main id="main"></main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="../shared/demoseed.js"></script>
-<script src="../shared/importer.js"></script><script src="../shared/hudlcols.js"></script>
+<script src="../shared/importer.js"></script><script src="../shared/hudlcols.js"></script><script src="../shared/roster.js"></script>
 <script>
 /* Stats + schedule. Reads the Almanac's games from this device (kept in step by sync) and the program schedule.
    Efficiency: 1st down 4+ (or the distance if shorter), 2nd down half the distance (rounded up), 3rd/4th convert, TD always.
@@ -56,7 +56,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));if(!(s&&s.token&&s.exp>Date.now()))return'almanac_demo';const p=s.program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p}catch(e){return'almanac_demo'}};
 const prog=()=>{try{return ALMK()==='almanac_demo'?'demo':((JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek')}catch(e){return'demo'}};
-const PL=j=>(window.DemoSeed&&ALMK()==='almanac_demo')?esc(DemoSeed.label(j)):'#'+esc(j);
+const PL=j=>(window.DemoSeed&&ALMK()==='almanac_demo')?esc(DemoSeed.label(j)):'#'+esc(j)+((window.ROSTER&&ROSTER.full(j))?' '+esc(ROSTER.full(j)):'');
 const SKEY=()=>'schedule_v1_'+prog();
 let V={tab:'schedule',game:null,season:null};
 function A(){try{return JSON.parse(localStorage.getItem(ALMK()))||{games:[],lists:{}}}catch(e){return{games:[],lists:{}}}}

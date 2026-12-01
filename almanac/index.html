@@ -181,7 +181,7 @@ const DEF_DEMO={
  expRun:15,expPass:15
 };
 /* A new program starts with empty word lists (the glossary / Hudl import fills them); only structure (position letters, route names) is pre-set. */
-const DEF_NEW={ftags:[],motions:[],formations:[],runs:[],passes:[],glfs:[],owcs:[],tagsRun:[],tagsPass:[],targets:['HITCH','SLANT','OUT','CURL','DIG','POST','CORNER','VERTICAL','CROSS','SAIL'],passers:[],players:[],pWR:['X','Z','H','Y'],pRB:['B','T'],pTE:['M','A','F'],show5012:0,useOW:0,callSeq:['ftag','motion','formation','tag','concept'],expRun:15,expPass:15};
+const DEF_NEW={ftags:[],motions:[],formations:[],runs:[],passes:[],glfs:[],owcs:[],tagsRun:[],tagsPass:[],targets:['HITCH','SLANT','OUT','CURL','DIG','POST','CORNER','VERTICAL','CROSS','SAIL'],passers:[],players:[],pWR:['','','',''],pRB:['',''],pTE:['','',''],show5012:0,useOW:0,callSeq:['ftag','motion','formation','tag','concept'],expRun:15,expPass:15};
 const DEF=DCP?DEF_DC:SIGNED?DEF_NEW:DEF_DEMO;
 const RS={GH:['TROJANS','STATE','CAROLINA','PANTHER','ALTER STEELER'],BUCK:['TEXAS','VEGAS','RAIDER','G VEGAS','G RAIDER','GANG VEGAS','GANG RAIDER'],IZ:['SOONERS','WASHINGTON','COMMANDER','PHILLY','EAGLE'],GT:['HOUSTON','PITT','STEELER','CLEV','BROWNS'],POWER:['LA','CHARGER','RAVEN'],JET:['BRUINS','H RAIDER','Y VEGAS','X RAIDER','Z VEGAS']};
 /* Concept families: pairs are the Left/Right versions of one concept (shown boxed together on the button grid), FAM folds them in the report. */
@@ -1016,7 +1016,7 @@ function openOSetup(){
  const L=A.lists,E=esc2,DW=['X','Z','H','Y'],DT=['M','A','F'],DR=['B','T'];
  const SD={ftag:'Formation tag',motion:'Motion / Shift',formation:'Formation',tag:'Play tag',concept:'Concept'},so=L.slotOff||{},sl=L.slotLab||{};
  let seq=(L.callSeq&&L.callSeq.length?L.callSeq:Object.keys(SD)).filter(k=>SD[k]);Object.keys(SD).forEach(k=>{if(!seq.includes(k))seq.push(k)});
- const letRows=(key,defs,nm,pre)=>defs.map((d,i)=>`<div class="sp-row"><span class="sp-k">${nm} ${i+1}</span><input class="sp-let" id="${pre}${i}" maxlength="3" value="${E((L[key]&&L[key][i])||d)}" autocapitalize="characters" autocomplete="off"><span class="note">default ${d}</span></div>`).join('');
+ const letRows=(key,defs,nm,pre)=>defs.map((d,i)=>(!OWNTAB()?`<div class="sp-row"><span class="sp-k">${nm} ${i+1}</span><input class="sp-let" id="${pre}${i}" maxlength="3" value="${E((L[key]&&L[key][i])||'')}" autocapitalize="characters" autocomplete="off" placeholder="letter"><span class="note">blank = not used</span></div>`:`<div class="sp-row"><span class="sp-k">${nm} ${i+1}</span><input class="sp-let" id="${pre}${i}" maxlength="3" value="${E((L[key]&&L[key][i])||d)}" autocapitalize="characters" autocomplete="off"><span class="note">default ${d}</span></div>`)).join('');
  const slotRow=k=>`<div class="sp-row" data-k="${k}"><span class="sp-mv"><button class="btn" data-mv="-1">▲</button><button class="btn" data-mv="1">▼</button></span><span class="sp-k sp-w">${SD[k]}</span><input class="sp-lab" placeholder="${SD[k]}" value="${E(sl[k]||'')}" autocomplete="off">${k==='concept'?'<span class="note">always on</span>':`<label class="sp-on"><input type="checkbox" class="sp-chk" ${so[k]?'':'checked'}> On</label>`}</div>`;
  const gl=L.goals||[];
  const gRow=i=>{const g=gl[i]||{};return `<div class="sp-row"><span class="sp-k">Goal ${i+1}</span><select id="g${i}m"><option value="">None</option>${Object.keys(GM).map(m=>`<option value="${m}" ${g.m===m?'selected':''}>${GM[m].name}</option>`).join('')}</select><input type="number" step="any" id="g${i}t" class="sp-num" value="${g.t==null?'':E(g.t)}" placeholder="target"><span class="note" id="g${i}h"></span></div>`};
@@ -1090,10 +1090,11 @@ function openOSetup(){
   draw('')}}
 
  $s('ssave').onclick=()=>{
-  const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||df));
-  const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb],dup=all.find((x,i)=>all.indexOf(x)!==i);
+  const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||(OWNTAB()?df:'')));
+  const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb].filter(Boolean),dup=all.find((x,i)=>all.indexOf(x)!==i);
+  if(!OWNTAB()&&!all.length){$s('sp_err').textContent='Enter at least one letter.';$s('sp_err').scrollIntoView({block:'center'});return}
   if(dup){$s('sp_err').textContent='The letter '+dup+' is used twice. Each slot needs its own letter.';$s('sp_err').scrollIntoView({block:'center'});return}
-  L.pWR=wr;L.pTE=te;L.pRB=rb;
+  L.pWR=wr;L.pTE=te;L.pRB=rb;if(!OWNTAB()&&window.HC)HC.setLetters({pWR:wr,pTE:te,pRB:rb});
   L.passers=$s('s_passers').value.split(',').map(s=>s.trim()).filter(Boolean);L.players=$s('s_players').value.split(',').map(s=>s.trim()).filter(Boolean);
   L.callSeq=[...document.querySelectorAll('#s_seq [data-k]')].map(x=>x.dataset.k);
   const off={},lab={};document.querySelectorAll('#s_seq [data-k]').forEach(r=>{const k=r.dataset.k,c=r.querySelector('.sp-chk'),v=r.querySelector('.sp-lab').value.trim();if(c&&!c.checked)off[k]=1;if(v&&v!==SD[k])lab[k]=v});
@@ -1215,7 +1216,10 @@ function wireReport(){const b=document.getElementById('mbox');b.querySelectorAll
 document.getElementById('rep').onclick=()=>openReport('report');document.getElementById('stats').onclick=()=>openReport('stats');
 function modal_close(){document.getElementById('modal').classList.remove('show')}
 try{new MutationObserver(()=>{if(document.documentElement.classList.contains('ovl')&&!document.getElementById('modal').classList.contains('show')){document.documentElement.classList.remove('ovl');try{parent.postMessage({settingsClosed:1},location.origin)}catch(e){}}}).observe(document.getElementById('modal'),{attributes:true,attributeFilter:['class']})}catch(e){}
-load();d=freshDraft(lastNext());FOCID="qbar";renderAll();
+/* a program other than Deer Creek has no default letters: they come from the settings document (set on first sign-in, edited in Setup), so every device gets the same ones */
+function applyLetters(){if(DCP||!SIGNED||!A||!window.HC)return;const l=HC.letters();if(!l)return;const L=A.lists;let ch=false;for(const [k,n] of [['pWR',4],['pTE',3],['pRB',2]]){const want=Array.from({length:n},(_,i)=>(l[k]||[])[i]||'');if(JSON.stringify(L[k])!==JSON.stringify(want)){L[k]=want;ch=true}}if(ch)save();return ch}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.settings==='changed'){if(applyLetters()){try{renderAll()}catch(x){}}}});
+load();applyLetters();d=freshDraft(lastNext());FOCID="qbar";renderAll();
 
 /* Tab from a text box goes to the next text box (Shift+Tab: the previous one), skipping the buttons in between */
 document.addEventListener('keydown',ev=>{if(ev.key!=='Tab'||ev.altKey||ev.ctrlKey||ev.metaKey)return;const TX='input:not([type]),input[type=text],input[type=number],input[type=search],input[type=tel],input[type=email],textarea';

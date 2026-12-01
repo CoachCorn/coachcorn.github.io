@@ -355,7 +355,7 @@ function pwToggle(id){const i=$(id);if(!i||i.dataset.pw)return;i.dataset.pw=1;co
 /* Hudl columns (program setting): four layouts (own offense, own defense, opponent offense, opponent defense). A signed-in program other than
    Deer Creek must set or skip all four before any tool opens. Each is pasted from a Hudl export header, or started from the Deer Creek default
    columns with check boxes to keep or drop. */
-function hudlModal(){const first=HC.gated(),sp=SUITESYNC.status().program,dc=sp==='deer-creek',K=HC.SLOTKEYS;
+function hudlModal(){const first=HC.gatedHudl(),sp=SUITESYNC.status().program,dc=sp==='deer-creek',K=HC.SLOTKEYS;
  const W={};K.forEach(k=>{const e=HC.entry(k);W[k]={cols:e&&e.cols?e.cols.map(c=>({h:c.h,f:c.f,on:1})):[],skip:!!(e&&e.skip),mode:'map',saved:!!e}});
  let cur=K.find(k=>!HC.entry(k))||K[0];
  const mark=k=>W[k].saved?(W[k].skip?'–':'✓'):'○';
@@ -384,14 +384,26 @@ function hudlModal(){const first=HC.gated(),sp=SUITESYNC.status().program,dc=sp=
     if(!cols.length){$('hc_e').textContent='Read your columns, use the default, or mark this one as not used.';return}const m=HC.missing(cols,k);if(m.length){$('hc_e').textContent='Match these first: '+m.join(', ');return}val={cols}}
    if(!HC.setSlot(k,val)){$('hc_e').textContent='Could not save on this device.';return}
    w.saved=true;const nx=K.find(x=>!HC.entry(x));SUITESYNC.syncNow();document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({settings:'changed'},location.origin)}catch(e){}});
-   if(nx){cur=nx;draw()}else if(first){closeM();renderHome()}else draw()}};
+   if(nx){cur=nx;draw()}else if(first){closeM();renderHome();gateCheck()}else draw()}};
  modal(`<h3 style="margin-top:0">Hudl columns</h3><p class="note">${first?'Before anything opens, tell KDNCE the columns your Hudl exports use, so exports and imports match your files. ':''}Set each of the four. Paste the header row from a Hudl export, or start from the default columns and untick what you don't have.</p>
   <div id="hc_chips" style="display:flex;gap:6px;flex-wrap:wrap"></div><div id="hc_body"></div>
   ${dc?'':`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="hc_g" ${(HC.get()||{}).drive?'checked':''} style="width:20px;height:20px;flex:none"><span class="note">Allow Google Drive clip import in Film Room. Turn on only after this staff's Google account is added in Google Cloud.</span></label>`}
   ${HC.gated()?'':'<p style="margin-top:10px"><button class="btn" id="hc_x">Close</button></p>'}`);
  const g=$('hc_g');if(g)g.onchange=()=>HC.save({drive:g.checked});
  const x=$('hc_x');if(x)x.onclick=()=>{closeM();renderHome()};draw()}
-function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;hudlModal();return true}
+/* the second first-time step: the letters this program calls its offensive skill spots (no defaults) */
+function lettersModal(){const first=HC.gatedLetters(),cur=HC.letters()||{},GR=[['pWR','Wide receivers',4],['pTE','Tight ends',3],['pRB','Backs',2]];
+ const row=([k,n,c])=>`<div class="lab">${n}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${Array.from({length:c},(_,i)=>`<input class="lt_i" data-k="${k}" data-i="${i}" maxlength="3" value="${esc((cur[k]||[])[i]||'')}" placeholder="${n.split(' ')[0].slice(0,2).toUpperCase()} ${i+1}" autocapitalize="characters" autocomplete="off" style="width:70px;text-align:center">`).join('')}</div>`;
+ modal(`<h3 style="margin-top:0">Your position letters</h3><p class="note">${first?'Before anything opens, enter the letters your program uses. ':''}Type the letter you call each spot (1 to 3 characters). Each spot keeps its place on the field: the first receiver box is the widest one on the left, and so on. Leave a spot blank if your program doesn't use it.</p>${GR.map(row).join('')}<div id="lt_e" class="err"></div>
+  <p style="display:flex;gap:10px;margin-top:12px"><button class="btn pri" id="lt_s">Save letters</button>${first?'':'<button class="btn" id="lt_x">Cancel</button>'}</p>`);
+ $('lt_s').onclick=()=>{const o={pWR:[],pTE:[],pRB:[]};document.querySelectorAll('.lt_i').forEach(i=>{o[i.dataset.k][+i.dataset.i]=i.value.trim().toUpperCase()});
+  const all=[].concat(o.pWR,o.pTE,o.pRB).filter(Boolean),dup=all.find((x,i)=>all.indexOf(x)!==i);
+  if(!all.length){$('lt_e').textContent='Enter at least one letter.';return}if(all.some(x=>!/^[A-Z0-9]{1,3}$/.test(x))){$('lt_e').textContent='Use letters or numbers only, up to 3 characters.';return}
+  if(dup){$('lt_e').textContent='The letter '+dup+' is used twice. Each spot needs its own letter.';return}
+  if(!HC.setLetters(o)){$('lt_e').textContent='Could not save on this device.';return}
+  SUITESYNC.syncNow();document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({settings:'changed'},location.origin)}catch(e){}});closeM();renderHome()};
+ const x=$('lt_x');if(x)x.onclick=closeM}
+function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;if(HC.gatedHudl())hudlModal();else lettersModal();return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
   <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="sx">Close</button></p>`);
