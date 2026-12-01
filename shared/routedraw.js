@@ -45,9 +45,12 @@ function rdDrawn(rt,p,c){const mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,f=rt.so&&
 
 function rdDrawnAll(rt,p,c){const L=rt.lines&&rt.lines.length?rt.lines:[{pts:rt.pts}];return L.map(l=>({pts:rdDrawn({so:rt.so,pts:l.pts},p,c),dot:l.dot?1:0,curve:(l.curve!=null?l.curve:rt.curve)?1:0}))}
 
+/* "1 dig, 2 sit, 3 corner, 4 hitch" (no # signs) reads the same as "#1 dig, #2 sit, #3 corner, #4 hitch". Needs two or more numbered words so a stray "2 yds" is left alone. */
+function rdNum(t){let n=0;const u=String(t).replace(/(^|[\s,;:(])([1-4])(?:\s*[.):-]\s*|\s+)(?!yds?\b|yards?\b|x\d)(?=[a-z])/gi,(m,a,d)=>{n++;return a+'#'+d+' '});return n>=2?u:t}
 function rdParse(text,st,name,bank){
  const c=rdClause(text,st);let t=c.by[st]||c.base;
  if(!c.by[st]&&RDBUILT[st]&&RDBUILT[st].re.test(String(name||'').trim()))t=RDBUILT[st].t;   // no sentence of its own for this structure: use the built-in one
+ if(!/#[1-4]\b/.test(t))t=rdNum(t);
  if(!/#[1-4]\b/.test(t))return null;
  const o={origin:'L',call:'',bf:false,far:/away from (?:the )?call|opposite hash/i.test(t),items:[],text:t};
  let m=t.match(/from the (left|right)/i);if(m)o.origin=m[1][0].toUpperCase();
