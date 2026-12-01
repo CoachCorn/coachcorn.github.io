@@ -1036,6 +1036,7 @@ function openOSetup(){
   <div class="sp-row"><span class="sp-k">FIB</span>${sel('s_fib',L.fibDef==='Y'?'Y':L.fibDef==='none'?'none':'N',[['N','Start on N'],['Y','Start on Y'],['none','Start blank']])}</div></div>
  <div class="sp-card"><div class="lab">Gameplan</div>
   <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_gpc" ${(()=>{try{return localStorage.getItem('gp.hidechips')==='1'}catch(e){return false}})()?'checked':''}> Hide chips (in the Gameplan call box, the six word boxes with their chips collapse so only the call bar shows; a Show chips button in the box brings them back)</label></div>
+ <div class="sp-card" id="labscard"><div class="lab">Labs</div><div class="note" style="margin-bottom:6px">Features still being tested. Turning Labs on needs a password. It is saved on this device only and keeps casual taps out; it is not account security.</div><div id="labsin"></div></div>
  <div class="sp-card" id="gmcard">${gmInner()}</div>
  <div class="sp-card"><div class="lab">Program</div><div class="note" style="margin-bottom:6px">${E(CONFIG.name)}. The program name and staff login are on the Home screen under Account.</div><div class="lab">Film Room link</div><input type="text" id="s_fr" style="width:100%" value="${E(A.fr||FR)}"></div></div>`);
  document.getElementById('mbox').classList.add('setfull');
@@ -1057,6 +1058,13 @@ function openOSetup(){
   if($s('sdemo'))$s('sdemo').onclick=()=>{modal_close();buildDemo(false)}};
  bindGames();
  {const g=$s('s_gpc');if(g)g.onchange=()=>{try{localStorage.setItem('gp.hidechips',g.checked?'1':'0')}catch(e){}}}
+ {const box=$s('labsin');if(box){const K='gp.labs',P='gp.labs.pw',on=()=>{try{return localStorage.getItem(K)==='1'}catch(e){return false}},get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},
+   hash=async t=>{const b=new TextEncoder().encode('kdnce-labs:'+t);if(window.crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',b);return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}let n=5381;for(const c of b)n=((n<<5)+n+c)>>>0;return'x'+n};
+  const draw=(msg,ask)=>{const has=!!get(P);box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${on()?'On':'Off'}</b>${on()?'<button class="btn" id="lb_off">Turn off</button>':ask?'':`<button class="btn" id="lb_on">${has?'Turn on':'Set a password and turn on'}</button>`}</div>${ask&&!on()?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><input type="password" id="lb_pw" placeholder="${has?'Labs password':'Choose a Labs password'}" autocapitalize="off" autocorrect="off" spellcheck="false" style="max-width:240px"><button class="btn pri" id="lb_go">${has?'Unlock':'Save and turn on'}</button><button class="btn" id="lb_x">Cancel</button></div>`:''}${msg?`<div class="note" style="margin-top:6px">${msg}</div>`:''}${on()?'<div class="note" style="margin-top:6px">On: Gameplan concept drawer shows a Start from row.</div>':''}`;
+   const q=id=>box.querySelector('#'+id);if(q('lb_off'))q('lb_off').onclick=()=>{set(K,'0');draw('')};if(q('lb_on'))q('lb_on').onclick=()=>draw('',true);if(q('lb_x'))q('lb_x').onclick=()=>draw('');
+   if(q('lb_go')){const go=async()=>{const v=q('lb_pw').value;if(!v)return;if(has){if(await hash(v)!==get(P))return draw('Wrong password.',true);}else{if(v.length<4)return draw('Use at least 4 characters.',true);set(P,await hash(v))}set(K,'1');draw('')};q('lb_go').onclick=go;q('lb_pw').onkeydown=e=>{if(e.key==='Enter')go()};q('lb_pw').focus()}};
+  draw('')}}
+
  $s('ssave').onclick=()=>{
   const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||df));
   const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb],dup=all.find((x,i)=>all.indexOf(x)!==i);

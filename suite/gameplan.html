@@ -561,7 +561,7 @@ function libOpen(){const g=glossary();if(!g)return toast('No glossary on this de
  const exact=all0.some(t=>t.name.toUpperCase()===u);
  $('mbox').style.width='min(760px,96vw)';
  const fms=libFms(),bs=libBase();
- $('mbox').innerHTML=`<div class="chips" style="margin-bottom:6px"><button class="chip ${!isC?'on':''}" data-lk="formation">Formations</button><button class="chip ${isC?'on':''}" data-lk="concept">Concepts</button>${isC?`<button class="chip sm ${gpLabs()?'on':''}" data-lk="labs" style="margin-left:auto" title="Features still being tested">Labs: ${gpLabs()?'on':'off'}</button>`:''}</div>
+ $('mbox').innerHTML=`<div class="chips" style="margin-bottom:6px"><button class="chip ${!isC?'on':''}" data-lk="formation">Formations</button><button class="chip ${isC?'on':''}" data-lk="concept">Concepts</button></div>
  <h3>${isC?'Concept library':'Formation library'} <span class="mut" style="font-weight:400">${drawn} of ${all.length} drawn</span></h3>
  ${isC?`<div class="note">Every run and pass concept in your glossary. Draw one once on any formation: receivers' routes are saved by number (eligible WRs and TEs, counted across the field from the side you pick when you save); backs, QB and line by letter. Draw all looks then puts the routes on every call with that concept. Routes: add one (or write it in the Glossary as "Runs 10 yds then out toward the sideline"), or draw it on a receiver and save. A drawn route wins and flips for the other side.</div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="note">Draw and preview on</span><select id="lb_on">${fms.length?fms.map(t=>`<option value="${esc(t.id)}" ${t.name===bs.name?'selected':''}>${esc(t.name)}</option>`).join(''):'<option>Base formation (draw formations first for more)</option>'}</select></div>`
@@ -582,7 +582,7 @@ function libOpen(){const g=glossary();if(!g)return toast('No glossary on this de
  qi.onkeydown=e=>{if(e.key==='Enter'){const b=$('mbox').querySelector('[data-ladd]');if(b)b.click()}};
  $('lb_pp').onchange=e=>{LIB.pp=+e.target.value};{const on=$('lb_on');if(on)on.onchange=e=>{LIB.on=e.target.value;libOpen()}}
  $('mbox').onclick=e=>{const T=x=>e.target.closest(x),G0=glossary();let b;
-  if(b=T('[data-lk]')){if(b.dataset.lk==='labs'){try{localStorage.setItem('gp.labs',gpLabs()?'0':'1')}catch(e){}toast('Labs '+(gpLabs()?'on: Start from shows in the concept drawer':'off'));return libOpen()}LIB.kind=b.dataset.lk;LIB.f='all';LIB.sel.clear();return libOpen()}
+  if(b=T('[data-lk]')){LIB.kind=b.dataset.lk;LIB.f='all';LIB.sel.clear();return libOpen()}
   if(b=T('[data-lst]')){LIB.allst=!LIB.allst;return libOpen()}
   if(b=T('[data-lf]')){LIB.f=b.dataset.lf;return libOpen()}
   if(b=T('[data-lsel]')){const id=b.dataset.lsel;b.checked?LIB.sel.add(id):LIB.sel.delete(id);return libOpen()}
@@ -599,7 +599,7 @@ function seedRun(t){const d=clone(libBase().d);if(t.type==='run'){try{olCV();con
 function libDrawTerm(t){$('modal').classList.remove('show');$('mbox').style.width='';
    const isCon=t.type==='run'||t.type==='pass'||t.type==='route';E={bi:-1,lb:{name:t.name,pers:isCon?'':libPers(t),ftags:isCon?[]:clone(t.ftags||[]),cells:{},draw:null,concept:isCon?t.id:null},look:null,d:isCon?(t.type==='route'?(libDraw(t)||miniRoute()):(libDraw(t)||seedRun(t))):(libDraw(t)||baseDraw()),sel:null,selL:null,mode:t.type==='route'?'line':'move',cur:null,dot:false,arrow:true,col:COLS[0],grp:true,hist:[],drag:null};$('ed').classList.add('show');return edRender()}
 /* Hide chips is set in Setup (Settings button) > Gameplan, saved on this device. Hide chips: no suggestion chips under the call box; Tab still fills the first match */
-const gpLabs=()=>{try{return localStorage.getItem('gp.labs')==='1'}catch(e){return false}};   // Labs: features still being tested; off unless switched on from Concepts in the library
+const gpLabs=()=>{try{return localStorage.getItem('gp.labs')==='1'}catch(e){return false}};   // Labs: features still being tested; off unless switched on in Setup > Labs (password)
 const gpHide=()=>{try{return localStorage.getItem('gp.hidechips')==='1'}catch(e){return false}};
 function libPrint(){const g=glossary(),ts=libTerms().filter(t=>LIB.sel.has(t.id)&&libDraw(t));if(!ts.length)return toast('Select what to print first');
  const n=LIB.pp,cols=n<=4?2:n<=10?2:n<=20?4:5;let h='';for(let i=0;i<ts.length;i+=n)h+=`<div class="pg" style="grid-template-columns:repeat(${cols},1fr)">${ts.slice(i,i+n).map(t=>`<div class="fc"><b>${esc(t.name)}${libPers(t)?' · '+esc(libPers(t))+(LIB.kind==='concept'?'':'p'):''}</b>${svgOf(libDraw(t))}</div>`).join('')}</div>`;
