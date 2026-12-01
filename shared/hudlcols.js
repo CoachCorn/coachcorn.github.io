@@ -45,7 +45,11 @@
  const letters=()=>{const s=get(),l=s&&s.letters;return l&&l.set?l:null};
  const gatedLetters=()=>{const p=prog();return !!p&&p!=='deer-creek'&&!letters()};
  function setLetters(o){const f=a=>(a||[]).map(x=>String(x||'').trim().toUpperCase());return save({letters:{pWR:f(o.pWR),pTE:f(o.pTE),pRB:f(o.pRB),set:true}})}
- const gated=()=>gatedHudl()||gatedLetters();
+ /* the columns and rows a program's new gameplans start with (Deer Creek's Jab / Cross / Counter / Knock out! are its own) */
+ const gpCols=()=>{const s=get(),g=s&&s.gpCols;return g&&g.set?g:null};
+ const gatedGp=()=>{const p=prog();return !!p&&p!=='deer-creek'&&!gpCols()};
+ function setGpCols(cols,rows){return save({gpCols:{cols:(cols||[]).map(c=>({head:String(c.head||'').trim(),sub:String(c.sub||'').trim()})).filter(c=>c.head),rows:(rows||[]).map(r=>String(r||'').trim()).filter(Boolean),set:true}})}
+ const gated=()=>gatedHudl()||gatedLetters()||gatedGp();
  const fieldOf=(name,slot)=>(NMS[slot||'selfO']||NMS.selfO).get(norm(name))||'';
  /* parse a pasted header row: tab, comma or line separated */
  function parseHeader(t){t=String(t||'').replace(/\r/g,'').trim();if(!t)return[];
@@ -66,5 +70,5 @@
  const heads=slot=>{const L=layout(slot);return L?L.map(c=>c.h):null};
  /* Google Drive import is on only for Deer Creek, or when the program has been given it (the coach's Google account must also be a test user) */
  const driveOn=()=>{const p=prog();if(!p)return false;if(p==='deer-creek')return true;const s=read(p);return !!(s&&s.drive)};
- root.HC={gatedHudl,gatedLetters,letters,setLetters,SLOTS,SLOTKEYS,CANON,norm,prog,get,save,entry,setSlot,unset,layout,gated,fieldOf,parseHeader,autoMap,defaultLayout,missing,canon,apply,film,heads,driveOn};
+ root.HC={gpCols,gatedGp,setGpCols,gatedHudl,gatedLetters,letters,setLetters,SLOTS,SLOTKEYS,CANON,norm,prog,get,save,entry,setSlot,unset,layout,gated,fieldOf,parseHeader,autoMap,defaultLayout,missing,canon,apply,film,heads,driveOn};
 })(window);
