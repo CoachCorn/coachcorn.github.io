@@ -183,6 +183,16 @@ function rbTOpts(id,vn){const v=OLV[OLVN[String(vn).toLowerCase()]];if(!v)return
  return`<option value="">${auto?'Auto: '+rbAuto(id,v[6]||v[0]):'Pick a target…'}</option>`+og('Defender',defs)+(auto?og('First level',G1T.map(x=>[x])):'')+og('Second level',G2T.map(x=>[x]))}
 const vSel=id=>`<select data-m="${id}" style="max-width:100%"><option value="">—</option>${[...new Set(OLV.map(v=>v[3]))].map(g=>`<optgroup label="${g}">${OLV.filter(v=>v[3]===g).map(v=>`<option>${v[0]}</option>`).join('')}</optgroup>`).join('')}</select>`;
 function rbRow(id,who,te){return `<tr data-rid="${id}"><td>${who}</td><td>${vSel('a_'+id)}</td><td>${mSel('w_'+id,OLB.map(k=>'with the '+k),'—')} ${mSel('f_'+id,OLF,'from…')}</td><td><select data-m="t_${id}" style="max-width:100%"></select></td><td>${te?'<button type="button" class="btn" data-rbx style="min-height:28px;padding:2px 8px">×</button>':''}</td></tr>`}
+/* a combo has two men in it: when one lineman combos with another, the other one fills in as combo with him, same gap, same target */
+function rbMirror(box,el){const m=el&&el.dataset&&el.dataset.m;if(!m||!/^[awft]_/.test(m))return;const id=m.slice(2),row=box.querySelector(`.rbt tr[data-rid="${id}"]`);if(!row)return;
+ const q=k=>row.querySelector(`[data-m="${k}_${id}"]`),a=q('a'),w=q('w');if(!a||!w||olLike(a.value)!=='Combo'||!w.value)return;
+ const pid=w.value.replace(/^with the /,''),pr=box.querySelector(`.rbt tr[data-rid="${pid}"]`);if(!pr||pid===id)return;
+ const p=k=>pr.querySelector(`[data-m="${k}_${pid}"]`),pa=p('a');if(!pa)return;
+ pa.value=a.value;rbSync(box);
+ const pw=p('w'),pf=p('f'),pt=p('t'),f=q('f'),t=q('t');
+ if(pw)pw.value='with the '+id;if(pf&&f)pf.value=f.value;
+ if(pt&&t&&[...pt.options].some(o=>o.value===t.value))pt.value=t.value;
+ rbSync(box)}
 function rbSync(box){box.querySelectorAll('.rbt tr[data-rid]').forEach(r=>{const id=r.dataset.rid,a=r.querySelector('[data-m^="a_"]'),w=r.querySelector('[data-m^="w_"]'),fr=r.querySelector('[data-m^="f_"]'),t=r.querySelector('[data-m^="t_"]');if(!a||!w||!t)return;
   const on=olLike(a.value)==='Combo';w.style.visibility=on?'visible':'hidden';if(!on)w.value='';if(fr){fr.style.display=on?'':'none';if(!on)fr.value=''}
   const key=a.value+'|'+id;if(t.dataset.k!==key){const prev=t.value;t.innerHTML=rbTOpts(id,a.value);t.dataset.k=key;if(prev&&[...t.options].some(o=>o.value===prev))t.value=prev}
@@ -286,7 +296,7 @@ const MAD={
     if(!sel||sel.disabled){toast('Pick a verb for that lineman first');return}const cand=['the '+L,L==='DE'?'the DE':'',L==='NT'?'the nose':''].filter(Boolean),o=cand.find(c=>[...sel.options].some(x=>x.value===c));if(!o){toast('That defender is not a target option for this verb');return}sel.value=o;pv();rbDraw(box)});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-rbx]');if(x){const r=x.closest('tr');if(box.dataset.sel===r.dataset.rid)box.dataset.sel='PST';r.remove();pv();rbSync(box);rbDraw(box);return}
     const r=e.target.closest('.rbt tr[data-rid]');if(r){box.dataset.sel=r.dataset.rid;rbSync(box);rbDraw(box)}});
-   box.addEventListener('change',e=>{if(e.target.dataset.m==='sch'){const a=box.querySelector('[data-m=aim]');if(a&&!box.querySelector('[data-m=aimx]').value)a.value=/Gap/.test(e.target.value)?RAIM[2][0]:RAIM[0][0]}rbSync(box);rbDraw(box)});
+   box.addEventListener('change',e=>{if(e.target.dataset.m==='sch'){const a=box.querySelector('[data-m=aim]');if(a&&!box.querySelector('[data-m=aimx]').value)a.value=/Gap/.test(e.target.value)?RAIM[2][0]:RAIM[0][0]}rbMirror(box,e.target);rbSync(box);rbDraw(box)});
    const m=String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');let q;
    if((q=m.match(/(Zone|Gap) scheme to the ([a-z ]+?)\.\s+([TBQ]) aims at (.+?)\./i))){const sv=(k,x)=>{const e=box.querySelector(`[data-m=${k}]`);if(e)e.value=x};sv('sch',q[1][0].toUpperCase()+q[1].slice(1).toLowerCase()+' scheme');sv('poa',q[2].toLowerCase());sv('rb',q[3].toUpperCase());const ai=RAIM.find(a=>a[1]===q[4]);if(ai)sv('aim',ai[0]);else{sv('aim','');sv('aimx',q[4])}
     const rd=m.match(/Read (.+?)\./);if(rd)sv('read',rd[1])}
