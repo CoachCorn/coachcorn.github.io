@@ -980,13 +980,13 @@ function restoreBackup(b){const a=b&&b.almanacBackup?b.almanac:b;if(!a||!Array.i
 /* One list of every game across the Almanac, Stats schedule, Film Room and Gameplan, matched by opponent name. */
 const sweepProg=()=>{try{return SIGNED?((JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'):'demo'}catch(e){return'demo'}};
 const sweepJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
-function gameSweep(){const U=x=>String(x||'').trim().toUpperCase(),FPx=SIGNED?'fr:':'frd:',G=new Map(),get=(name,key)=>{key=U(key||name);if(!G.has(key))G.set(key,{key,opp:name,alm:[],plays:0,sch:[],film:[],plan:[]});return G.get(key)};
+function gameSweep(){const U=x=>String(x||'').trim().toUpperCase(),FPx=SIGNED?(DCP?'fr:':'fr_'+SPROG+':'):'frd:',G=new Map(),get=(name,key)=>{key=U(key||name);if(!G.has(key))G.set(key,{key,opp:name,alm:[],plays:0,sch:[],film:[],plan:[]});return G.get(key)};
  A.games.forEach(g=>{const e=get(g.opp||'Game');e.alm.push(g.id);e.plays+=g.plays.filter(x=>x.k==='p').length});
  const sc=sweepJ('schedule_v1_'+sweepProg(),{rows:[]});(sc.rows||[]).forEach(r=>{const ag=r.game&&A.games.find(g=>g.id===r.game);get(ag?ag.opp:r.opp||'Game').sch.push(r.id)});
  sweepJ(FPx+'games',[]).forEach(f=>{const lab=U(f.label);let hit=[...G.values()].find(e=>e.opp&&lab.includes(U(e.opp)));if(!hit)hit=get(f.label||'Film Room game','film:'+f.id);hit.film.push(f.id)});
  const gp=sweepJ('gameplan_v1_'+sweepProg(),{rows:[]});(gp.rows||[]).forEach(r=>{const nm=U(r.name);const hit=[...G.values()].find(e=>e.opp&&e.key&&nm.includes(e.key));if(hit)hit.plan.push(r.id)});
  return [...G.values()].sort((a,b)=>a.opp.localeCompare(b.opp))}
-function sweepDelete(e,withPlan){const FPx=SIGNED?'fr:':'frd:',pr=sweepProg();
+function sweepDelete(e,withPlan){const FPx=SIGNED?(DCP?'fr:':'fr_'+SPROG+':'):'frd:',pr=sweepProg();
  trashGames(e.alm);
  if(e.sch.length){const k='schedule_v1_'+pr,sc=sweepJ(k,{rows:[],deleted:[]});sc.rows=(sc.rows||[]).filter(r=>!e.sch.includes(r.id));sc.deleted=[...(sc.deleted||[]),...e.sch];localStorage.setItem(k,JSON.stringify(sc))}
  if(e.film.length){const dk=FPx+'deleted',t=sweepJ(dk,[]);e.film.forEach(i=>{if(!t.includes(i))t.push(i);localStorage.removeItem(FPx+'game:'+i);localStorage.removeItem(FPx+'upd:'+i)});localStorage.setItem(dk,JSON.stringify(t));localStorage.setItem(FPx+'games',JSON.stringify(sweepJ(FPx+'games',[]).filter(f=>!e.film.includes(f.id))))}
