@@ -34,7 +34,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
 </style></head><body>
 <header><h1 id="ttl">Glossary</h1><span class="mut" id="meta"></span><span style="flex:1"></span>
- <button class="btn pri" id="add">+ Add term</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="exp">Export</button>
+ <button class="btn pri" id="add">+ Add term</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
  <label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
 <main>
  <input id="q" type="search" placeholder="Search names, aliases, meanings" style="width:100%;font-size:16px">
@@ -52,6 +52,8 @@ addEventListener('storage',e=>{if(e.key==='suite_sync'){let n=false;try{const x=
 const PROGRAM=SIGNED?(new URLSearchParams(location.search).get('program')||(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})()):'demo';
 if(!SIGNED&&window.DefVocab)DefVocab.demoGlossary(PROGRAM);
 const TYPES=[['formation','Formations'],['ftag','Formation tags'],['motion','Motion / Shift'],['tag','Play tags'],['run','Run concepts'],['blockverb','Blocking verbs'],['pass','Pass concepts'],['oneword','One words'],['screen','Screens'],['passpro','Pass pro'],['rpo3','3 man RPOs'],['rpo2','2 man RPOs'],['rpo1','1 man RPOs'],['rpobox','Box RPOs'],['rpospec','Specials'],['rtag','Route tags'],...(SIGNED?[['glf','Green light']]:[]),['route','Routes'],['front','Fronts'],['frontmod','Front tags'],['coverage','Coverages'],['shell','Shells']];
+TYPES.forEach(t=>t[2]=t[1]);
+function applyLabels(){TYPES.forEach(t=>{t[1]=(G&&G.labels&&G.labels[t[0]])||t[2]})}
 const NEWT=['screen','passpro','rpo3','rpo2','rpo1','rpobox','rpospec','rtag'];
 const DEF_SIDE=t=>['front','frontmod','coverage','shell'].includes(t)?'D':'O';
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -59,7 +61,7 @@ const $=id=>document.getElementById(id);
 let G=null,S={q:'',type:'',review:false,nodef:false,retired:false,home:true};
 const noDef=t=>t.status==='active'&&!String((t.meaning&&t.meaning.text)||'').trim();
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
-function load(){G=window.GL?GL.load(PROGRAM):null}
+function load(){G=window.GL?GL.load(PROGRAM):null;applyLabels()}
 function commit(t){if(t)GL.touch(t);GL.save(G);render()}
 /* ---- import words from a Hudl export (end-of-year master playlist): list what is found, coach ticks what to keep ---- */
 const HALIAS={'DOWN':'DN','DISTANCE':'DIST','FORMATION':'OFF FORM','OFF FORMATION':'OFF FORM','OFF PLAY':'PLAY','PLAY CALL':'PLAY','OFF PLAY CALL':'PLAY','PLAY TAG':'TAG','PLAY TAGS':'TAG','TAGS':'TAG','ONE WORD':'ONE WORD CALL','OWC':'ONE WORD CALL','MOTIONS':'MOTION','MOTION/SHIFT':'MOTION','OFF PLAY TYPE':'PLAY TYPE'};
@@ -104,7 +106,7 @@ function sheetOpen(){modal(`<h3 style="margin-top:0">Import from sheet</h3><p cl
    const have=(g,e)=>!!GL.find(G,g.type,g.type==='formation'?e.name.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()):e.name.toUpperCase());
    box.innerHTML=(P.warnings.length?`<p class="note" style="color:var(--warn)">${P.warnings.map(esc).join('<br>')}</p>`:'')+
     `<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="s_all">Select all</button><button class="btn" id="s_none">Clear all</button></p><div style="max-height:46vh;overflow:auto">`+
-    P.groups.map((g,i)=>{const e=exp[i],nw=e.filter(x=>!have(g,x)).length,lbl=GLSheet.TYPE_LABEL[g.type]||g.title;
+    P.groups.map((g,i)=>{const e=exp[i],nw=e.filter(x=>!have(g,x)).length,lbl=(TYPES.find(x=>x[0]===g.type)||[0,GLSheet.TYPE_LABEL[g.type]||g.title])[1];
      return`<label style="display:block;padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="s_g" data-i="${i}" ${g.type&&nw?'checked':''} ${g.type?'':'disabled'} style="width:20px;height:20px"><b style="flex:1">${esc(lbl)}</b><span class="note">${g.terms.length} on sheet · ${nw} new</span></div>
       <div class="note" style="margin-left:30px">${e.slice(0,8).map(x=>esc(x.name)+(x.hand?' <span class="mut">('+x.hand+')</span>':'')).join(', ')}${e.length>8?' …':''}</div></label>`}).join('')+`</div>
     <p class="note">Left and right versions are read from the signal header on your sheet (for example "One = Left"). Check a pair in the list afterward if the sides look backward.</p>
@@ -445,6 +447,10 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
 $('q').addEventListener('input',e=>{if(e.target.value.trim())S.home=false});$('q').oninput=e=>{S.q=e.target.value;render()};
 $('add').onclick=()=>{if(G)edit(null)};
 $('himp').onclick=impOpen;$('simp').onclick=sheetOpen;
+$('ren').onclick=()=>{load();if(!G)G=GL.blank(PROGRAM);modal(`<h3 style="margin-top:0">Rename categories</h3><p class="note">Change what a category is called in this program's glossary. Leave a box empty to use the standard name. Only the label changes; your terms stay where they are.</p>
+ <div style="max-height:56vh;overflow:auto">${TYPES.map(([k,l,d])=>`<div class="lab">${esc(d)}</div><input type="text" class="rn_i" data-k="${k}" style="width:100%" value="${esc(l===d?'':l)}" placeholder="${esc(d)}">`).join('')}</div>
+ <p style="display:flex;gap:10px;margin-top:12px"><button class="btn pri" id="rn_s">Save</button><button class="btn" id="rn_x">Cancel</button></p>`);
+ $('rn_x').onclick=close;$('rn_s').onclick=()=>{const m={};document.querySelectorAll('.rn_i').forEach(i=>{const v=i.value.trim();if(v)m[i.dataset.k]=v});G.labels=m;GL.save(G);applyLabels();close();render();toast('Category names saved')}};
 $('exp').onclick=()=>{if(!G)return;const b=new Blob([JSON.stringify(G,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='glossary-'+G.program+'-rev'+G.rev+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load();const inc=JSON.parse(await f.text());if(!G){G=GL.migrate(inc);GL.save(G);render();toast('Glossary loaded');return}
  const r=GL.merge(G,inc);GL.save(G);render();toast(`Imported: ${r.added} new, ${r.updated} updated${r.clashes.length?', '+r.clashes.length+' name clashes skipped':''}`)}catch(err){toast(err.message||'Import failed')}e.target.value=''};
