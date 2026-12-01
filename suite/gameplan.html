@@ -450,8 +450,10 @@ function followAnchors(d,anc,t0){for(const a of anc){const t=d.t[a.k],o=t0[a.k],
    player stands (after a shift), so they move with him; x is kept inside the sidelines. ---------- */
 const RCVK=['X','Z','H','Y','M','A','F'];
 function standAt(d,k){const h=(d.sh||[]).find(h=>h.k==='pos'&&h.p===k),t=d.t[k];return h?{x:h.x,y:h.y}:t?{x:t.x,y:t.y}:null}
+/* numbering when a formation has fewer receivers than the concept has numbers (20p): backs on the field (B before T) fill the gap, then everyone is numbered left to right. Same rule as the route engine. */
+function fillOrd(d,side,need){const ord=rcvOrder(d,side);if(need>ord.length){const bk=PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df&&standAt(d,k));while(ord.length<need&&bk.length)ord.push(bk.shift());ord.sort((a,b)=>side==='R'?standAt(d,b).x-standAt(d,a).x:standAt(d,a).x-standAt(d,b).x)}return ord}
 function rcvOrder(d,side){return RCVK.filter(k=>d.t[k]&&d.t[k].on).map(k=>({k,p:standAt(d,k)})).sort((a,b)=>side==='R'?b.p.x-a.p.x:a.p.x-b.p.x).map(x=>x.k)}
-function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,all:SK.filter(k=>k!=='Q'&&d.t[k]&&d.t[k].on&&!d.t[k].df),lab:k=>lab(k),grp:{WR:PSW,TE:PST,RB:PSR},keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
+function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:d.mini&&d.t.Q?d.t.Q.x:((d.t.C&&d.t.C.x)||HASHX),all:SK.filter(k=>k!=='Q'&&d.t[k]&&d.t[k].on&&!d.t[k].df),lab:k=>lab(k),grp:{WR:PSW,TE:PST,RB:PSR},keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
 function rdBank(n){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(n),t=GL.active(g,'route').find(x=>[x.name,...(x.aliases||[])].some(a=>lc(a)===q));return t?{sentence:(t.meaning&&t.meaning.text)||'',rt:t.rt||null}:null}
 /* a hand-drawn record only counts when it has routes in it: an empty one (saved with nothing drawn) must not hide the written definition */
 const hasRt=t=>!!(t&&t.rt&&(t.type==='route'?t.rt.pts&&t.rt.pts.length>1:(t.rt.routes||[]).length));
@@ -463,11 +465,12 @@ function conTermSt(v,st){const g=glossary();if(!g)return null;const lc=x=>String
  if(c.length>1){const a=c.find(t=>stOf(t.name)===st);if(a)return a;const e=c.find(t=>lc(t.name)===q);if(e)return e}
  return c[0]||conTerm(v)}
 function conTerm(v){const g=glossary();if(!g)return null;for(const ty of SLOTT.concept){const t=GL.find(g,ty,v);if(t)return t}return null}
-function recConcept(d,side,skip){const ord=rcvOrder(d,side),cand=Object.keys(d.t).filter(k=>d.t[k].on&&!d.t[k].df).map(k=>({k,p:standAt(d,k)})),out=[];
+function recConcept(d,side,skip){const ord0=rcvOrder(d,side),starts=new Set(),cand0=Object.keys(d.t).filter(k=>d.t[k].on&&!d.t[k].df).map(k=>({k,p:standAt(d,k)}));(d.l||[]).forEach((l,i)=>{if(l.mv||!l.pts||!l.pts[0]||(skip&&skip.has(i)))return;let best=10,kk=null;for(const c of cand0){const dd=Math.hypot(c.p.x-l.pts[0][0],c.p.y-l.pts[0][1]);if(dd<=best){best=dd;kk=c.k}}if(kk&&PSR.includes(kk))starts.add(kk)});
+ const ord=starts.size?fillOrd(d,side,ord0.length+starts.size):ord0,cand=Object.keys(d.t).filter(k=>d.t[k].on&&!d.t[k].df).map(k=>({k,p:standAt(d,k)})),out=[];
  (d.l||[]).forEach((l,i)=>{if(l.mv||!l.pts||!l.pts[0]||(skip&&skip.has(i)))return;const a=l.pts[0];let best=10,k=null;for(const c of cand){const dd=Math.hypot(c.p.x-a[0],c.p.y-a[1]);if(dd<=best){best=dd;k=c.k}}if(!k)return;
   const p=standAt(d,k),r=Object.assign({},l);delete r.pts;delete r.mv;r.pts=l.pts.map(q=>[Math.round(q[0]-p.x),Math.round(q[1]-p.y)]);const n=ord.indexOf(k);if(n>=0)r.n=n+1;else r.k=k;out.push(r)});return out}
 function runSide(text,b){const m=String(text||'').match(/to the (left|right|field|boundary|call side)/i),w=m?m[1].toLowerCase():'';if(w==='left')return-1;if(w==='right')return 1;const sd=b?fmParse(b.name).side:'';return sd==='LT'?-1:1}
-function applyConcept(d,rt){if(!rt||!rt.routes)return 0;const ord=rcvOrder(d,rt.side||'L');let n=0;
+function applyConcept(d,rt){if(!rt||!rt.routes)return 0;const ord=fillOrd(d,rt.side||'L',Math.max(0,...rt.routes.map(r=>r.n||0)));let n=0;
  for(const r of rt.routes){const k=r.n?ord[r.n-1]:(d.t[r.k]&&d.t[r.k].on?r.k:null);if(!k)continue;const p=standAt(d,k),l=Object.assign({},r);delete l.n;delete l.k;
   l.pts=r.pts.map(q=>[Math.max(4,Math.min(VW-4,p.x+q[0])),p.y+q[1]]);(d.l||(d.l=[])).push(l);n++}return n}
 function olCV(){const g=glossary(),m={};if(g)g.terms.filter(t=>t.type==='blockverb'&&t.status==='active'&&t.verb&&OLSENT[t.verb.like]).forEach(t=>[t.name,...(t.aliases||[])].forEach(n=>{const k=String(n).trim().toLowerCase().replace(/\s+/g,' ');if(k)m[k]=OLSENT[t.verb.like]}));olCustom(m)}
