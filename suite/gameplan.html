@@ -395,6 +395,9 @@ function parseDef(text){const ok=[],bad=[],steps=[];let subj=null;
  const players=str=>(str.match(new RegExp('\\b'+PTOK+'\\b','g'))||[]);
  for(let cl of clauses){let m,P;
   if(/\b(snaps?|snapped)\b|^tackle over$|^the mirror/i.test(cl)){ok.push(cl);continue}
+  if((m=cl.match(new RegExp('^'+PTOK+'\\s+(?:aligns?|lines? up|moves?|goes|sets?|shifts?)(?:\\s+to\\s+the\\s+(?:left|right|field|boundary))?,?\\s+(?:(\\d+)\\s+yards?\\s+)?(inside|outside)\\s+(?:of\\s+)?(?:the\\s+)?'+PTOK+'(?:\\s|$)','i')))&&m[1].toUpperCase()!==m[4].toUpperCase()){   // "T shifts to the field, outside of Z": lines up next to another player (default 3 yds)
+   const A=m[1].toUpperCase(),B=m[4].toUpperCase(),io=m[3].toLowerCase(),n=m[2]?+m[2]:3;subj=A;
+   steps.push(t=>{const p=on(t,A,235,LOS),r=t[B];if(!r)return;const out=r.x>=(t.Q?t.Q.x:235)?1:-1;p.x=Math.max(8,Math.min(VW-8,Math.round(r.x+(io==='inside'?-out:out)*n*YD)))});ok.push(cl);continue}
   if((m=cl.match(new RegExp('^'+PTOK+'\\s+(?:aligns?|lines? up|moves?|goes|sets?|splits?|shifts?)\\s+(?:(?:(\\d+)\\s+yards?\\s+)?(inside|outside)\\s+(?:of\\s+)?(?:the\\s+)?|(?:on|at|to)\\s+(?:the\\s+)?)?(?:(left|right|field|boundary)\\s+)?'+LMRX+'(?:\\s+(?:to|on)\\s+the\\s+(left|right|field|boundary)(?:\\s+side)?)?(.*)$','i')))){
    const A=m[1],io=(m[3]||'').toLowerCase(),n=m[2]?+m[2]:(io?1:0),lm=m[5],rest=m[7]||'';let sd=m[4]||m[6];subj=A;
    steps.push(t=>{const p=on(t,A,235,LOS);const s2=sd||(p.x>=(t.Q?t.Q.x:235)?'right':'left');p.x=lmX(t,lm,s2,A,n,io);if(/on the (?:line|ball)/i.test(rest))p.y=LOS;else if(/off the (?:line|ball)/i.test(rest))p.y=LOS+YD});ok.push(cl);continue}
