@@ -34,7 +34,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
 </style></head><body>
 <header><h1 id="ttl">Glossary</h1><span class="mut" id="meta"></span><span style="flex:1"></span>
- <button class="btn pri" id="add">+ Add term</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="exp">Export</button>
+ <button class="btn pri" id="add">+ Add term</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="exp">Export</button>
  <label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
 <main>
  <input id="q" type="search" placeholder="Search names, aliases, meanings" style="width:100%;font-size:16px">
@@ -43,7 +43,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 </main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <script src="../shared/glossary.js"></script>
-<script src="../shared/autocap.js"></script><script src="../shared/defvocab.js"></script><script src="../shared/importer.js"></script><script src="../shared/hudlcols.js"></script><script src="../shared/filedrop.js"></script><script src="../shared/fielddraw.js"></script><script src="../shared/oldraw.js"></script><script src="../shared/routedraw.js"></script>
+<script src="../shared/autocap.js"></script><script src="../shared/defvocab.js"></script><script src="../shared/importer.js"></script><script src="../shared/glsheet.js"></script><script src="../shared/hudlcols.js"></script><script src="../shared/filedrop.js"></script><script src="../shared/fielddraw.js"></script><script src="../shared/oldraw.js"></script><script src="../shared/routedraw.js"></script>
 <script>
 /* Standalone glossary editor. Reads and writes the same device copy the Almanac uses (shared/glossary.js).
    No seeding here: the first open of the Almanac seeds a program's glossary. */
@@ -51,7 +51,8 @@ const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));re
 addEventListener('storage',e=>{if(e.key==='suite_sync'){let n=false;try{const x=JSON.parse(e.newValue);n=!!(x&&x.token&&x.exp>Date.now())}catch(_){}if(n!==SIGNED)location.reload()}});
 const PROGRAM=SIGNED?(new URLSearchParams(location.search).get('program')||(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})()):'demo';
 if(!SIGNED&&window.DefVocab)DefVocab.demoGlossary(PROGRAM);
-const TYPES=[['formation','Formations'],['ftag','Formation tags'],['motion','Motion / Shift'],['tag','Play tags'],['run','Run concepts'],['blockverb','Blocking verbs'],['pass','Pass concepts'],['oneword','One words'],...(SIGNED?[['glf','Green light']]:[]),['route','Routes'],['front','Fronts'],['frontmod','Front tags'],['coverage','Coverages'],['shell','Shells']];
+const TYPES=[['formation','Formations'],['ftag','Formation tags'],['motion','Motion / Shift'],['tag','Play tags'],['run','Run concepts'],['blockverb','Blocking verbs'],['pass','Pass concepts'],['oneword','One words'],['screen','Screens'],['passpro','Pass pro'],['rpo3','3 man RPOs'],['rpo2','2 man RPOs'],['rpo1','1 man RPOs'],['rpobox','Box RPOs'],['rpospec','Special RPOs'],['rtag','Route tags'],...(SIGNED?[['glf','Green light']]:[]),['route','Routes'],['front','Fronts'],['frontmod','Front tags'],['coverage','Coverages'],['shell','Shells']];
+const NEWT=['screen','passpro','rpo3','rpo2','rpo1','rpobox','rpospec','rtag'];
 const DEF_SIDE=t=>['front','frontmod','coverage','shell'].includes(t)?'D':'O';
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
@@ -92,18 +93,46 @@ function impOpen(){modal(`<h3 style="margin-top:0">Import words from Hudl</h3><p
      GL.add(G,{type:w.type,name:w.name,side:'O',source:'import',needsReview:true,uses:w.type==='tag'?(w.uses.size?[...w.uses]:['run','pass']):[]});n++}
     GL.save(G);close();render();toast('Added '+n+' word'+(n===1?'':'s')+' to the glossary. They are in the Review list.')}
   }catch(e){box.innerHTML='<p class="note" style="color:var(--bad)">'+esc(e.message||String(e))+'</p>'}}}
+/* ---- import terms from a playbook sheet (.xlsx / .csv): groups found, coach ticks which to bring in ---- */
+function sheetOpen(){modal(`<h3 style="margin-top:0">Import from sheet</h3><p class="note" style="font-weight:700;color:${PROGRAM==='deer-creek'?'var(--warn)':'inherit'}">Adding to: ${esc(PROGRAM)}${PROGRAM==='deer-creek'?' (the real Deer Creek glossary)':''}</p><p class="note">Pick the sheet that holds your playbook (the tab with Formations, Run Concepts, Motions and so on in columns), .xlsx or .csv. Each group becomes a glossary category. Names like "Odd / Even" become a left and a right version. Words already in the glossary are kept as they are. Nothing is added until you tap Add.</p>
+ <input type="file" id="s_f" accept=".xlsx,.xlsm,.csv,text/csv" style="width:100%"><div id="s_sh"></div><div id="s_b"></div><p style="margin-top:12px"><button class="btn" id="s_x">Close</button></p>`);
+ $('s_x').onclick=close;let sheets=[];
+ const show=idx=>{const box=$('s_b');try{if(!window.GLSheet)throw new Error('The sheet importer did not load. Open this once with signal.');
+   const P=GLSheet.parse(sheets[idx].rows);if(!P.groups.length)throw new Error('No groups found on "'+sheets[idx].name+'". Each group needs a header cell like "Formations - 16" with the names in the column to its right.');
+   if(!G)G=GL.blank(PROGRAM);
+   const exp=P.groups.map(g=>g.type?g.terms.flatMap(t=>GLSheet.expand(g,t)):[]);
+   const have=(g,e)=>!!GL.find(G,g.type,g.type==='formation'?e.name.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()):e.name.toUpperCase());
+   box.innerHTML=(P.warnings.length?`<p class="note" style="color:var(--warn)">${P.warnings.map(esc).join('<br>')}</p>`:'')+
+    `<p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="s_all">Select all</button><button class="btn" id="s_none">Clear all</button></p><div style="max-height:46vh;overflow:auto">`+
+    P.groups.map((g,i)=>{const e=exp[i],nw=e.filter(x=>!have(g,x)).length,lbl=GLSheet.TYPE_LABEL[g.type]||g.title;
+     return`<label style="display:block;padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="s_g" data-i="${i}" ${g.type&&nw?'checked':''} ${g.type?'':'disabled'} style="width:20px;height:20px"><b style="flex:1">${esc(lbl)}</b><span class="note">${g.terms.length} on sheet · ${nw} new</span></div>
+      <div class="note" style="margin-left:30px">${e.slice(0,8).map(x=>esc(x.name)+(x.hand?' <span class="mut">('+x.hand+')</span>':'')).join(', ')}${e.length>8?' …':''}</div></label>`}).join('')+`</div>
+    <p class="note">Left and right versions are read from the signal header on your sheet (for example "One = Left"). Check a pair in the list afterward if the sides look backward.</p>
+    <p style="margin-top:10px"><button class="btn pri" id="s_add">Add selected groups</button></p>`;
+   const cbs=()=>[...document.querySelectorAll('.s_g:not(:disabled)')];
+   $('s_all').onclick=()=>cbs().forEach(c=>c.checked=true);$('s_none').onclick=()=>cbs().forEach(c=>c.checked=false);
+   $('s_add').onclick=()=>{load();if(!G)G=GL.blank(PROGRAM);const r=GLSheet.build(GL,G,P,{groups:cbs().filter(c=>c.checked).map(c=>+c.dataset.i)});GL.save(G);close();render();
+    toast('Added '+r.added+' term'+(r.added===1?'':'s')+(r.pairs?' ('+r.pairs+' left/right pairs)':'')+(r.existing?', '+r.existing+' already there':''))}
+  }catch(e){box.innerHTML='<p class="note" style="color:var(--bad)">'+esc(e.message||String(e))+'</p>'}};
+ $('s_f').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('s_b').innerHTML='<p class="note">Reading…</p>';$('s_sh').innerHTML='';
+  try{if(!window.Importer)throw new Error('The importer did not load. Open this once with signal.');
+   if(/\.csv$/i.test(f.name))sheets=[{name:f.name,rows:Importer.parseCsv(await f.text())}];else sheets=await Importer.readSheets(await f.arrayBuffer());
+   if(!sheets.length)throw new Error('No sheets found in that file');
+   let k=sheets.findIndex(s=>/base\s*offense/i.test(s.name));if(k<0)k=sheets.findIndex(s=>{try{return GLSheet.parse(s.rows).groups.length>0}catch(e){return false}});if(k<0)k=0;
+   if(sheets.length>1){$('s_sh').innerHTML=`<div class="lab">Sheet</div><select id="s_sel" style="width:100%">${sheets.map((s,i)=>`<option value="${i}" ${i===k?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`;$('s_sel').onchange=()=>show(+$('s_sel').value)}
+   show(k)}catch(e){$('s_b').innerHTML='<p class="note" style="color:var(--bad)">'+esc(e.message||String(e))+'</p>'}}}
 function render(){setTimeout(postBack,0);
  if(!window.GL){$('list').innerHTML='<p class="note">The glossary code did not load. Open this once with signal.</p>';return}
  if(!G){$('list').innerHTML='<p class="note">No glossary on this device yet for '+esc(PROGRAM)+'. Open the Almanac once; it builds the glossary from its lists.</p>';$('meta').textContent='';return}
  $('ttl').textContent='Glossary · '+G.name;$('meta').textContent='rev '+G.rev+' · '+G.terms.length+' terms';
  const rt0=G.terms.filter(t=>t.status==='retired').length,rv=GL.reviewList(G).length,nd=G.terms.filter(noDef).length,q=GL.U(S.q);
  if(S.home&&!q&&!S.review&&!S.nodef&&!S.retired)return renderHome();
- $('types').innerHTML=`<button class="chip ${S.review?'on':''}" data-rv="1" style="${rv?'border-color:var(--warn)':''}">Review (${rv})</button><button class="chip ${S.nodef?'on':''}" data-nd="1">No definitions yet (${nd})</button><button class="chip ${!S.type&&!S.review&&!S.nodef&&!S.retired?'on':''}" data-t="">All</button><button class="chip ${S.retired?'on':''}" data-rt="1">Retired (${rt0})</button>`+TYPES.map(([k,l])=>`<button class="chip ${S.type===k?'on':''}" data-t="${k}">${l}</button>`).join('');
- const list=G.terms.filter(t=>(S.retired?t.status==='retired':t.status!=='retired')&&(!S.type||t.type===S.type)&&(!S.review||t.needsReview)&&(!S.nodef||noDef(t))&&(!q||[t.name,...t.aliases,t.meaning.text||'',t.code||''].some(x=>GL.U(x).includes(q))))
+ $('types').innerHTML=`<button class="chip ${S.review?'on':''}" data-rv="1" style="${rv?'border-color:var(--warn)':''}">Review (${rv})</button><button class="chip ${S.nodef?'on':''}" data-nd="1">No definitions yet (${nd})</button><button class="chip ${!S.type&&!S.review&&!S.nodef&&!S.retired?'on':''}" data-t="">All</button><button class="chip ${S.retired?'on':''}" data-rt="1">Retired (${rt0})</button>`+TYPES.filter(([k])=>!NEWT.includes(k)||G.terms.some(t=>t.type===k)).map(([k,l])=>`<button class="chip ${S.type===k?'on':''}" data-t="${k}">${l}</button>`).join('');
+ const list=G.terms.filter(t=>(S.retired?t.status==='retired':t.status!=='retired')&&(!S.type||t.type===S.type)&&(!S.review||t.needsReview)&&(!S.nodef||noDef(t))&&(!q||[t.name,...t.aliases,t.meaning.text||'',t.code||'',t.signal||''].some(x=>GL.U(x).includes(q))))
   .sort((a,b)=>(a.status===b.status?0:a.status==='active'?-1:1)||a.type.localeCompare(b.type)||a.name.localeCompare(b.name));
  const tl=t=>(TYPES.find(x=>x[0]===t)||[t,t])[1];
  const head=S.type==='blockverb'?'<p class="note">Base verbs (always there): '+OLV0.map(v=>v[0]).join(', ')+'. Add your own here; each one draws like one of these.</p>':S.type==='route'?`<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="toLib">Open drawings</button><span class="note">${G.terms.filter(t=>t.type==='route'&&t.status==='active'&&t.rt).length} of ${G.terms.filter(t=>t.type==='route'&&t.status==='active').length} drawn. Opens the routes in the Gameplan library: draw one on a single receiver, or open one to change it.</span></p>`:canDraw(S.type)?`<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="toLib">${S.type==='formation'?'Draw formations':'Draw concepts'}</button><span class="note">${G.terms.filter(t=>t.type===S.type&&t.status==='active'&&!drawn(t)).length} not drawn yet. Opens the ${S.type==='formation'?'formation':'concept'} library in Gameplan.</span></p>`:'';
- $('list').innerHTML=head+(S.type==='tag'&&!S.retired?tagBar()+(S.tv!=='list'?tagCards(list):''):'')+(S.retired?'<p class="note">Retired words are hidden everywhere else. Restore one to bring it back, or delete it forever (cannot be undone).</p>':'')+`<table${S.type==='tag'&&S.tv!=='list'&&!S.retired?' style="display:none"':''}><thead><tr><th>Term</th><th>Type</th><th>Meaning</th>${S.retired?'<th></th>':''}</tr></thead><tbody>${list.map(t=>`<tr class="r" data-id="${esc(t.id)}" style="${t.status==='retired'?'opacity:.45':''}"><td><b>${esc(t.name)}</b>${t.code?' <span class="mut">'+esc(t.code)+(t.package?' '+t.package:'')+'</span>':''}${t.needsReview?'<span class="badge">REVIEW</span>':''}${t.status==='retired'?' <span class="mut">retired</span>':''}${t.aliases.length?'<div class="mut">also '+esc(t.aliases.join(', '))+'</div>':''}</td><td class="mut">${esc(tl(t.type))}${t.uses.length?' · '+t.uses.join('/'):''}</td><td>${esc(t.meaning.text||'')||'<span class="mut">no meaning yet</span>'}</td>${S.retired?`<td style="white-space:nowrap"><button class="btn" data-restore="${esc(t.id)}">Restore</button> <button class="btn" data-del="${esc(t.id)}" style="color:#e5484d">Delete forever</button></td>`:''}</tr>`).join('')||'<tr><td colspan="4" class="mut">'+(S.retired?'Nothing retired.':'Nothing matches.')+'</td></tr>'}</tbody></table>`;
+ $('list').innerHTML=head+(S.type==='tag'&&!S.retired?tagBar()+(S.tv!=='list'?tagCards(list):''):'')+(S.retired?'<p class="note">Retired words are hidden everywhere else. Restore one to bring it back, or delete it forever (cannot be undone).</p>':'')+`<table${S.type==='tag'&&S.tv!=='list'&&!S.retired?' style="display:none"':''}><thead><tr><th>Term</th><th>Type</th><th>Meaning</th>${S.retired?'<th></th>':''}</tr></thead><tbody>${list.map(t=>`<tr class="r" data-id="${esc(t.id)}" style="${t.status==='retired'?'opacity:.45':''}"><td><b>${esc(t.name)}</b>${t.code?' <span class="mut">'+esc(t.code)+(t.package?' '+t.package:'')+'</span>':''}${t.needsReview?'<span class="badge">REVIEW</span>':''}${t.status==='retired'?' <span class="mut">retired</span>':''}${t.aliases.length?'<div class="mut">also '+esc(t.aliases.join(', '))+'</div>':''}</td><td class="mut">${esc(tl(t.type))}${t.uses.length?' · '+t.uses.join('/'):''}</td><td>${esc(t.meaning.text||'')||'<span class="mut">no meaning yet</span>'}${t.signal?'<div class="mut">Signal: '+esc(t.signal)+'</div>':''}</td>${S.retired?`<td style="white-space:nowrap"><button class="btn" data-restore="${esc(t.id)}">Restore</button> <button class="btn" data-del="${esc(t.id)}" style="color:#e5484d">Delete forever</button></td>`:''}</tr>`).join('')||'<tr><td colspan="4" class="mut">'+(S.retired?'Nothing retired.':'Nothing matches.')+'</td></tr>'}</tbody></table>`;
  $('types').insertAdjacentHTML('afterbegin','<button class="chip" data-home="1" style="font-weight:700">← Categories</button>');document.querySelector('[data-home]').onclick=()=>{S.home=true;S.type='';S.review=false;S.nodef=false;S.q='';$('q').value='';render()};
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.type=b.dataset.t;S.review=false;if(!b.dataset.t){S.nodef=false;S.retired=false}render()});
  document.querySelector('[data-rt]').onclick=()=>{S.retired=!S.retired;if(S.retired){S.review=false;S.nodef=false}render()};
@@ -369,6 +398,8 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
  <div class="lab">Type</div><select id="e_t" style="width:100%" ${t?'disabled':''}>${TYPES.map(([k,l])=>`<option value="${k}" ${k===tv?'selected':''}>${l}</option>`).join('')}</select>
  ${isTag?`<div class="lab">Used on (play tags only)</div><div class="chips"><label class="chip"><input type="checkbox" id="e_ur" ${!t||t.uses.includes('run')?'checked':''}> Run</label><label class="chip"><input type="checkbox" id="e_up" ${!t||t.uses.includes('pass')?'checked':''}> Pass</label></div>`:''}
  <div class="lab">Also called (aliases, commas)</div><input type="text" id="e_a" style="width:100%" value="${t?esc(t.aliases.join(', ')):''}">
+ <div class="lab">Sideline signal (optional)</div><input type="text" id="e_sig" style="width:100%" value="${t?esc(t.signal||''):''}" placeholder="what the coach shows on the sideline">
+ ${t&&t.ow_parts?`<p class="note">Made of: ${esc(t.ow_parts.family)} · ${t.ow_parts.formation.pair?esc(t.ow_parts.formation.pair.join(' / '))+' to '+esc(t.ow_parts.formation.to):esc(t.ow_parts.formation.text||'')} · ${esc(t.ow_parts.call||'')}. Saved from your sheet; the Almanac does not read these parts yet.</p>`:''}
  ${(()=>{const w=(t&&t.ow)||{},h=w.byHash||(w.pair?{L:w.pair[0],R:w.pair[1]}:{});return`<div id="e_ow" style="display:${tv==='oneword'?'block':'none'};border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><b>One-word rules</b> <span class="note">used by the Almanac when this one word is tapped</span>
   <div class="lab">Run or pass</div><select id="e_owt" style="width:100%"><option value="">(no rules)</option><option value="run" ${w.t==='run'?'selected':''}>Run</option><option value="pass" ${w.t==='pass'?'selected':''}>Pass</option></select>
   <div class="lab">Formation it puts you in</div><input type="text" id="e_owf" style="width:100%" value="${esc(w.fam||'')}" placeholder="e.g. Trips">
@@ -400,7 +431,7 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
    term=GL.add(G,{type:ty,name:n,side:DEF_SIDE(ty),source:'coach',uses:ty==='tag'?(uses()||['run','pass']):[]}).term}
   else GL.rename(G,term,n);
   term.aliases=[...new Set([...al,...(old&&GL.U(old)!==GL.U(n)?[old]:[])])].filter(x=>GL.U(x)!==GL.U(term.name));
-  GL.setMeaning(term,mt);term.needsReview=false;
+  GL.setMeaning(term,mt);term.needsReview=false;{const sg=$('e_sig').value.trim();if(sg)term.signal=sg;else delete term.signal}
   if($('e_c'))term.code=$('e_c').value.trim();
   const mp=[...document.querySelectorAll('.e_mp')];if(mp.length){term.links.maps_to=mp.filter(x=>x.checked).map(x=>x.value)}
   if(term.type==='oneword'){const ty=$('e_owt').value,fam=$('e_owf').value.trim(),L=$('e_owl').value.trim().toUpperCase(),Rr=$('e_owr').value.trim().toUpperCase(),tg=$('e_owg').value.trim().toUpperCase(),an=$('e_owa').value.trim();
@@ -413,7 +444,7 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
  const rb=$('e_r');if(rb)rb.onclick=()=>{load();const x=GL.byId(G,t.id);x.status==='active'?GL.retire(x):GL.activate(x);x.needsReview=false;commit(x);close();toast((x.status==='active'?'Brought back ':'Retired ')+x.name)}}
 $('q').addEventListener('input',e=>{if(e.target.value.trim())S.home=false});$('q').oninput=e=>{S.q=e.target.value;render()};
 $('add').onclick=()=>{if(G)edit(null)};
-$('himp').onclick=impOpen;
+$('himp').onclick=impOpen;$('simp').onclick=sheetOpen;
 $('exp').onclick=()=>{if(!G)return;const b=new Blob([JSON.stringify(G,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='glossary-'+G.program+'-rev'+G.rev+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load();const inc=JSON.parse(await f.text());if(!G){G=GL.migrate(inc);GL.save(G);render();toast('Glossary loaded');return}
  const r=GL.merge(G,inc);GL.save(G);render();toast(`Imported: ${r.added} new, ${r.updated} updated${r.clashes.length?', '+r.clashes.length+' name clashes skipped':''}`)}catch(err){toast(err.message||'Import failed')}e.target.value=''};

@@ -12,7 +12,7 @@ async function unzipX(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let 
   const ln=dv.getUint16(lo+26,true),le=dv.getUint16(lo+28,true),ds=lo+30+ln+le,raw=u.subarray(ds,ds+csz);out[name]=meth===0?raw:await inflateRaw(raw)}
  return out}
 const xmlDoc=u8=>new DOMParser().parseFromString(new TextDecoder().decode(u8),'application/xml');
-async function readXlsx(buf){const z=await unzipX(buf);if(!z['xl/workbook.xml'])throw new Error('No workbook found in that file');
+async function loadBook(buf){const z=await unzipX(buf);if(!z['xl/workbook.xml'])throw new Error('No workbook found in that file');
  const wb=xmlDoc(z['xl/workbook.xml']),rel=xmlDoc(z['xl/_rels/workbook.xml.rels']),rmap={};
  for(const r of rel.getElementsByTagName('Relationship'))rmap[r.getAttribute('Id')]=r.getAttribute('Target');
  const RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ss=[];
@@ -22,6 +22,10 @@ async function readXlsx(buf){const z=await unzipX(buf);if(!z['xl/workbook.xml'])
    for(const c of r.getElementsByTagName('c')){const ci=colIdx((c.getAttribute('r')||'').replace(/\d+/,'')),t=c.getAttribute('t'),ve=c.getElementsByTagName('v')[0];let v='';
     if(t==='inlineStr')v=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(ve){v=ve.textContent;if(t==='s')v=ss[+v]==null?'':ss[+v];else if(t==='b')v=v==='1'?'TRUE':'FALSE'}arr[ci]=v}
    rows[ri]=arr}return rows};
+ return{z,sheets,grid}}
+/* every sheet as rows (used by the glossary sheet import) */
+async function readSheets(buf){const{z,sheets,grid}=await loadBook(buf);return sheets.filter(s=>z[s.path]).map(s=>({name:s.name,rows:grid(z[s.path])}))}
+async function readXlsx(buf){const{z,sheets,grid}=await loadBook(buf);
  const pick=sheets.find(s=>/raw\s*data/i.test(s.name));const order=pick?[pick,...sheets.filter(s=>s!==pick)]:sheets;
  for(const s of order){if(!z[s.path])continue;const g=grid(z[s.path]);if(findHeader(g)>=0)return{rows:g,sheet:s.name}}
  throw new Error('Could not find a sheet with a PLAY # column. Pick the Raw Data tab export.')}
@@ -56,5 +60,5 @@ function parseOwn(g,fname){const hi=findHeader(g),H={};(g[hi]||[]).forEach((c,i)
   cur.plays.push(p);prev=p}
  blocks.forEach((b,i)=>{if(!b.name)b.name=blocks.length>1?base+' '+(i+1):base;b.n=b.plays.filter(x=>x.k==='p').length});
  return{blocks:blocks.filter(b=>b.n),skipped}}
-window.Importer={readXlsx,parseCsv,findHeader,parseOwn,cellS};
+window.Importer={readXlsx,readSheets,parseCsv,findHeader,parseOwn,cellS};
 })();
