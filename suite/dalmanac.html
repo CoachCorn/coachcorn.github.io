@@ -61,7 +61,7 @@ input[type=search]{background:var(--card);border:1px solid var(--line);border-ra
  <span class="mut">Scout</span><select id="ssel"></select><span style="flex:1"></span><button class="btn" id="newdrive">New Drive</button><button class="btn" id="qtr">QTR</button><button class="btn" id="half">Halftime</button><button class="btn" id="noplay" title="Timeout or any clip that is not a play, so the film lines up">No play</button><button class="btn" id="undo">Undo last</button><button class="btn" id="tofilm" title="Send this game to Film Room so the defense clips line up with these plays">→ Film Room</button><button class="btn" id="exp">Export CSV</button></header>
 <main><div id="ent"></div><div class="panel" id="side"></div></main>
 <div id="toast"></div>
-<script src="../shared/glossary.js"></script>
+<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
 <script src="../shared/autocap.js"></script>
 <script src="../shared/ask.js"></script>
 <script src="../shared/scout.js"></script>
@@ -444,7 +444,8 @@ function renderAll(){renderTop();renderEntry();renderSide()}
 /* ---------- export: the Hudl column layout (same headers as the opponent offense export), ODK = D because this is our defense on the field ---------- */
 const HEAD=['PERIOD','PLAY #','ODK','DN','DIST','GN/LS','YARD LN','EFF','EXPLOSIVE?','DEF FRONT','DC COVERAGE','BLITZ','NOTES','BANDIT','FREE SAFETY','NICKEL','HASH','PLAY TYPE','RESULT','PRE ALIGNMENT (D)','SHIFT','OFF FORM','OFF PLAY','F/B','ST/WK','MOTION','PLAY DETAIL','BACKFIELD','OFF TEAM','PLAY DIR','MOTION DIR','FORM TREE','FORMATION','FIB','PASS CONCEPT','RPO','PROTECTION'];
 function csv(g){const q=v=>{const s=v==null?'':String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
- const rows=[HEAD.join(',')];
+ const LD=window.HC&&HC.layout('selfD'),HH=LD?LD.map(c=>c.h):HEAD,PK=LD?LD.map(c=>c.f):HEAD;
+ const rows=[HH.join(',')];
  let per=1,pn=0;g.plays.forEach(p=>{
   if(p.k==='d'){rows.push('NEW DRIVE');return}if(p.k==='x'){rows.push('NO PLAY');return}
   if(p.k==='q'||p.k==='h'){rows.push(p.k==='h'?'HALFTIME':'END Q'+p.n);per++;return}
@@ -453,7 +454,7 @@ function csv(g){const q=v=>{const s=v==null?'':String(v);return /[",\n]/.test(s)
   o['DEF FRONT']=[p.front,...(p.mods||[])].filter(Boolean).join(' ');o['DC COVERAGE']=p.cov;o['BLITZ']=p.press;
   o['NOTES']=[p.pkg?'PKG '+p.pkg:'',p.str?'STRENGTH '+(p.str==='L'?'LEFT':'RIGHT'):'',p.fs?'FORMATION '+p.fs+(p.fib?' (FIB)':''):'',p.concept?'CONCEPT '+p.concept:'',p.havoc.length?'HAVOC '+p.havoc.join('/'):''].filter(Boolean).join('; ');
   o['HASH']=p.hash;o['PLAY TYPE']=p.rp==='R'?'Run':p.rp?'Pass':'';o['RESULT']=p.result+(p.td?', TD':'')+(p.dtd?', DEF TD':'');o['OFF FORM']=p.form;o['OFF PLAY']=p.call;o['PASS CONCEPT']=p.rp==='P'?(p.concept||''):'';o['PLAY DIR']=p.dir;o['RPO']=p.rp==='RPO'?'Y':'';
-  rows.push(HEAD.map(h=>q(o[h])).join(','))});return rows.join('\n')}
+  rows.push(PK.map(h=>q(h?o[h]:'')).join(','))});return rows.join('\n')}
 $('exp').onclick=()=>{const g=G();if(!g||!PL(g).length){toast('No plays to export');return}
  const blob=new Blob([csv(g)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(g.opp||'game').replace(/[^A-Za-z0-9]+/g,'_')+'_defense_'+(g.date||'').slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 

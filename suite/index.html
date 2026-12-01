@@ -352,25 +352,45 @@ function pwToggle(id){const i=$(id);if(!i||i.dataset.pw)return;i.dataset.pw=1;co
  i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Show';b.style.minWidth='72px';
  b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';i.focus()};w.appendChild(b)}
 
-/* Hudl columns (program setting). A signed-in program other than Deer Creek must save its layout before any tool opens. */
-function hudlModal(){const first=HC.gated(),cur=HC.layout(),sp=SUITESYNC.status().program,dc=sp==='deer-creek';let cols=cur?cur.map(c=>({h:c.h,f:c.f})):[];
- const opts=sel=>`<option value="">not used by KDNCE</option>`+HC.CANON.map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('');
- const draw=()=>{const miss=HC.missing(cols);$('hc_tbl').innerHTML=cols.length?`<div style="max-height:40vh;overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse">${cols.map((c,i)=>`<tr><td style="padding:4px 6px;color:var(--mut)">${i+1}</td><td style="padding:4px 6px"><b>${esc(c.h)}</b></td><td style="padding:4px 6px"><select data-i="${i}" class="hc_s">${opts(c.f)}</select></td></tr>`).join('')}</table></div>
-   <p class="note">${miss.length?'<span style="color:var(--bad)">Still needed: '+miss.map(esc).join(', ')+'</span>':'Needed columns found.'} A column marked "not used by KDNCE" is exported blank and ignored on import.</p>`:'';
-  document.querySelectorAll('.hc_s').forEach(s=>s.onchange=()=>{const i=+s.dataset.i;cols[i].f=s.value;if(s.value)cols.forEach((c,j)=>{if(j!==i&&c.f===s.value)c.f=''});draw()})};
- modal(`<h3 style="margin-top:0">Hudl columns</h3><p class="note">${first?'Before anything opens, tell KDNCE the columns your Hudl export uses, so exports and imports match your files. ':''}Paste the header row from one of your Hudl exports (copy the first row of the sheet). KDNCE matches each column to what it tracks; fix any match that is wrong.</p>
-  <textarea id="hc_t" rows="3" style="width:100%" placeholder="PLAY #, DN, DIST, …">${esc(cols.map(c=>c.h).join('\t'))}</textarea>
-  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="hc_r">Read columns</button><button class="btn" id="hc_d">Use the 27-column layout</button></p>
-  <div id="hc_tbl"></div>
+/* Hudl columns (program setting): four layouts (own offense, own defense, opponent offense, opponent defense). A signed-in program other than
+   Deer Creek must set or skip all four before any tool opens. Each is pasted from a Hudl export header, or started from the Deer Creek default
+   columns with check boxes to keep or drop. */
+function hudlModal(){const first=HC.gated(),sp=SUITESYNC.status().program,dc=sp==='deer-creek',K=HC.SLOTKEYS;
+ const W={};K.forEach(k=>{const e=HC.entry(k);W[k]={cols:e&&e.cols?e.cols.map(c=>({h:c.h,f:c.f,on:1})):[],skip:!!(e&&e.skip),mode:'map',saved:!!e}});
+ let cur=K.find(k=>!HC.entry(k))||K[0];
+ const mark=k=>W[k].saved?(W[k].skip?'–':'✓'):'○';
+ const opts=(k,sel)=>`<option value="">not used by KDNCE</option>`+HC.SLOTS[k].canon.map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('');
+ const body=()=>{const k=cur,S=HC.SLOTS[k],w=W[k],cols=w.cols,miss=w.mode==='map'?HC.missing(cols,k):[];
+  let h=`<div class="lab" style="margin-top:6px">${esc(S.label)}</div><p class="note">${esc(S.note)}</p>
+   <textarea id="hc_t" rows="2" style="width:100%" placeholder="Paste the header row from a ${esc(S.label)} Hudl export">${w.mode==='map'?esc(cols.map(c=>c.h).join('\t')):''}</textarea>
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="hc_r">Read columns</button><button class="btn" id="hc_d">Use default (${S.def.length} columns)</button><button class="btn" id="hc_k">We don't use this one</button></p>`;
+  if(w.skip)h+=`<p class="note">Marked as not used. Exports and imports for this one keep the built-in column names.</p>`;
+  else if(w.mode==='check')h+=`<p class="note">Untick any column your program does not have. They keep this order.</p><p style="display:flex;gap:8px"><button class="btn" id="hc_a">Select all</button><button class="btn" id="hc_n">Clear all</button></p>
+   <div style="max-height:34vh;overflow:auto">${cols.map((c,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)"><input type="checkbox" class="hc_c" data-i="${i}" ${c.on?'checked':''} style="width:20px;height:20px"><b>${esc(c.h)}</b></label>`).join('')}</div>`;
+  else if(cols.length)h+=`<div style="max-height:34vh;overflow:auto;margin-top:6px"><table style="width:100%;border-collapse:collapse">${cols.map((c,i)=>`<tr><td style="padding:3px 6px;color:var(--mut)">${i+1}</td><td style="padding:3px 6px"><b>${esc(c.h)}</b></td><td style="padding:3px 6px"><select data-i="${i}" class="hc_s">${opts(k,c.f)}</select></td></tr>`).join('')}</table></div>
+   <p class="note">${miss.length?'<span style="color:var(--bad)">Still needed: '+miss.map(esc).join(', ')+'</span>':'Needed columns found.'} A column marked "not used by KDNCE" is exported blank and ignored on import.</p>`;
+  h+=`<div id="hc_e" class="err"></div><p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="hc_s">Save ${esc(S.label)}</button></p>`;return h};
+ const draw=()=>{$('hc_chips').innerHTML=K.map(k=>`<button class="btn${k===cur?' pri':''}" data-k="${k}">${mark(k)} ${esc(HC.SLOTS[k].label)}</button>`).join('');$('hc_body').innerHTML=body();wire()};
+ const wire=()=>{const k=cur,w=W[k];
+  document.querySelectorAll('#hc_chips button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;draw()});
+  $('hc_r').onclick=()=>{const h=HC.parseHeader($('hc_t').value);if(!h.length){$('hc_e').textContent='Paste the header row first.';return}w.cols=HC.autoMap(h,k).map(c=>({h:c.h,f:c.f,on:1}));w.mode='map';w.skip=false;draw()};
+  $('hc_d').onclick=()=>{w.cols=HC.defaultLayout(k).map(c=>({h:c.h,f:c.f,on:1}));w.mode='check';w.skip=false;draw()};
+  $('hc_k').onclick=()=>{w.skip=true;w.cols=[];w.mode='map';draw()};
+  const a=$('hc_a'),n=$('hc_n');if(a)a.onclick=()=>{w.cols.forEach(c=>c.on=1);draw()};if(n)n.onclick=()=>{w.cols.forEach(c=>c.on=0);draw()};
+  document.querySelectorAll('.hc_c').forEach(c=>c.onchange=()=>{w.cols[+c.dataset.i].on=c.checked?1:0});
+  document.querySelectorAll('.hc_s').forEach(s=>s.onchange=()=>{const i=+s.dataset.i;w.cols[i].f=s.value;if(s.value)w.cols.forEach((c,j)=>{if(j!==i&&c.f===s.value)c.f=''});draw()});
+  $('hc_s').onclick=()=>{const S=HC.SLOTS[k];let val;
+   if(w.skip)val={skip:true};else{let cols=w.cols;if(w.mode==='check')cols=cols.filter(c=>c.on);cols=cols.map(c=>({h:c.h,f:c.f}));
+    if(!cols.length){$('hc_e').textContent='Read your columns, use the default, or mark this one as not used.';return}const m=HC.missing(cols,k);if(m.length){$('hc_e').textContent='Match these first: '+m.join(', ');return}val={cols}}
+   if(!HC.setSlot(k,val)){$('hc_e').textContent='Could not save on this device.';return}
+   w.saved=true;const nx=K.find(x=>!HC.entry(x));SUITESYNC.syncNow();document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({settings:'changed'},location.origin)}catch(e){}});
+   if(nx){cur=nx;draw()}else if(first){closeM();renderHome()}else draw()}};
+ modal(`<h3 style="margin-top:0">Hudl columns</h3><p class="note">${first?'Before anything opens, tell KDNCE the columns your Hudl exports use, so exports and imports match your files. ':''}Set each of the four. Paste the header row from a Hudl export, or start from the default columns and untick what you don't have.</p>
+  <div id="hc_chips" style="display:flex;gap:6px;flex-wrap:wrap"></div><div id="hc_body"></div>
   ${dc?'':`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="hc_g" ${(HC.get()||{}).drive?'checked':''} style="width:20px;height:20px;flex:none"><span class="note">Allow Google Drive clip import in Film Room. Turn on only after this staff's Google account is added in Google Cloud.</span></label>`}
-  <div id="hc_e" class="err"></div>
-  <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="hc_s">Save columns</button>${first?'':'<button class="btn" id="hc_x">Close</button>'}</p>`);
- $('hc_r').onclick=()=>{const h=HC.parseHeader($('hc_t').value);if(!h.length){$('hc_e').textContent='Paste the header row first.';return}$('hc_e').textContent='';cols=HC.autoMap(h);draw()};
- $('hc_d').onclick=()=>{cols=HC.defaultLayout();$('hc_t').value=cols.map(c=>c.h).join('\t');$('hc_e').textContent='';draw()};
- $('hc_s').onclick=()=>{const m=HC.missing(cols);if(!cols.length){$('hc_e').textContent='Read your columns first.';return}if(m.length){$('hc_e').textContent='Match these first: '+m.join(', ');return}
-  const patch={hudl:{cols}};if($('hc_g'))patch.drive=$('hc_g').checked;if(!HC.save(patch)){$('hc_e').textContent='Could not save on this device.';return}
-  closeM();renderHome();SUITESYNC.syncNow();document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({settings:'changed'},location.origin)}catch(e){}})};
- const x=$('hc_x');if(x)x.onclick=closeM;draw()}
+  ${HC.gated()?'':'<p style="margin-top:10px"><button class="btn" id="hc_x">Close</button></p>'}`);
+ const g=$('hc_g');if(g)g.onchange=()=>HC.save({drive:g.checked});
+ const x=$('hc_x');if(x)x.onclick=()=>{closeM();renderHome()};draw()}
 function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;hudlModal();return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
@@ -392,7 +412,7 @@ function signInModal(){const s=SUITESYNC.status();
  $('sx').onclick=closeM;
  $('rd').onclick=()=>{const b=$('rd');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again: erase all demo data';return}
   try{Object.keys(localStorage).filter(k=>['almanac_demo','glossary_v1_demo','gameplan_v1_demo','schedule_v1_demo','gp_cur','gp.demodeck','mr.demoset','oscout_v1_demo','dalmanac_v1_demo','dgameplan_v1_demo','dpos_v1_demo','dstrength_v1_demo','demoseedD_v1','demoseedD_fm1'].includes(k)||k.indexOf('frd:')===0||k.indexOf('gpscout_v1_demo_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
- $('sg').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.login($('su').value,$('sp').value,$('sc').value);closeM();renderHome();SUITESYNC.syncNow()}catch(e){$('se').textContent=e.message}};
+ $('sg').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.login($('su').value,$('sp').value,$('sc').value);closeM();renderHome();SUITESYNC.syncNow();gateCheck()}catch(e){$('se').textContent=e.message}};
  $('ss').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.setup($('su').value,$('sp').value.trim().toLowerCase(),$('sn2').value,$('sc').value,$('sa').value);$('se').style.color='var(--ok)';$('se').textContent='Program set. Now tap Sign in.'}catch(e){$('se').style.color='';$('se').textContent=e.message}}}
 (()=>{let x0=null,y0=null;const h=$('home');h.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  h.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))setSide(dx<0?'D':'O')},{passive:true})})();

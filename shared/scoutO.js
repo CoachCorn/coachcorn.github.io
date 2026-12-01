@@ -38,7 +38,7 @@ function kindOf(typ,rpoCell,call){const t=U(typ),rp=U(rpoCell);
  return null}
 
 /* Convert a sheet (array of rows of cells) into plays, split into games. Games are found where PLAY # drops back (or from a row with only PLAY # filled, as in the defensive scout). */
-function parseOffense(g){const hi=S.findHeader(g),H={};(g[hi]||[]).forEach((c,i)=>{const k=S.cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
+function parseOffense(g){const hi=S.findHeader(g,'oppO'),H={};(g[hi]||[]).forEach((c,i)=>{const k=window.HC?HC.canon(S.cellS(c),'oppO'):S.cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
  const miss=['DN','DIST','OFF FORM'].filter(k=>H[k]==null);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
  const pn=H['PLAY #'],get=(r,k)=>H[k]==null?'':S.cellS(r[H[k]]);
  const games=[];let cur=null,last=-1,skipped={other:0,penalty:0,timeout:0,noSituation:0,noKind:0};
@@ -59,7 +59,7 @@ function parseOffense(g){const hi=S.findHeader(g),H={};(g[hi]||[]).forEach((c,i)
  return{games:games.filter(b=>b.rows.length),skipped}}
 
 async function readFile(f){let rows,sheet='';
- if(/\.csv$/i.test(f.name)){rows=S.parseCsv(await f.text());if(S.findHeader(rows)<0)throw new Error('Could not find a PLAY # column in that CSV');sheet='CSV'}
+ if(/\.csv$/i.test(f.name)){rows=S.parseCsv(await f.text());if(S.findHeader(rows,'oppO')<0)throw new Error('Could not find a PLAY # column in that CSV');sheet='CSV'}
  else{const x=await S.readXlsx(await f.arrayBuffer());rows=x.rows;sheet=x.sheet}
  const P=parseOffense(rows);if(!P.games.length)throw new Error('No offensive plays found. This reader wants the opponent offense export (ODK = O).');P.sheet=sheet;return P}
 
