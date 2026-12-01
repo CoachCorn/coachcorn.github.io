@@ -1042,6 +1042,8 @@ function openOSetup(){
  ${!OWNTAB()?`<div class="sp-card"><div class="lab">Personnel words</div><p class="note">The word you call from the sideline for a grouping (Rock = 10, Danger = 11, Hammer = 12). The Gameplan's Personnel box accepts them. Your letters stay the same in every grouping; who plays them is yours to tell the team.</p>
   <div id="pw_rows">${((window.HC&&(HC.get()||{}).personnel)||[]).map(w=>`<div class="sp-row pw_r"><input class="sp-lab pw_n" placeholder="Word" value="${E(w.name)}" autocomplete="off"><input class="sp-num pw_c" maxlength="2" placeholder="11" value="${E(w.code)}" inputmode="numeric" autocomplete="off"><span class="note">p</span></div>`).join('')}</div>
   <button class="btn" id="pw_add" style="margin-top:6px">+ Add word</button><div id="pw_err" class="sp-err"></div></div>`:''}
+ ${!OWNTAB()?`<div class="sp-card"><div class="lab">Gameplan</div><p class="note">The columns and rows every new gameplan starts with.</p><button class="btn" id="gc_open">Gameplan columns…</button>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:12px"><input type="checkbox" id="s_persd" ${(window.HC&&(HC.get()||{}).persDrawn)?'checked':''}> The drawing sets personnel (counts backs, tight ends and receivers from the formation). Off: you type the personnel word.</label></div>`:''}
  <div class="sp-card"><div class="lab">Game goals (WIG)</div><p class="note">Pick up to two goals your program tracks. Leave both on None to use 50 / 12 (50% efficient, 12% explosive). They show as tiles at the top of the Almanac log.</p>${gRow(0)}${gRow(1)}
   <div class="lab" style="margin-top:12px">Explosive play (yards)</div><div class="sp-row"><span class="sp-k">Run</span><input type="number" id="s_er" class="sp-num" value="${L.expRun}"><span class="sp-k">Pass</span><input type="number" id="s_ep" class="sp-num" value="${L.expPass}"></div>
   <label class="sp-on" style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="s_5012" ${L.show5012?'checked':''}> Show the 50 / 12 study tab in Film Room</label></div>
@@ -1066,6 +1068,7 @@ function openOSetup(){
  const gh=()=>[0,1].forEach(i=>{const m=$s('g'+i+'m').value,M=GM[m];$s('g'+i+'h').textContent=M?(M.hi?'at or above':'at or below')+' the target'+(M.u?' ('+M.u+')':'')+(!$s('g'+i+'t').value?' · blank uses '+M.def:''):''});
  gh();[0,1].forEach(i=>{$s('g'+i+'m').onchange=gh;$s('g'+i+'t').oninput=gh});
  $s('scancel').onclick=modal_close;
+ {const gb=$s('gc_open');if(gb)gb.onclick=()=>{try{parent.postMessage({gpColsOpen:1},location.origin)}catch(e){}}}
  {const pa=$s('pw_add');if(pa)pa.onclick=()=>{const d=document.createElement('div');d.className='sp-row pw_r';d.innerHTML='<input class="sp-lab pw_n" placeholder="Word" autocomplete="off"><input class="sp-num pw_c" maxlength="2" placeholder="11" inputmode="numeric" autocomplete="off"><span class="note">p</span>';$s('pw_rows').appendChild(d);d.querySelector('input').focus()}}
  {const hb=$s('hc_open');if(hb)hb.onclick=()=>{try{parent.postMessage({hudlCols:1},location.origin)}catch(e){}}}
  {const rs=()=>{const d=window.ROSTER&&ROSTER.load();$s('ros_st').textContent=d&&d.players.length?d.players.length+' players on the roster'+(d.src?' ('+d.src+')':''):'No roster loaded.'};rs();
@@ -1101,7 +1104,7 @@ function openOSetup(){
   L.pWR=wr;L.pTE=te;L.pRB=rb;if(!OWNTAB()&&window.HC)HC.setLetters({pWR:wr,pTE:te,pRB:rb});
   if(!OWNTAB()&&window.HC&&$s('pw_rows')){const pr=[...document.querySelectorAll('.pw_r')].map(r=>({name:r.querySelector('.pw_n').value.trim(),code:r.querySelector('.pw_c').value.trim()})).filter(x=>x.name||x.code),bad=pr.find(x=>!x.name||!/^\d{2}$/.test(x.code)||/^\d+$/.test(x.name)),dupe=pr.find((x,i)=>pr.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())!==i);
    if(bad||dupe){$s('pw_err').textContent=bad?'Each personnel word needs a word and a two-digit code like 11 (backs then tight ends).':'The word '+dupe.name+' is used twice.';$s('pw_err').scrollIntoView({block:'center'});return}
-   HC.save({personnel:pr})}
+   HC.save({personnel:pr,persDrawn:!!($s('s_persd')&&$s('s_persd').checked)})}
   L.passers=$s('s_passers').value.split(',').map(s=>s.trim()).filter(Boolean);L.players=$s('s_players').value.split(',').map(s=>s.trim()).filter(Boolean);
   L.callSeq=[...document.querySelectorAll('#s_seq [data-k]')].map(x=>x.dataset.k);
   const off={},lab={};document.querySelectorAll('#s_seq [data-k]').forEach(r=>{const k=r.dataset.k,c=r.querySelector('.sp-chk'),v=r.querySelector('.sp-lab').value.trim();if(c&&!c.checked)off[k]=1;if(v&&v!==SD[k])lab[k]=v});
