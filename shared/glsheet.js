@@ -7,7 +7,7 @@
  const S=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
  const isBool=v=>/^(true|false)$/i.test(S(v));
  const HEAD=/^(.*?)\s*-\s*(\d+)\s*$/;
- const TYPE_LABEL={formation:'Formations',oneword:'One words',run:'Run concepts',pass:'Pass concepts',screen:'Screens',passpro:'Pass pro',rpo3:'3 man RPOs',rpo2:'2 man RPOs',rpo1:'1 man RPOs',rpobox:'Box RPOs',rpospec:'Special RPOs',ftag:'Formation tags',motion:'Motion / Shift',tag:'Play tags',rtag:'Route tags'};
+ const TYPE_LABEL={formation:'Formations',oneword:'One words',run:'Run concepts',pass:'Pass concepts',screen:'Screens',passpro:'Pass pro',rpo3:'3 man RPOs',rpo2:'2 man RPOs',rpo1:'1 man RPOs',rpobox:'Box RPOs',rpospec:'Specials',ftag:'Formation tags',motion:'Motion / Shift',tag:'Play tags',rtag:'Route tags'};
  function typeOf(title){const t=S(title).toLowerCase();
   if(/^formations?$/.test(t))return'formation';if(/one\s*words?/.test(t))return'oneword';
   if(/formation\s*tags?/.test(t))return'ftag';if(/route\s*tags?/.test(t))return'rtag';if(/play\s*tags?/.test(t))return'tag';
