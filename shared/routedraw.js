@@ -144,7 +144,7 @@ function rdTag(c,text,info,bank,tagRt){const res={rm:new Set(),add:[],bad:[]},st
     const wrOn=(grp.WR||[]).filter(k=>allk.includes(k)&&c.pos(k)),ROLE={taggedwr:()=>{const t=c.ref&&c.ref.tagged;if(!t)res.bad.push('no tagged WR: write his letter before the tag in the call (X Arrow)');return t?[t]:[]},
      pinchedwr:()=>{const t=c.ref&&c.ref.pinched,a=t?[].concat(t):[];if(!a.length)res.bad.push('no pinched WR: the Pinch tag did not move a receiver on this call');return a},
      boundarywr:()=>wrOn.length?[wrOn.slice().sort((a,b)=>c.pos(a).x-c.pos(b).x)[0]]:[],fieldwr:()=>wrOn.length?[wrOn.slice().sort((a,b)=>c.pos(b).x-c.pos(a).x)[0]]:[]};
-    toks.forEach(tk=>{if(ROLE[tk.toLowerCase()]){ROLE[tk.toLowerCase()]().forEach(k=>ks.push({k,tk:'WR'}))}else if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const k=uni.find(u=>labOf(u)===tk);if(k)ks.push({k,tk});else ok=false}});
+    toks.forEach(tk=>{if(ROLE[tk.toLowerCase()]){ROLE[tk.toLowerCase()]().forEach(k=>ks.push({k,tk:'WR'}))}else if(GR[tk.toLowerCase()]){grp[GR[tk.toLowerCase()]].forEach(k=>ks.push({k,tk}))}else{const same=uni.filter(u=>labOf(u)===tk),k=same.find(u=>allk.includes(u)&&c.pos(u))||same[0];if(k)ks.push({k,tk});else ok=false}});
     if(ok&&!ks.length){if(!res.bad.length)res.bad.push('nobody to apply it to');return}
     if(!ok&&toks.every(tk=>/^[A-Z]{1,2}$/.test(tk))){res.bad.push(toks.filter(tk=>!uni.some(u=>labOf(u)===tk)).join(', ')+' is not a position letter (see Setup)');return}
     if(ok&&ks.length){let rt=pm[2].trim().replace(/[.]+$/,''),dir=0;
