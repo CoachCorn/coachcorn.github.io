@@ -171,15 +171,15 @@ function pathD(pts,curve){const P=pts.map(p=>[+p[0],+p[1]]);if(!curve||P.length<
   d+=' C'+(p1[0]+a[0]).toFixed(1)+' '+(p1[1]+a[1]).toFixed(1)+','+(p2[0]-b[0]).toFixed(1)+' '+(p2[1]-b[1]).toFixed(1)+','+p2[0]+' '+p2[1]}return d}
 function svgOf(d,sel,cur,selL){const n=++svgN,used=new Set(),edit=selL!==undefined;
  const lines=(d.l||[]).concat(cur?[cur]:[]);lines.forEach(l=>used.add(l.col||'#ffffff'));
- let s=`<svg viewBox="${(d.view||[0,VT,VW,VH-VT]).join(' ')}" ${d.mini?`preserveAspectRatio="${d.sl==='L'?'xMinYMid':'xMaxYMid'} meet"`:''} xmlns="http://www.w3.org/2000/svg"><defs>`+[...used].map(c=>`<marker id="a${n}${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`).join('')+`</defs>`;
+ const VTt=d.mini&&d.view?d.view[1]:VT;let s=`<svg viewBox="${(d.view||[0,VT,VW,VH-VT]).join(' ')}" ${d.mini?`preserveAspectRatio="${d.sl==='L'?'xMinYMid':'xMaxYMid'} meet"`:''} xmlns="http://www.w3.org/2000/svg"><defs>`+[...used].map(c=>`<marker id="a${n}${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`).join('')+`</defs>`;
  s+=d.view?`<rect x="${d.view[0]}" y="${d.view[1]}" width="${d.view[2]}" height="${d.view[3]}" fill="#101c14"/>`:`<rect y="${VT}" width="${VW}" height="${VH-VT}" fill="#101c14"/>`;
  if(d.mini){const v=d.view,g=d.sl==='L'?-1:1,ex=g<0?v[0]+2:v[0]+v[2]-2,tx=ex-g*16;s+=`<line x1="${ex}" x2="${ex}" y1="${v[1]}" y2="${v[1]+v[3]}" stroke="#fff" stroke-width="5"/><text x="${tx}" y="${v[1]+v[3]*.45}" fill="#ffffffbb" font-size="11" font-family="sans-serif" text-anchor="middle" transform="rotate(${g<0?-90:90} ${tx} ${v[1]+v[3]*.45})">SIDELINE</text>`}
  const ylab=(x,y,t,an)=>`<text x="${x}" y="${y}" fill="#ffffff66" font-size="9" font-family="sans-serif" text-anchor="${an||'middle'}">${t}</text>`;
- for(let k=-14;k<=12;k++){const y=LOS+k*5*YD;if(y>VT+2&&y<VH-2)s+=`<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="#ffffff14"/>`}   // 5-yard lines
+ for(let k=-20;k<=12;k++){const y=LOS+k*5*YD;if(y>VTt+2&&y<VH-2)s+=`<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="#ffffff14"/>`}   // 5-yard lines
  // numbers: 6 ft tall, top 9 yards in, bottom 7 yards in, both sides
- s+=`<line x1="1" x2="1" y1="${VT}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/><line x1="${VW-1}" x2="${VW-1}" y1="${VT}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/>`;
+ s+=`<line x1="1" x2="1" y1="${VTt}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/><line x1="${VW-1}" x2="${VW-1}" y1="${VTt}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/>`;
  // hash marks, a tick every yard, longer every 5
- for(const hx of [HASHX,HASHR])for(let k=-16;k<=12;k++){const y=LOS+k*YD;if(y<VT+3||y>VH-2)continue;const w=k%5===0?18:9;s+=`<line x1="${hx-w/2}" x2="${hx+w/2}" y1="${y}" y2="${y}" stroke="#ffffff66" stroke-width="1.4"/>`}
+ for(const hx of [HASHX,HASHR])for(let k=-26;k<=12;k++){const y=LOS+k*YD;if(y<VTt+3||y>VH-2)continue;const w=k%5===0?18:9;s+=`<line x1="${hx-w/2}" x2="${hx+w/2}" y1="${y}" y2="${y}" stroke="#ffffff66" stroke-width="1.4"/>`}
  // yard numerals (6 ft tall), both read bottom to top: 4 on the bottom, 0 on top
  for(const [cx,rot] of [[(NB+NT)/2,-90],[VW-(NB+NT)/2,-90]])s+=`<text x="${cx}" y="${LOS}" transform="rotate(${rot} ${cx} ${LOS})" fill="#ffffff26" font-size="36" font-weight="700" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" letter-spacing="3">40</text>`;
  s+=`<line x1="0" x2="${VW}" y1="${LOS}" y2="${LOS}" stroke="#ffffff55" stroke-dasharray="6 5"/>`;
@@ -451,7 +451,7 @@ function followAnchors(d,anc,t0){for(const a of anc){const t=d.t[a.k],o=t0[a.k],
 const RCVK=['X','Z','H','Y','M','A','F'];
 function standAt(d,k){const h=(d.sh||[]).find(h=>h.k==='pos'&&h.p===k),t=d.t[k];return h?{x:h.x,y:h.y}:t?{x:t.x,y:t.y}:null}
 function rcvOrder(d,side){return RCVK.filter(k=>d.t[k]&&d.t[k].on).map(k=>({k,p:standAt(d,k)})).sort((a,b)=>side==='R'?b.p.x-a.p.x:a.p.x-b.p.x).map(x=>x.k)}
-function rdCtx(d){return{YD,LOS,VW,VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
+function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
 function rdBank(n){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(n),t=GL.active(g,'route').find(x=>[x.name,...(x.aliases||[])].some(a=>lc(a)===q));return t?{sentence:(t.meaning&&t.meaning.text)||'',rt:t.rt||null}:null}
 /* a bare "Race" or "Lap" can belong to a 2x2 term and a 3x1 term: the formation's structure picks */
 function conTermSt(v,st){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(v),c=[];
@@ -549,7 +549,7 @@ function libBase(){const g=glossary(),f=g&&(GL.byId(g,LIB.on)||libFms()[0]);retu
 const libPers=t=>LIB.kind==='concept'?(t.type==='route'?'Route':t.rt?(t.type==='run'?'Run':'Pass'):''):t.draw&&t.draw.t?(digits(t.draw.pers)||persOf({t:t.draw.t}).code||'?'):'';
 const libHas=t=>!!t.rt||(t.type==='route'&&!!rdPhrase(t.meaning&&t.meaning.text));
 /* the route drawer: one receiver, about 20 yards deep and 8 yards each side, drawn as a receiver on the right (out = toward the right sideline) */
-function miniRoute(side){const L=side==='L',w=Math.round(42*YD),rk=L?'X':'Z',t={};t[rk]={x:L?NUMX:VW-NUMX,y:LOS,on:1};t.Q={x:L?HASHX:HASHR,y:168+OFF,on:1};return{t,l:[],v:2,mini:1,lbl:{[rk]:'WR'},sl:L?'L':'R',rk,view:[L?0:VW-w,Math.round(LOS-20*YD),w,Math.round(27*YD)]}}
+function miniRoute(side){const L=side==='L',w=Math.round(44*YD),rk=L?'X':'Z',t={};t[rk]={x:L?NUMX:VW-NUMX,y:LOS,on:1};t.Q={x:L?HASHX:HASHR,y:168+OFF,on:1};return{t,l:[],v:2,mini:1,lbl:{[rk]:'WR'},sl:L?'L':'R',rk,view:[L?0:VW-w,Math.round(LOS-24*YD),w,Math.round(31*YD)]}}
 function libDraw(t){if(t.type==='route'){if(!libHas(t))return null;const d=miniRoute('R'),p={x:d.t.Z.x,y:LOS};const c=rdCtx(d);if(t.rt&&t.rt.pts){rdDrawnAll(t.rt,p,c).forEach(L=>d.l.push({pts:L.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,dot:L.dot}));return d}const pts=rdPhr(rdPhrase(t.meaning.text),p,c,{call:'R'});d.l.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1});return d}
  if(t.type==='run'||t.type==='pass'){if(!t.rt)return null;const d=clone(libBase().d);d.l=[];applyConcept(d,t.rt);return d}const d=stdDraw(t,'');return d||null}
 function libOpen(){const g=glossary();if(!g)return toast('No glossary on this device yet (open with signal once)');
@@ -867,7 +867,7 @@ function edRender(){const p=plan(),b=edB();
  </div></div>`;
  if(E.d.mini){const ed=$('ed'),cvx=$('cv');if(cvx&&cvx.clientWidth>0){const W=cvx.clientWidth,Ht=Math.min(Math.max(230,innerHeight-330),Math.max(230,W*.7)),v=E.d.view,w=Math.min(VW,Math.max(Math.round(v[3]*W/Ht),Math.round(16*YD)));if(Math.abs(w-v[2])>4){v[2]=w;v[0]=E.d.sl==='L'?0:VW-w;redrawCanvas()}}ed.querySelectorAll('.g').forEach(g=>{const k=(g.querySelector('.k')||{}).textContent||'';if(!/^edit$/i.test(k.trim()))g.style.display='none'});   // route drawer: draw a line or freehand, nothing else
   ed.querySelectorAll('.ur').forEach(r=>{const k=(r.querySelector('.k')||{}).textContent||'';if(/^line$/i.test(k.trim())){r.querySelectorAll('button').forEach(b=>{if(!/^(solid|dotted|arrow)$/.test(b.dataset.e))b.style.display='none'});return}if(!/tap to/i.test(k)){r.style.display='none';return}r.querySelectorAll('button').forEach(b=>{if(!/^(ml|mf)$/.test(b.dataset.e))b.style.display='none'});const sl=E.d.sl||'';r.querySelector('.chips').insertAdjacentHTML('beforeend','<span class="note" style="margin:0 4px 0 10px">Sideline</span>'+[['L','Left'],['R','Right']].map(([v,l])=>`<button class="chip ${sl===v?'on':''}" data-e="sl" data-v="${v}">${l}</button>`).join(''))})}}
-function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max(VT+8,Math.min(VH-8,Math.round(r.y)))}}
+function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max((E.d.mini&&E.d.view?E.d.view[1]:VT)+8,Math.min(VH-8,Math.round(r.y)))}}
 function finishLine(){if(E.cur&&E.cur.pts.length>1){snap();E.d.l.push(E.cur);convShift()}E.cur=null}
 function redrawCanvas(){const cv=$('cv');if(cv)cv.innerHTML=svgOf(E.d,E.sel,E.cur,E.selL)}
 const edDown=e=>{const cv=e.target.closest('#cv');if(!cv||!E)return;let g=e.target.closest('[data-k]');const p0=pt(e);
