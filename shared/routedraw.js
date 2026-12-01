@@ -21,7 +21,29 @@ function rdClause(text,st){   /* "2x2: ..." and "3x1: ..." clauses let one conce
 /* Strike/Flash 3x1 (Noah, 11/30): boundary to field, comeback / cross (12-15, away from the call, to the far hash) / bender / curl */
 const RDBUILT={'3x1':{re:/^(flash|strike)\b/i,t:'From the left: #1 15yd comeback (fall out), #2 Cross (13yds, away from the call to the opposite hash), #3 Bender (7yd post), #4 15yd curl. Comeback for the boundary OS WR, Curl for the field OS WR.'}};
 
-function rdParse(text,st,name){
+/* "runs 10 yds then out toward the sideline", "runs 5 yds then post", "runs 8 yds then in toward the far hash for 6 yds then up": a stem, then breaks.
+   The player's name in front ("WR runs ...", "M runs ...") is ignored here; the number or letter in a concept sentence says who. */
+const RDB='out|in|post|corner|flag|curl|comeback|hitch|dig|fade|flat|settle|sit|up|vertical|cross|sail';
+const RDTO='sideline|middle|call|away from (?:the )?call|(?:near|far|opposite) hash|hash|numbers|qb|field|boundary|inside|outside';
+function rdPhrase(text){const t=String(text||'').toLowerCase();let m=t.match(/(?:\bruns?\s+)?(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*(?:yds?|yards?)\b/);
+ if(!m||!/\b(then|runs?)\b/.test(t))return null;
+ const depth=m[2]?Math.floor((+m[1]+ +m[2])/2):+m[1],rest=t.slice(m.index+m[0].length),steps=[],re=new RegExp('\\bthen\\s+(?:runs?\\s+)?('+RDB+')\\b(?:\\s+(?:towards?|to)\\s+(?:the\\s+)?('+RDTO+'))?(?:\\s+for\\s+(\\d+(?:\\.\\d+)?)\\s*(?:yds?|yards?)?)?','g');
+ while((m=re.exec(rest)))steps.push({b:m[1]==='flag'?'corner':m[1]==='sit'?'settle':m[1]==='vertical'?'up':m[1],to:m[2]||'',len:m[3]?+m[3]:0});
+ return{depth,steps}}
+const RDDEF={out:[4,0,'so'],in:[5,0,'tw'],dig:[5,0,'tw'],post:[4,6,'tw'],corner:[4,4,'so'],sail:[4,3,'so'],curl:[.8,-1.8,'tw'],hitch:[.7,-1,'tw'],comeback:[1.8,-3,'so'],fade:[2.5,6,'so'],flat:[5,0,'so'],settle:[.6,0,'tw'],up:[0,6,'so'],cross:[12,1,'tw']};
+function rdPhr(ph,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),cl=v=>Math.max(8,Math.min(c.VW-8,v)),mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,tw=-so,call=o.call==='R'?1:-1;
+ let x=p.x,y=D(ph.depth);const pts=[[p.x,p.y],[x,y]];
+ ph.steps.forEach(s=>{const d=RDDEF[s.b];if(!d)return;let lat=d[2]==='so'?so:tw,hx=null;const w=s.to;
+  if(w){if(/^away/.test(w))lat=-call;else if(w==='call')lat=call;else if(w==='middle'||w==='inside'||w==='qb')lat=tw;else if(w==='sideline'||w==='numbers'||w==='outside')lat=so;else if(w==='field')lat=1;else if(w==='boundary')lat=-1;
+   else if(/hash/.test(w)){const near=Math.abs(x-c.HASHX)<Math.abs(x-c.HASHR)?c.HASHX:c.HASHR,far=near===c.HASHX?c.HASHR:c.HASHX;hx=/far|opposite/.test(w)?far:near}}
+  const L=s.len||0;let dx=(L&&d[0]?L:d[0])*lat*YD,dy=(s.b==='post'||s.b==='corner'||s.b==='fade'||s.b==='up'||s.b==='sail')&&L?L*YD:d[1]*YD;
+  if(s.b==='post'||s.b==='corner'||s.b==='sail'){dx=(L?L*.67:d[0])*lat*YD}
+  if(hx!=null&&d[1]<=1&&s.b!=='curl'&&s.b!=='comeback'&&s.b!=='hitch')dx=hx-x;
+  x=cl(x+dx);y=Math.max(c.VT+8,y-dy);pts.push([x,y])});
+ return pts}
+function rdDrawn(rt,p,c){const mid=(c.HASHX+c.HASHR)/2,so=p.x<mid?-1:1,f=rt.so&&rt.so!==so?-1:1;return rt.pts.map(q=>[Math.max(8,Math.min(c.VW-8,p.x+f*q[0])),Math.max(c.VT+4,p.y+q[1])])}
+
+function rdParse(text,st,name,bank){
  const c=rdClause(text,st);let t=c.by[st]||c.base;
  if(!c.by[st]&&RDBUILT[st]&&RDBUILT[st].re.test(String(name||'').trim()))t=RDBUILT[st].t;   // no sentence of its own for this structure: use the built-in one
  if(!/#[1-4]\b/.test(t))return null;
@@ -33,11 +55,13 @@ function rdParse(text,st,name){
  idx.forEach((h,i)=>{let seg=t.slice(h.from,i+1<idx.length?idx[i+1].at:t.length),d=0,cut=seg.length;
   for(let j=0;j<seg.length;j++){const ch=seg[j];if(ch==='(')d++;else if(ch===')')d--;else if(ch==='.'&&d<=0&&(j+1>=seg.length||/\s/.test(seg[j+1]))){cut=j;break}}
   seg=seg.slice(0,cut).trim().replace(/[,;]\s*$/,'');
-  const nm=seg.replace(/\(.*$/,'').trim(),low=(nm+' ').toLowerCase();let type='',dd=0;
-  for(const [w,ty,df] of RDV){if(new RegExp('(^|[^a-z])'+w+'([^a-z]|$)').test(low)){type=ty;dd=df;break}}
-  const num=seg.match(RDN);if(num)dd=num[2]?Math.floor((+num[1]+ +num[2])/2):+num[1];
-  const fade=/vertical then fade/i.test(seg);if(fade){type='fade';dd=dd||14}
-  o.items.push({n:h.n,name:nm,type,depth:dd,seg})});
+  const nm=seg.replace(/\(.*$/,'').trim(),low=(nm+' ').toLowerCase(),key=nm.replace(/^\d+(?:\.\d+)?\s*(?:yds?|yards?)\s*/i,'').trim();let type='',dd=0,phr=null,drawn=null;
+  const num=seg.match(RDN),nd=num?(num[2]?Math.floor((+num[1]+ +num[2])/2):+num[1]):0;
+  if(/\b(then|runs?)\b/i.test(seg)&&(phr=rdPhrase(seg)))type='bank';   // a route written out in the concept sentence itself
+  if(!type&&bank){const b=bank(key);if(b){if(b.rt&&b.rt.pts&&b.rt.pts.length>1){drawn=b.rt;type='bank'}else if((phr=rdPhrase(b.sentence))){if(nd)phr.depth=nd;type='bank'}}}   // drawn route wins over the bank's sentence
+  if(!type){for(const [w,ty,df] of RDV){if(new RegExp('(^|[^a-z])'+w+'([^a-z]|$)').test(low)){type=ty;dd=df;break}}
+   if(nd)dd=nd;if(/vertical then fade/i.test(seg)){type='fade';dd=dd||14}}
+  o.items.push({n:h.n,name:nm,type,depth:dd,seg,phr,drawn})});
  return o}
 
 function rdStruct(c){const ks=(c.keys||[]),L=[],R=[];ks.forEach(k=>{const p=c.pos(k);if(!p||p.y>c.LOS+3.8*c.YD)return;(p.x<c.cx-.5*c.YD*2?L:R).push(k)});
@@ -68,5 +92,5 @@ function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0
 /* returns {lines, miss:[#n with nobody there], unk:[words I do not know]} */
 function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[];
  o.items.forEach(it=>{if(!it.type){unk.push(it.name||('#'+it.n));return}const k=ord[it.n-1];if(!k){miss.push('#'+it.n+' '+it.name);return}
-  const pts=rdPts(it,c.pos(k),c,o);if(pts)lines.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1})});
+  const pk=c.pos(k),pts=it.drawn?rdDrawn(it.drawn,pk,c):it.phr?rdPhr(it.phr,pk,c,o):rdPts(it,pk,c,o);if(pts)lines.push({pts:pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,rt:1})});
  return{lines,miss,unk}}
