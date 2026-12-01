@@ -464,7 +464,8 @@ function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.loo
   if(bf){try{bf(t,L);(B.g?guess:did).push(v);if(pr&&pr.bad.length)part.push({v,bad:pr.bad});continue}catch(e){}}
   if(pr&&pr.steps.length){try{pr.steps.forEach(fn=>fn(t,L));part.push({v,bad:pr.bad,applied:1});continue}catch(e){}}
   none.push(v);if(pr&&pr.bad.length)part.push({v,bad:pr.bad})}
- followAnchors(d,anc,t0);ccs.forEach(ct=>applyConcept(d,ct.rt));runs.forEach(tx=>olDraw(d,tagTx.length?olMerge(tx,tagTx):tx,runSide(tx,b)));if(runs.length)tagNm.forEach(v=>gl.push(v));else not.push(...tagNm);return{d,did,guess,not,none,gl,part,defs}}
+ followAnchors(d,anc,t0);ccs.forEach(ct=>applyConcept(d,ct.rt));if(runs.length&&d.t.T&&d.t.T.on&&!d.t.T.df&&d.t.C&&d.t.T.y>LOS+3*YD){const sd=runSide(runs[0],b);d.t.T.x=d.t.C.x-sd*OLSP;d.t.T.y=LOS+6*YD}   // the back lines up on the backside of the run, a guard-width off center, about 6 yds deep
+ runs.forEach(tx=>olDraw(d,tagTx.length?olMerge(tx,tagTx):tx,runSide(tx,b)));if(runs.length)tagNm.forEach(v=>gl.push(v));else not.push(...tagNm);return{d,did,guess,not,none,gl,part,defs}}
 /* "Draw all looks" popup: each card has Edit drawing (the same drawing tool as the grid) and Send to Mental Reps. Edits are kept on the call cell so nothing is lost,
    and the original machine drawing is kept beside them so the corrections can be read back (Copy corrections). */
 let LKCODE='';
