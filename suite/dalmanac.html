@@ -36,6 +36,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;padd
 .logrow{position:sticky;bottom:0;background:var(--bg);padding:6px 0 env(safe-area-inset-bottom);display:flex;gap:8px;z-index:2}
 .logrow .btn{flex:1;padding:13px}
 .mg .mgh{display:none}
+#ent.nochip>.card:not(.sit):not(.banner){display:none}
 .chip.sm{padding:3px 10px;min-height:28px;font-size:11px}
 .pbox{border-left:3px solid var(--acc)}.pbox.sc{border-left-color:var(--warn)}
 .lg{display:flex;gap:6px;padding:7px 2px;border-top:1px solid var(--line);font-size:13px;align-items:flex-start}
@@ -97,7 +98,7 @@ const isPlay=p=>!p.k||p.k==='p';
 const PL=g=>g.plays.filter(isPlay);
 const real=g=>PL(g).filter(p=>p.result!=='Penalty');
 let RENDERING=false,d=null,edit=null,ADD=null,FOC=null,FQ='',FRQ='',PQ='',CQ='';
-function fresh(prev){const g=G();return{dn:prev?prev.dn:1,di:prev?prev.di:10,side:prev?prev.side:'Own',yd:prev?prev.yd:25,hash:prev?prev.hash:'',form:'',call:'',concept:'',pkg:(g&&g.pkg)||(prev?prev.pkg:'')||'',front:'',fcode:'',mods:[],press:'',cov:'',rp:'',dir:'',str:'',fib:false,fdir:'',result:'',td:false,gain:0,havoc:[]}}
+function fresh(prev){const g=G();return{dn:prev?prev.dn:1,di:prev?prev.di:10,side:prev?prev.side:'Own',yd:prev?prev.yd:25,hash:DP().hashDef==='none'?'':prev?prev.hash:'',form:'',call:'',concept:'',pkg:(g&&g.pkg)||(prev?prev.pkg:'')||'',front:'',fcode:'',mods:[],press:'',cov:'',rp:'',dir:'',str:'',fib:false,fdir:'',result:'',td:false,gain:0,havoc:[]}}
 const ballOn=x=>x.side==='Own'?+x.yd:100-x.yd;
 const effOf=(dn,di,g)=>dn===1?g>=4:dn===2?g>=Math.ceil(di/2):g>=di;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -188,6 +189,9 @@ function resHtml(){if((d.rp==='R'||d.result==='Rush')&&+d.gain<0&&!d.hvOff&&!d.h
   <div class="row" style="margin-top:8px"><span class="mut">Yards</span>${stepper('gain',d.gain,'g')}<div class="chips">${[-5,0,2,4,6,8,10,15,20].map(v=>ch('gq',v,(v>0?'+':'')+v,+d.gain===v)).join('')}</div></div>
   <div class="row"><span class="mut">Havoc</span><div class="chips">${['TFL','SACK','PBU','FF'].map(x=>ch('havoc',x,x,d.havoc.includes(x),'hv')).join('')}</div></div>`}
 const MGR=()=>{try{return localStorage.getItem('dalm_mgr')==='1'}catch(e){return false}};
+/* Defensive Setup > Almanac, saved on this device: startNochip, predOff, hashDef ('none' = start blank). The Hide chips button on the entry screen overrides the start setting for now. */
+const DP=()=>{try{return JSON.parse(localStorage.getItem('dalm_prefs'))||{}}catch(e){return{}}};
+const NOCHIP=()=>{try{const v=localStorage.getItem('dalm_nochip');return v===null?!!DP().startNochip:v==='1'}catch(e){return false}};
 const MG=()=>MGR()&&!edit;
 /* The formation goes to the field, so left hash = formation right, right hash = formation left. FIB (formation into the boundary) flips it and is off unless tapped or typed. Middle hash: tap a side. */
 function fmSide(){const h=d.hash;if(h==='L'||h==='R'){const base=h==='L'?'RT':'LT';return{side:d.fib?(base==='RT'?'LT':'RT'):base,auto:true}}return{side:h==='M'?(d.fdir||''):'',auto:false}}
@@ -215,7 +219,7 @@ function boxHtml(title,cls,r,fallback,pending){
  const dir=r.dirN>=3?` · direction L ${r.dirL}% / R ${r.dirR}% (${r.dirN})`:'';
  const top=r.top.length?`<div style="margin-top:4px"><b>Calls:</b> ${r.top.map(t=>esc(t.name)+' '+t.p+'%').join(' · ')}</div>`:'';
  return`<div class="card pbox ${cls}"><div class="lab"><span>${title}</span><span>n=${r.n}</span></div>${bar}<div class="note" style="margin-top:4px">${esc(r.label)}${r.lvl?' (fell back)':''}${dir}${r.eff!=null?' · eff '+r.eff+'%':''}</div>${top}</div>`}
-function predictBoxes(){const g=G();if(!g||MG())return'';if(!d.form)return'<div class="note" style="margin:0 2px 8px">Pick their formation to see the predicted call.</div>';
+function predictBoxes(){const g=G();if(!g||MG()||DP().predOff)return'';if(!d.form)return'<div class="note" style="margin:0 2px 8px">Pick their formation to see the predicted call.</div>';
  const look={formation:d.form,down:+d.dn,dist:+d.di,f:ballOn(d)};
  const gr=real(g).filter(p=>!edit||p.pid!==edit).map(asRow),r1=SCOUTO.lookup(gr,look);
  let fb='';if(!r1&&gr.length>=3){const s=SCOUTO.split(gr);fb=`<div class="note">This game so far: run ${s.run}% · pass ${s.pass}% · RPO ${s.rpo}% (${s.nTyped} plays)</div>`}
@@ -227,9 +231,9 @@ function renderEntry(){const e=$('ent'),g=G(),keep=e.scrollTop;
  if(!g){e.innerHTML='<div class="card"><div class="lab">No game yet</div><button class="btn pri" id="first">+ New game</button></div>';const f=$('first');if(f)f.onclick=newGame;return}
  const L=lists(),ed=edit?g.plays.findIndex(p=>p.pid===edit):-1;
  const n=ed>=0?PL(g).findIndex(p=>p.pid===edit)+1:PL(g).length+1;
- RENDERING=true;e.classList.toggle('mg',MG());e.innerHTML=`
+ RENDERING=true;e.classList.toggle('mg',MG());e.classList.toggle('nochip',NOCHIP()&&ed<0);e.innerHTML=`
  ${ed>=0?`<div class="card banner">Editing play ${n}. Change anything, then Save changes. <button class="btn" data-a="cancel">Cancel</button></div>`:''}
- <div class="card"><div class="lab"><span>Situation (their offense)</span><button class="chip sm ${MGR()?'on':''}" data-a="mgr" title="For a manager logging what he sees">Manager mode</button></div>
+ <div class="card sit"><div class="lab"><span>Situation (their offense)</span><span style="display:inline-flex;gap:6px"><button class="chip sm ${NOCHIP()?'on':''}" data-a="nochip" title="Show only the situation, the type bar and the predicted call">${NOCHIP()?'Chips hidden':'Hide chips'}</button><button class="chip sm ${MGR()?'on':''}" data-a="mgr" title="For a manager logging what he sees">Manager mode</button></span></div>
   ${MG()?'<div class="note" style="margin-bottom:6px"><b>Manager mode:</b> log down, distance, ball, hash, their formation, run or pass, result and yards. A coach adds the front, coverage, pressure and call later from the log.</div>':''}
   <div class="cols2"><div id="sitchips">${sitChips()}</div>
   <div class="qt"><div class="lab"><span>Type it out instead</span></div>
@@ -379,6 +383,7 @@ $('ent').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(a==='addok'){doAdd();return}if(a==='addno'){ADD=null;renderEntry();return}
   if(a==='cancel'){edit=null;resume();renderAll();return}
   if(a==='mgr'){try{localStorage.setItem('dalm_mgr',MGR()?'0':'1')}catch(x){}renderEntry();return}
+  if(a==='nochip'){try{localStorage.setItem('dalm_nochip',NOCHIP()?'0':'1')}catch(x){}FOC='sit';renderEntry();return}
   if(a==='ym'||a==='yp'){readNum('yd');d.yd=clamp(+d.yd+(a==='yp'?1:-1),1,50);renderEntry();return}
   if(a==='gm'||a==='gp'){readNum('gain');d.gain=clamp(+d.gain+(a==='gp'?1:-1),-99,99);renderEntry();return}
   return}
