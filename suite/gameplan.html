@@ -253,9 +253,9 @@ function render(){const p=plan();
   $('mk0').onclick=()=>newPlan(false);if($('mk1'))$('mk1').onclick=()=>newPlan(true);return}
  cur=p.id;try{localStorage.setItem('gp_cur',cur)}catch(e){}
  const fm=terms(['formation']),sc=scoutFor(p);
- $('main').innerHTML=(p.sample?'<div class="note" style="margin-bottom:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px">This is a sample plan. It goes away when you sign in. To keep a copy, use <b>Plans</b> then <b>Duplicate plan</b>.</div>':'')+hintHTML(sc,p)+`<datalist id="fm">${fm.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+
+ $('main').innerHTML=(p.sample?'<div class="note" style="margin-bottom:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px">This is a sample plan. It goes away when you sign in. To keep a copy, use <b>Plans</b> then <b>Duplicate plan</b>.</div>':'')+hintHTML(sc,p)+`<datalist id="pwl">${pWords().map(w=>`<option value="${esc(w.name)}">${esc(w.code)}p</option>`).join('')}</datalist><datalist id="fm">${fm.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+
  (p.blocks.length?p.blocks.map((b,bi)=>`<div class="block" data-b="${bi}">
-  <div class="bh"><input class="nm" data-f="name" value="${esc(b.name)}" list="fm" placeholder="Formation name"><input class="ps" data-f="pers" value="${esc(b.pers)}" placeholder="Personnel"><span class="sp"></span>
+  <div class="bh"><input class="nm" data-f="name" value="${esc(b.name)}" list="fm" placeholder="Formation name"><input class="ps" data-f="pers" list="pwl" value="${esc(b.pers)}" placeholder="Personnel"><span class="sp"></span>
    <span class="act"><button class="btn sm" data-a="up">↑</button> <button class="btn sm" data-a="dn">↓</button> <button class="btn sm" data-a="std">Standard</button> <button class="btn sm" data-a="dup">Copy</button> <button class="btn sm bad" data-a="del">Delete</button></span></div>
   <div class="ftr">${(b.ftags||[]).map((x,i)=>`<button class="chip sm" data-a="ftx" data-i="${i}" title="Tap to remove">${esc(x)} ✕</button>`).join('')}<button class="chip sm" data-a="ft">+ Formation tag</button></div>
   <div class="bm"><div class="thumb" data-a="draw">${svgOf(b.draw)}<span class="tag">Edit drawing</span></div>
@@ -696,7 +696,9 @@ function hintHTML(sc,p){if(!sc)return'';const rows=sc.rows||[];
 function blockHint(b,sc){if(!sc)return'';const r=predict(b,sc);if(!r||!r.looks||!r.looks.length)return'';const cv=r.looks[0].cv,rows=sc.rows.filter(x=>x.cv===cv);
  if(!hasOut(rows))return'';const C=trouble(rows,x=>x.cn&&x.cn.toUpperCase(),baseOf(rows)).slice(0,2);if(!C.length)return'';
  return`<div class="bhint"><span class="hl">Into ${esc(cv)}</span>${C.map(r=>`<span class="hc"><b>${esc(r.k)}</b></span>`).join('')}</div>`}
-const digits=x=>String(x==null?'':x).replace(/\D/g,'');
+/* personnel words (Rock = 10, Danger = 11): a program names its groupings in Settings. A word in the Personnel box counts as its code. */
+const pWords=()=>{try{const s=window.HC&&HC.get();return(s&&s.personnel)||[]}catch(e){return[]}};
+const digits=x=>{const s=String(x==null?'':x).trim(),w=s&&pWords().find(p=>String(p.name).toLowerCase()===s.toLowerCase());return w?String(w.code):s.replace(/\D/g,'')};
 function predict(b,sc){if(!sc||!b.name)return null;const fm=SCOUT.normFm(b.name),rows=sc.rows.filter(x=>x.cv&&x.fr&&x.rs!==''),N=5;
  const lv=[['formation',x=>x.fm===fm]];if(digits(b.pers))lv.push(['personnel '+digits(b.pers),x=>digits(x.ps)===digits(b.pers)]);lv.push(['all plays in the scout',()=>true]);
  const nF=rows.filter(lv[0][1]).length;
