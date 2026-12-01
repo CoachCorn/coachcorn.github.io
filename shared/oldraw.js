@@ -28,7 +28,11 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
  const PSB=lb.filter(q=>(q.x-C.x)*s>-4);
  const target=(tg,p,first)=>{if(!tg)return null;let m;
   if((m=tg.match(/(?:backside|bs)\s+(?:the\s+)?(?:(2nd|second)\s+level\s+)?(?:the\s+)?([abcd])\s+gap/))){const x=bgx[m[2]];return m[1]?(near(lb,x,LOS-5*YD,OLSP*2.4)||spot(x,LOS-5*YD)):(near(dl,x,LOS-2*YD,OLSP*.8)||near(lb,x,LOS-5*YD,OLSP*.9)||spot(x,LOS-1.6*YD))}
+  if(first&&(!(m=tg.match(/([abcd])\s+gap/))||m[1]==='c')&&!/outside (?:of )?the te/.test(tg)){   // trap / kick the first man outside the tackle: a 5 is that man; a 4i is collected by the tackle and a 4 is his decision, so the puller takes the next man out
+   const tx=t[ps[1]].x,out=q=>(q.x-tx)*s>.6*YD,pick=arr=>arr.filter(out).sort((a,b)=>(a.x-tx)*s-(b.x-tx)*s)[0];
+   return pick(dl)||pick(lb)||spot(gx.c,LOS-1.6*YD)}
   if(first){const x=(m=tg.match(/([abcd])\s+gap/))?gx[m[1]]:/outside (?:of )?the te/.test(tg)?gx.d:gx.c;return near(dl,x,LOS-2*YD,OLSP*1.3)||spot(x,LOS-1.6*YD)}
+  if((m=tg.match(/(?:2nd|second) level\s+(?:the\s+)?([abcd])\s+gap/))&&m[1]==='c'){const tx=t[ps[1]].x,lbs=lb.filter(q=>(q.x-C.x)*s>-4),inn=lbs.filter(q=>(q.x-tx)*s<=0).sort((a,b)=>(b.x-a.x)*s)[0],oto=lbs.filter(q=>(q.x-tx)*s>0).sort((a,b)=>(b.x-a.x)*s)[0];return inn||oto||spot(gx.c,LOS-5*YD)}
   if((m=tg.match(/(?:2nd|second) level\s+(?:the\s+)?([abcd])\s+gap/))){const x=gx[m[1]];return near(PSB,x,LOS-5*YD,OLSP*2.4)||spot(x,LOS-5*YD)}
   if(/(?:2nd|second) level.*outside (?:of )?the (tackle|te)/.test(tg)){const x=/te$/.test(tg)?gx.d:gx.c;return near(PSB,x,LOS-5*YD,OLSP*2.4)||spot(x,LOS-5*YD)}
   if((m=tg.match(/(?:(?:1st|first) man in\s+)?(?:the\s+)?([abcd])\s+gap/))){const x=gx[m[1]];return near(dl,x,LOS-2*YD,OLSP*.8)||near(lb,x,LOS-5*YD,OLSP*.9)||spot(x,LOS-1.6*YD)}
@@ -65,6 +69,14 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
    const q=T||near(dl.filter(z=>(z.x-p.x)*s>-4),p.x+s*OLSP*.6,LOS-2*YD,OLSP*1.2)||spot(p.x+s*.9*OLSP,LOS-1.6*YD);
    if(/flip/.test(a))L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*16),Math.round(q.y+10)],[Math.round(q.x+s*4),Math.round(q.y+1)]],curve:true,blk:1,col:'#ffffff'});
    else L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*9),Math.round(q.y+9)]],blk:1,col:'#ffffff'});return}
+  if(/^down/.test(a)&&(m=(r.tg||'').match(/(?:^|\s)(?:the\s+)?([abcd])\s+gap/))&&!/backside|\bbs\b/.test(r.tg)){   // Gap, On, Double, Down, Climb
+   const dirD=-s,gxp=gx[m[1]],g1=near(dl,gxp,LOS-2*YD,.52*OLSP),on=near(dl,p.x,LOS-2*YD,.35*OLSP);
+   const nb=ol.filter(k=>(t[k].x-p.x)*dirD>OLSP*.5).sort((x,y)=>Math.abs(t[x].x-p.x)-Math.abs(t[y].x-p.x))[0],gn=nb?GAPS.filter(g=>(g-t[nb].x)*dirD>0).sort((x,y)=>Math.abs(x-t[nb].x)-Math.abs(y-t[nb].x))[0]:null,
+   dn=nb?(near(dl,t[nb].x,LOS-2*YD,.35*OLSP)||(gn!=null?near(dl,gn,LOS-2*YD,.52*OLSP):null)):null;
+   const hit=g1||on||dn;
+   if(hit){L.push(bl(p,hit));if(!g1&&!on&&dn&&!climbed.includes(dn)){climbed.push(dn);const bk=near(lb,dn.x,LOS-5*YD,OLSP*3);if(bk)L.push(climbLine(dn,bk,C.x,'#ffffff'))}return}
+   const e1={x:Math.round(p.x+dirD*2*YD),y:Math.round(p.y-2*YD)},bk=near(lb,e1.x,LOS-5*YD,OLSP*3);   // nobody to take: three steps down at 45 degrees, then climb to the closest backer
+   L.push({pts:bk?[[p.x,p.y],[e1.x,e1.y],end(e1,bk,14)]:[[p.x,p.y],[e1.x,e1.y]],blk:1,col:'#ffffff'});return}
   if(T){L.push(bl(p,T));return}
   const dgx=GAPS.filter(g=>(p.x-g)*s>2).sort((x,y)=>Math.abs(x-p.x)-Math.abs(y-p.x))[0];   // down: first gap away from the play side, any distance past the center
   const dq=/down|\bback\b/.test(a)?near(dl.filter(z=>(p.x-z.x)*s>3),dgx==null?p.x-s*OLSP*.5:dgx,LOS-2*YD,OLSP*1.3):/reach|zone|scoop|cut/.test(a)?near(dl.filter(q=>(q.x-p.x)*s>-4),p.x+s*OLSP*.6,LOS-2*YD,OLSP*1.2):/arc/.test(a)?near(lb.filter(q=>(q.x-p.x)*s>-4),p.x+s*OLSP,LOS-5*YD,OLSP*2):/climb/.test(a)?near(lb,p.x+s*OLSP*.5,LOS-5*YD,OLSP*1.5):/hinge/.test(a)?null:near(dl,p.x,LOS-2*YD,OLSP*.6);
