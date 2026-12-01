@@ -130,7 +130,7 @@ function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=
    "From the left: #1 post."  (Lance)  the widest receiver on the left runs a post instead of what the concept gave him
    "The Out runs out then up. The receiver outside him runs a post."  (Wheel)  every receiver whose route is called Out changes; the next receiver out on his side changes too
    info = {o, used} from the concept that was drawn (needed for changes by route name). Returns {rm:Set of receivers whose lines are replaced, add:[lines], bad:[things I could not do]} */
-function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStruct(c),cl=rdClause(text,st);let t=cl.by[st]||cl.base||String(text||'');
+function rdTag(c,text,info,bank,tagRt){const res={rm:new Set(),add:[],bad:[]},st=rdStruct(c),cl=rdClause(text,st);let t=cl.by[st]||cl.base||String(text||'');
  const hasNum=/#[1-4]\b/.test(t)||rdNum(t)!==t;
  if(hasNum){const o=rdParse(t,st,'',bank);if(o){const ord=rdOrder(c,o.origin);o.items.forEach(it=>{const k=ord[it.n-1];if(!k){res.bad.push('no receiver for #'+it.n);return}if(!it.type){res.bad.push('route not known: '+it.name);return}res.rm.add(k);rdOne(c,(info&&info.o)||o,it,k).forEach(l=>res.add.push(l))});return res}}
  const changed=[];
@@ -152,7 +152,8 @@ function rdTag(c,text,info,bank){const res={rm:new Set(),add:[],bad:[]},st=rdStr
      const wd=rt.split(/\s+/);let bn='',rest='';if(bank){for(let n=wd.length;n>=1;n--){const cand=wd.slice(0,n).join(' ').replace(/[\s.,;:-]+$/,'');if(cand&&bank(cand)){bn=cand;rest=wd.slice(n).join(' ');break}}}
      if(bn){rt=bn;const d2=rest.match(/\bto\s+(?:the\s+)?(boundary|field)\b/i);if(d2)dir=/field/i.test(d2[1])?1:-1}
      else{const dm=rt.match(/^(.*?)\s+to\s+(?:the\s+)?(boundary|field)$/i);if(dm&&!/\bthen\b/i.test(rt)){rt=dm[1];dir=/field/i.test(dm[2])?1:-1}}
-     const o2=rdParse('#1 '+rt,'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+rt);return}it.dir=dir;
+     if(tagRt&&tagRt.pts&&tagRt.pts.length){const seen=new Set();ks.forEach(({k,tk})=>{if(seen.has(k))return;seen.add(k);if(!allk.includes(k)||!c.pos(k)){if(!GR[tk.toLowerCase()])res.bad.push(tk+' is not on the field');return}res.rm.add(k);changed.push(k);rdDrawnAll(tagRt,c.pos(k),c).forEach(L=>res.add.push({pts:L.pts,arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:k}))});return}   /* the coach redrew this tag: use his drawing, flipped by the ball like any drawn route */
+      const o2=rdParse('#1 '+rt,'','',bank),it=o2&&o2.items[0];if(!it||!it.type){res.bad.push('route not known: '+rt);return}it.dir=dir;
      const seen=new Set();ks.forEach(({k,tk})=>{if(seen.has(k))return;seen.add(k);if(!allk.includes(k)||!c.pos(k)){if(!GR[tk.toLowerCase()])res.bad.push(tk+' is not on the field');return}
       res.rm.add(k);changed.push(k);rdOne(c,(info&&info.o)||o2,it,k).forEach(l=>res.add.push(l))});return}}}
   let m=s.match(/^(?:and\s+)?(?:the\s+)?(?:receiver|wr|player|man)\s+(?:outside(?:\s+(?:of\s+)?(?:him|that|it))?|on\s+that\s+side)\s*(?:runs|becomes|goes\s+to|to|:)?\s*(?:an?\s+)?(.+)$/i);
