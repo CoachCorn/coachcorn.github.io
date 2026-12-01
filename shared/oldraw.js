@@ -49,7 +49,8 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
   if(/^kicks?\s+out$/.test(a)){   // same-side trap (the TE on power): dip inside and behind the line, then kick out the play-side DE from the inside
    const tg=T||target('the de',p),ins=p.x>=C.x?-1:1,dip={x:Math.round(p.x+ins*.5*YD),y:Math.round(p.y+.5*YD)};
    L.push({pts:[[p.x,p.y],[dip.x,dip.y],tg.sp?[tg.x,tg.y]:end(dip,tg,14)],blk:1,col:'#ffffff'});return}
-  if(/trap|kick|wrap|lead|log|insert/.test(a)){const PL=Math.max(LOS+1.7*YD,p.y+.6*YD)+(pulls++)*.8*YD,back=[Math.round(p.x+s*.5*YD),Math.round(PL)],pts=[[p.x,p.y],back];
+  if(/trap|kick|wrap|lead|log|insert/.test(a)){const bk=p.y>LOS+2*YD,PL=bk?p.y+.2*YD+(pulls++,0):Math.max(LOS+1.7*YD,p.y+.6*YD)+(pulls++)*.8*YD,   /* a back or H-back pulls at his own depth (not deeper); linemen at 1.7 yds */
+   back=[Math.round(p.x+s*.5*YD),Math.round(PL)],pts=[[p.x,p.y],back];
    const first=/trap|kick|log/.test(a),tg=first?target(r.tg||'the c gap',p,1):(T||spot(gx.b,LOS-5*YD));
    if(/trap|kick/.test(a))pts.push([Math.round(tg.x-s*Math.max(0,PL-tg.y)),Math.round(PL)]);   // last leg at 45 degrees into the LOS
    else if(/log/.test(a))pts.push([Math.round(tg.x+s*.3*YD),Math.round(PL)],[Math.round(tg.x+s*1.3*YD),Math.round(LOS-.2*YD)]);
@@ -59,7 +60,7 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
    L.push(bl(p,D1));if(T&&T.y<LOS-3*YD&&!climbed.includes(T)){climbed.push(T);L.push(climbLine(D1,T,C.x,'#ffffff'))}return}
   if(/hinge|slam/.test(a)){   // slam: step into the gap on his play side (the one the pull left), open back, shut it
    const nb=ol.filter(k=>(t[k].x-p.x)*s>2).sort((x,y)=>Math.abs(t[x].x-p.x)-Math.abs(t[y].x-p.x))[0],gxs=nb?(p.x+t[nb].x)/2:p.x+s*OLSP*.55;
-   L.push({pts:[[Math.round(p.x+s*9),Math.round(p.y-5)],[Math.round(gxs),Math.round(p.y-.9*YD)]],blk:1,col:'#ffffff'});return}
+   L.push({pts:[[p.x,p.y],[Math.round(gxs+s*.05*YD),Math.round(p.y-.3*YD)],[Math.round(gxs+s*.25*YD),Math.round(p.y-.65*YD)],[Math.round(gxs+s*.15*YD),Math.round(p.y-1.5*YD)]],curve:true,blk:1,col:'#ffffff'});return}   // curved: step inside to the gap, then drive up into it
   if(/flip|press/.test(a)){   // flip: hook and reach the man head-up to the outside; press: drive him to the sideline
    const q=T||near(dl.filter(z=>(z.x-p.x)*s>-4),p.x+s*OLSP*.6,LOS-2*YD,OLSP*1.2)||spot(p.x+s*.9*OLSP,LOS-1.6*YD);
    if(/flip/.test(a))L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*16),Math.round(q.y+10)],[Math.round(q.x+s*4),Math.round(q.y+1)]],curve:true,blk:1,col:'#ffffff'});
