@@ -69,6 +69,21 @@ function rdParse(text,st,name,bank){
 function rdStruct(c){const ks=(c.keys||[]),L=[],R=[];ks.forEach(k=>{const p=c.pos(k);if(!p||p.y>c.LOS+3.8*c.YD)return;(p.x<c.cx-.5*c.YD*2?L:R).push(k)});
  const a=Math.max(L.length,R.length),b=Math.min(L.length,R.length);return a+'x'+b}
 
+/* "Start from" templates for the concept drawer: standard concepts as route sentences, one per structure. They are starting points, not rules:
+   the depths are first guesses and the coach moves the lines. #1 is the leftmost receiver. */
+const RDSTART=[
+ {name:'Smash',by:{'2x2':'#1 5yd hitch, #2 12yd corner, #3 12yd corner, #4 5yd hitch.','3x1':'#1 14yd vertical, #2 5yd sit, #3 12yd corner, #4 5yd hitch.'}},
+ {name:'Verticals',by:{'2x2':'#1 14yd vertical, #2 14yd seam, #3 14yd seam, #4 14yd vertical.','3x1':'#1 14yd vertical, #2 14yd seam, #3 14yd seam, #4 14yd vertical.'}},
+ {name:'Stick',by:{'2x2':'#1 14yd vertical, #2 6yd sit, #3 flat, #4 14yd vertical.','3x1':'#1 14yd vertical, #2 flat, #3 6yd sit, #4 14yd vertical.'}},
+ {name:'Snag',by:{'2x2':'#1 12yd corner, #2 6yd sit, #3 flat, #4 14yd vertical.','3x1':'#1 14yd vertical, #2 flat, #3 6yd sit, #4 12yd corner.'}},
+ {name:'Cross',by:{'2x2':'#1 14yd vertical, #2 10yd cross, #3 14yd post, #4 flat.','3x1':'#1 14yd post, #2 10yd cross, #3 5yd sit, #4 14yd vertical.'}},
+ {name:'Mesh',by:{'2x2':'#1 14yd vertical, #2 runs 5 yds then in toward the far hash, #3 runs 6 yds then in toward the far hash, #4 14yd vertical.','3x1':'#1 14yd vertical, #2 runs 5 yds then in toward the far hash, #3 runs 6 yds then in toward the far hash, #4 12yd corner.'}},
+ {name:'Curl-Flat',by:{'2x2':'#1 12yd curl, #2 flat, #3 flat, #4 12yd curl.','3x1':'#1 12yd curl, #2 flat, #3 8yd out, #4 12yd curl.'}},
+ {name:'Flood',by:{'2x2':'#1 14yd vertical, #2 5yd sit, #3 10yd out, #4 12yd corner.','3x1':'#1 14yd vertical, #2 flat, #3 10yd out, #4 12yd corner.'}}];
+/* lines for one template on the formation in c; st is "2x2" or "3x1". Returns {lines, st, miss, unk} or null when that structure has no version yet */
+function rdStart(name,c,bank){const t=RDSTART.find(x=>x.name===name);if(!t)return null;const st=rdStruct(c),txt=t.by[st];if(!txt)return{lines:[],st,miss:[],unk:[],none:1};
+ const o=rdParse(txt,st,name,bank);if(!o)return null;const r=rdDraw(c,o);r.st=st;return r}
+
 function rdOrder(c,origin){const ks=(c.keys||[]).filter(k=>{const p=c.pos(k);return p&&p.y<=c.LOS+3.8*c.YD});
  return ks.sort((a,b)=>origin==='R'?c.pos(b).x-c.pos(a).x:c.pos(a).x-c.pos(b).x)}
 
