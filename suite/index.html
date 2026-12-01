@@ -55,8 +55,8 @@ button,input{font:inherit;color:var(--tx)}
 .swit{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;margin-top:12px;padding:3px;border-radius:999px;background:#0b1118;border:1px solid var(--line);min-width:230px}
 .swit button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:9px 14px;min-height:36px;border-radius:999px;transition:color .2s}
 .swit button.on{color:#fff}
-.swit .pill{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--acc);box-shadow:0 2px 10px rgba(59,156,255,.35);transition:transform .25s cubic-bezier(.4,0,.2,1),background .25s}
-.swit.d .pill{transform:translateX(100%);background:#e0703a;box-shadow:0 2px 10px rgba(224,112,58,.35)}
+.swit .pill{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--pill,var(--acc));box-shadow:0 2px 10px var(--pillg,rgba(59,156,255,.35)),0 0 0 1px var(--pillg,transparent);transition:transform .25s cubic-bezier(.4,0,.2,1),background .25s}
+.swit.d .pill{transform:translateX(100%);background:var(--pill,#e0703a);box-shadow:0 2px 10px var(--pillg,rgba(224,112,58,.35)),0 0 0 1px var(--pillg,transparent)}
 #syncline .side{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-right:6px}#syncline .side button{border:0;border-radius:0;background:var(--card);padding:6px 12px;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--mut)}#syncline .side button.on{background:var(--acc);color:#fff}
 #syncline .sd{width:9px;height:9px;border-radius:50%;background:var(--mut)}
 #syncline .sd.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}#syncline .sd.bad{background:var(--bad)}#syncline .sd.busy{background:var(--warn)}
@@ -77,7 +77,7 @@ body.isdemo #home.th .ph{padding-top:18px}
 .ph .dt{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
 .ph .left{grid-area:tools;display:flex;flex-direction:column;gap:12px;min-width:0}
 .ph .left .swit{margin:0;align-self:flex-start}
-.ph .left .swit .pill{background:var(--t2);box-shadow:0 2px 10px rgba(0,0,0,.35)}.ph .left .swit.d .pill{background:#e0703a}.ph .left .swit button.on{color:var(--t2ink)}.ph .left .swit.d button.on{color:#fff}
+.ph .left .swit .pill{background:var(--pill,var(--t2));box-shadow:0 2px 10px rgba(0,0,0,.35)}.ph .left .swit.d .pill{background:var(--pill,#e0703a)}.ph .left .swit button.on{color:var(--swon,var(--t2ink))}.ph .left .swit.d button.on{color:#fff}
 .ph .stats{grid-area:stats;min-width:0}
 .ph .tile{border-left:4px solid var(--t2)}
 .col{grid-area:col;position:relative;height:clamp(260px,62vw,420px);min-width:0}
@@ -319,6 +319,7 @@ function renderHome(){const s=SUITESYNC.status(),n=reviewCount(),ai=almInfo(),ng
  $('syncbtn').onclick=signInModal;$('setbtn').onclick=toSettings;
  document.querySelectorAll('[data-side]').forEach(b=>{b.classList.toggle('on',b.dataset.side===SIDE);b.setAttribute('aria-selected',b.dataset.side===SIDE);b.onclick=()=>setSide(b.dataset.side)});$('swit').classList.toggle('d',SIDE==='D');
  const tk=themeKey(),T=tk&&THEMES[tk],H=$('home');H.classList.toggle('th',!!T);
+ {const sw=$('swit'),pc=T&&String(T.t1a||'').replace(/^rgba\((\d+),\s*(\d+),\s*(\d+),[^)]*\)$/,'rgb($1,$2,$3)');if(T&&/^rgb\(/.test(pc)){sw.style.setProperty('--pill',pc);sw.style.setProperty('--pillg',T.t1a);sw.style.setProperty('--swon','#fff')}else{['--pill','--pillg','--swon'].forEach(k=>sw.style.removeProperty(k))}}   /* the side switch wears the team's primary color */
  if(T){['t1','t1a','t2','t2ink'].forEach(k=>H.style.setProperty('--'+k,T[k]));$('pn2').innerHTML=esc(T.school)+' <span>'+esc(T.sub)+'</span>';$('facts').innerHTML=(T.facts||[]).map(f=>`<span>${esc(f)}</span>`).join('');$('dt2').textContent=$('psub').textContent;DEMOP=!s.signedIn&&tk==='demo';const own=(s.signedIn&&tk===s.program)||DEMOP,P=own?picsFor(tk):null;$('col').innerHTML=collage(T,P||{})+(HPEDIT&&own?'<div class="phnote">Tap a spot to choose, move, zoom or remove its picture · Done when finished</div>':'');$('col').classList.toggle('edit',HPEDIT&&own);
   if(own){const b=document.createElement('button');b.id='phbtn';b.textContent=HPEDIT?'Done':'Photos';b.onclick=()=>{HPEDIT=!HPEDIT;renderHome()};$('setbtn').parentNode.insertBefore(b,$('setbtn'));if(!P&&!DEMOP)homePics()}
   $('stats2').appendChild($('week'));const L=$('left2');L.appendChild($('swit'));L.appendChild($('tiles'));L.appendChild($('syncline'))}
