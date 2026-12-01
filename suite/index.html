@@ -338,14 +338,14 @@ const f0=0;const f=frame(TOOLS[0]);let tries=0;const go=()=>{let w=null;try{w=f.
 function toAlm(id){open('almanac');const f=made.almanac;let tries=0;const go=()=>{let w=null;try{w=f.contentWindow;if(!w||!w.takeGrid)throw 0}catch(e){if(++tries<40)return setTimeout(go,250);return}w.takeGrid(id)};go()}
 function toFilmD(d){open('film');const f=made.film;let tries=0;const go=()=>{let w=null;try{w=f.contentWindow;if(!w||!w.takeDalmanac)throw 0}catch(e){if(++tries<40)return setTimeout(go,250);return}w.postMessage({dalmanac:d},location.origin)};go()}
 function toFilm(txt){open('film');const f=made.film;let tries=0;const go=()=>{let w=null;try{w=f.contentWindow;if(!w||!w.takeAlmanac)throw 0}catch(e){if(++tries<40)return setTimeout(go,250);return}w.postMessage({almanac:txt},location.origin)};go()}
-addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.settingsClosed){setClose();return}if('backable' in e.data){for(const k in made){try{if(made[k].contentWindow===e.source)BACK[k]=!!e.data.backable}catch(x){}}homeLabel();return}if('gpEditor' in e.data){EDOPEN=!!e.data.gpEditor;BACK.gameplan=EDOPEN;homeLabel();return}if(e.data.gamesChanged){Object.keys(made).forEach(k=>{if(k==='almanac')return;try{made[k].contentWindow.location.reload()}catch(x){}});return}if(e.data.toFilm){toFilm(e.data.toFilm);return}if(e.data.toFilmD){toFilmD(e.data.toFilmD);return}if(e.data.toAlmanac){toAlm(e.data.toAlmanac);return}if(!e.data.open)return;open(e.data.open);
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.hudlCols){$('modal').style.zIndex=60;if(window.HC)hudlModal();return}if(e.data.rosterChanged){try{SUITESYNC.syncNow()}catch(x){}return}if(e.data.settingsClosed){setClose();return}if('backable' in e.data){for(const k in made){try{if(made[k].contentWindow===e.source)BACK[k]=!!e.data.backable}catch(x){}}homeLabel();return}if('gpEditor' in e.data){EDOPEN=!!e.data.gpEditor;BACK.gameplan=EDOPEN;homeLabel();return}if(e.data.gamesChanged){Object.keys(made).forEach(k=>{if(k==='almanac')return;try{made[k].contentWindow.location.reload()}catch(x){}});return}if(e.data.toFilm){toFilm(e.data.toFilm);return}if(e.data.toFilmD){toFilmD(e.data.toFilmD);return}if(e.data.toAlmanac){toAlm(e.data.toAlmanac);return}if(!e.data.open)return;open(e.data.open);
  if(e.data.gpLib&&e.data.open==='gameplan'){const send=()=>{try{made.gameplan.contentWindow.postMessage(e.data.gpEdit?{gameplan:'edit',id:e.data.gpEdit}:{gameplan:'library',kind:e.data.gpLib,f:e.data.gpF||''},location.origin)}catch(x){}};setTimeout(send,150);setTimeout(send,1500)}
  if(e.data.open==='glossary'&&made.glossary&&made.glossary.contentWindow)made.glossary.contentWindow.postMessage({glossary:'review'},location.origin)});
 addEventListener('storage',e=>{if(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0)&&!document.body.classList.contains('tool'))renderHome()});
 addEventListener('online',()=>{renderHome();barStatus()});addEventListener('offline',()=>{renderHome();barStatus()});
 /* sign in */
 function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show')}
-function closeM(){$('modal').classList.remove('show')}
+function closeM(){$('modal').classList.remove('show');$('modal').style.zIndex=''}
 $('modal').onclick=e=>{if(e.target.id==='modal'&&!(window.HC&&HC.gated()))closeM()};
 /* Password boxes get a Show / Hide button. */
 function pwToggle(id){const i=$(id);if(!i||i.dataset.pw)return;i.dataset.pw=1;const w=document.createElement('div');w.style.cssText='display:flex;gap:6px;align-items:center';
@@ -394,7 +394,7 @@ function hudlModal(){const first=HC.gated(),sp=SUITESYNC.status().program,dc=sp=
 function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;hudlModal();return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
-  <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="hcb">Hudl columns</button><button class="btn" id="sx">Close</button></p>`);$('hcb').onclick=()=>hudlModal();
+  <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="sx">Close</button></p>`);
   $('sn').onclick=()=>{SUITESYNC.syncNow();closeM()};$('so').onclick=()=>{SUITESYNC.signOut();closeM();renderHome()};$('sx').onclick=closeM;return}
  modal(`<h3 style="margin-top:0">Sign in to sync</h3><p class="note">Signing in keeps this device's glossary and games in step with the rest of the staff. Everything still works offline.</p>
  <div class="lab">Server address</div><input id="su" value="${esc(s.url||DEFAULT_SERVER)}" placeholder="https://coach-suite.….workers.dev" autocapitalize="off" autocorrect="off">
@@ -407,12 +407,17 @@ function signInModal(){const s=SUITESYNC.status();
   <div class="lab">Admin key</div><input id="sa" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="lab">Program name</div><input id="sn2" value="" placeholder="e.g. Poteau Football">
   <p class="note">Uses the program and passcode above. The program id is lowercase letters, numbers and dashes. The passcode needs 8+ characters. Changing it signs every device out.</p>
-  <button class="btn" id="ss">Create / set passcode</button></details>`);
+  <button class="btn" id="ss">Create / set passcode</button></details>
+ <details><summary>AI usage by program (admin)</summary>
+  <p class="note">Uses the server address and admin key above. Dollars are tokens at list price.</p>
+  <div class="lab">Month (blank = this month)</div><input id="am" placeholder="2026-12" autocapitalize="off">
+  <p><button class="btn" id="au">Show usage</button></p><div id="ao" class="note"></div></details>`);
  pwToggle('sc');pwToggle('sa');
  $('sx').onclick=closeM;
  $('rd').onclick=()=>{const b=$('rd');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again: erase all demo data';return}
   try{Object.keys(localStorage).filter(k=>['almanac_demo','glossary_v1_demo','gameplan_v1_demo','schedule_v1_demo','gp_cur','gp.demodeck','mr.demoset','oscout_v1_demo','dalmanac_v1_demo','dgameplan_v1_demo','dpos_v1_demo','dstrength_v1_demo','demoseedD_v1','demoseedD_fm1'].includes(k)||k.indexOf('frd:')===0||k.indexOf('gpscout_v1_demo_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
  $('sg').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.login($('su').value,$('sp').value,$('sc').value);closeM();renderHome();SUITESYNC.syncNow();gateCheck()}catch(e){$('se').textContent=e.message}};
+ $('au').onclick=async()=>{const o=$('ao');o.textContent='';try{const j=await SUITESYNC.aiUsage($('su').value,$('sa').value,$('am').value.trim());const m=n=>'$'+n.toFixed(2);o.innerHTML=(j.rows.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>Program</th><th align=right>Calls</th><th align=right>'+esc(j.month)+'</th><th align=right>All time</th></tr>'+j.rows.map(r=>'<tr><td>'+esc(r.program)+'</td><td align=right>'+r.calls+'</td><td align=right>'+m(r.usd)+'</td><td align=right>'+m(r.usdAll)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td></td><td align=right><b>'+m(j.usd)+'</b></td><td></td></tr></table>':'No AI use in '+esc(j.month)+'.')+'<div style="margin-top:6px">'+esc(j.note||'')+'</div>'}catch(e){o.textContent=e.message}};
  $('ss').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.setup($('su').value,$('sp').value.trim().toLowerCase(),$('sn2').value,$('sc').value,$('sa').value);$('se').style.color='var(--ok)';$('se').textContent='Program set. Now tap Sign in.'}catch(e){$('se').style.color='';$('se').textContent=e.message}}}
 (()=>{let x0=null,y0=null;const h=$('home');h.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  h.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))setSide(dx<0?'D':'O')},{passive:true})})();

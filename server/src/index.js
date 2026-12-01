@@ -43,8 +43,21 @@ const aiCap=env=>Math.max(1,parseInt(env.AI_DAILY_CALLS||'600',10)||600);
 const aiDay=()=>new Date().toISOString().slice(0,10);
 async function aiUsed(env,prog){await env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_use (program TEXT NOT NULL, day TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, tin INTEGER NOT NULL DEFAULT 0, tout INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (program, day))').run();
  return await env.DB.prepare('SELECT calls,tin,tout FROM ai_use WHERE program=? AND day=?').bind(prog,aiDay()).first()||{calls:0,tin:0,tout:0}}
+/* Dollars are kept in millionths of a dollar (tokens x dollars per million tokens), so nothing rounds. Prices per million tokens [in, out] by model family; AI_PRICES (JSON, e.g. {"opus":[4,20],"sonnet":[2,10]}) overrides them without a code change. */
+const AI_PRICE0={opus:[4,20],sonnet:[2,10],haiku:[1,5]};
+function aiPrice(env,model){let P=AI_PRICE0;try{if(env.AI_PRICES)P=Object.assign({},AI_PRICE0,JSON.parse(env.AI_PRICES))}catch(e){}const m=String(model||'').toLowerCase();for(const k in P)if(m.includes(k))return P[k];return P.sonnet}
+let aiCostCol=false;
+async function aiCostEnsure(env){if(aiCostCol)return;try{await env.DB.prepare('ALTER TABLE ai_use ADD COLUMN cost INTEGER NOT NULL DEFAULT 0').run()}catch(e){}aiCostCol=true}
 const aiRoutes={
- 'GET /aistatus':async(env,req)=>{const p=await auth(env,req);const u=await aiUsed(env,p.p);return J(env,req,{ready:!!env.ANTHROPIC_API_KEY,imgMax:AI_IMG_MAX,cap:aiCap(env),used:u.calls,tokensIn:u.tin,tokensOut:u.tout})},
+ 'GET /aistatus':async(env,req)=>{const p=await auth(env,req);const u=await aiUsed(env,p.p);await aiCostEnsure(env);const m=aiDay().slice(0,7),mo=await env.DB.prepare('SELECT COALESCE(SUM(cost),0) c, COALESCE(SUM(calls),0) n FROM ai_use WHERE program=? AND day LIKE ?').bind(p.p,m+'%').first()||{c:0,n:0},td=await env.DB.prepare('SELECT cost FROM ai_use WHERE program=? AND day=?').bind(p.p,aiDay()).first();
+  return J(env,req,{ready:!!env.ANTHROPIC_API_KEY,imgMax:AI_IMG_MAX,cap:aiCap(env),used:u.calls,tokensIn:u.tin,tokensOut:u.tout,usdToday:((td&&td.cost)||0)/1e6,usdMonth:(mo.c||0)/1e6,callsMonth:mo.n||0})},
+ /* Admin: what each program has cost. ?month=2026-12 (default this month). Needs the admin key, like /setup. */
+ 'GET /aiusage':async(env,req)=>{const k=req.headers.get('X-Admin-Key')||'';if(!env.ADMIN_KEY||!eq(k,env.ADMIN_KEY))return J(env,req,{error:'Admin key is wrong'},403);
+  await aiUsed(env,'-');await aiCostEnsure(env);const q=new URL(req.url).searchParams.get('month')||aiDay().slice(0,7);
+  const mo=await env.DB.prepare('SELECT program, SUM(calls) calls, SUM(tin) tin, SUM(tout) tout, SUM(cost) cost FROM ai_use WHERE day LIKE ? GROUP BY program ORDER BY cost DESC').bind(q+'%').all(),
+   all=await env.DB.prepare('SELECT program, SUM(calls) calls, SUM(cost) cost, MIN(day) since FROM ai_use GROUP BY program').all(),A={};for(const r of all.results||[])A[r.program]=r;
+  const rows=(mo.results||[]).map(r=>({program:r.program,calls:r.calls||0,tokensIn:r.tin||0,tokensOut:r.tout||0,usd:(r.cost||0)/1e6,usdAll:((A[r.program]||{}).cost||0)/1e6,since:(A[r.program]||{}).since||''}));
+  return J(env,req,{month:q,rows,usd:rows.reduce((a,r)=>a+r.usd,0),note:'Dollars are tokens x list price. Calls made before this was added have tokens but no dollars.'})},
  'POST /ai':async(env,req)=>{const p=await auth(env,req);
   if(!env.ANTHROPIC_API_KEY)return J(env,req,{error:'AI is not connected yet',code:'not_ready'},503);
   const t=await req.text();if(t.length>AI_BODY_MAX)return J(env,req,{error:'Too many images',code:'too_large'},413);
@@ -59,7 +72,8 @@ const aiRoutes={
   const j=await r.json().catch(()=>({}));
   if(!r.ok)return J(env,req,{error:(j.error&&j.error.message)||'AI request failed',code:r.status===429?'rate_limited':r.status===401?'bad_key':'error'},r.status===429?429:502);
   const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
-  const us=j.usage||{};await env.DB.prepare('UPDATE ai_use SET tin=tin+?, tout=tout+? WHERE program=? AND day=?').bind(us.input_tokens||0,us.output_tokens||0,p.p,aiDay()).run();
+  const us=j.usage||{};await aiCostEnsure(env);const pr=aiPrice(env,j.model||aiModel(env,b.tier)),cost=Math.round((us.input_tokens||0)*pr[0]+(us.output_tokens||0)*pr[1]);
+  await env.DB.prepare('UPDATE ai_use SET tin=tin+?, tout=tout+?, cost=cost+? WHERE program=? AND day=?').bind(us.input_tokens||0,us.output_tokens||0,cost,p.p,aiDay()).run();
   return J(env,req,{text,usage:{in:us.input_tokens||0,out:us.output_tokens||0},model:j.model||''})}
 };
 const clipRoutes={

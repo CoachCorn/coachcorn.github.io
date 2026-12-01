@@ -25,6 +25,7 @@
  async function setup(url,program,name,code,admin){const s=st();s.url=url.trim().replace(/\/$/,'');put(s);
   const r=await fetch(s.url+'/setup',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':admin},body:JSON.stringify({program,name,code})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Setup failed');return j}
+ async function aiUsage(url,admin,month){const u=String(url||st().url||'').trim().replace(/\/$/,'');const r=await fetch(u+'/aiusage'+(month?'?month='+encodeURIComponent(month):''),{headers:{'X-Admin-Key':admin}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not read usage');return j}
  function signOut(){const s=st();delete s.token;delete s.exp;s.error=null;put(s);emit()}
 
  /* --- glossary --- */
@@ -223,18 +224,22 @@
  async function syncSettings(s,list){let changed=false;const K=()=>'settings_v1_'+(st().program||'deer-creek');
   await syncDoc(s,list,'settings',()=>lsGet(K()),m=>{lsPut(K(),m);changed=true},(a,b)=>((b.upd||0)>(a.upd||0)?b:a));
   if(changed)tell({settings:'changed'})}
+ /* Roster (number, name, position): one document per program, newest save wins. */
+ async function syncRoster(s,list){let changed=false;const K=()=>'roster_v1_'+(st().program||'deer-creek');
+  await syncDoc(s,list,'roster',()=>lsGet(K()),m=>{lsPut(K(),m);changed=true},(a,b)=>((b.upd||0)>(a.upd||0)?b:a));
+  if(changed)tell({roster:'changed'})}
  /* each part on its own, so one failure (say, a server that has not been updated yet) never blocks the rest */
  async function syncDefense(s,list){let err=null;for(const f of [syncDefGames,syncScouts,syncDefPlans]){try{await f(s,list)}catch(e){err=err||e}}
   if(err)throw new Error('Defensive data did not sync: '+err.message)}
 
  async function syncNow(){const s0=st();if(busy||!s0.token||!(s0.exp>Date.now())||!navigator.onLine)return emit();busy=true;emit();
   try{const s=st();const lr=await call('GET','/docs');if(lr.status!==200)throw new Error(lr.data.error||'Server error');
-   const list=lr.data.docs||[];await syncGlossary(s,list);await syncGames(s,list);await syncSchedule(s,list);await syncGameplan(s,list);await syncFilm(s,list);let de=null;try{await syncGScouts(s,list)}catch(e){de='Scouts did not sync: '+e.message}try{await syncDefense(s,list)}catch(e){de=e.message}try{await syncSettings(s,list)}catch(e){de=de||('Settings did not sync: '+e.message)}
+   const list=lr.data.docs||[];await syncGlossary(s,list);await syncGames(s,list);await syncSchedule(s,list);await syncGameplan(s,list);await syncFilm(s,list);let de=null;try{await syncGScouts(s,list)}catch(e){de='Scouts did not sync: '+e.message}try{await syncDefense(s,list)}catch(e){de=e.message}try{await syncSettings(s,list)}catch(e){de=de||('Settings did not sync: '+e.message)}try{await syncRoster(s,list)}catch(e){de=de||('Roster did not sync: '+e.message)}
    const x=st();Object.assign(x,{glRev:s.glRev,glSig:s.glSig,games:s.games,gv:s.gv,schRev:s.schRev,schH:s.schH,gpRev:s.gpRev,gpH:s.gpH,film:s.film,m:s.m,last:Date.now(),error:de});put(x)}
   catch(e){const x=st();x.error=e.message||'Sync failed';put(x)}
   finally{busy=false;emit()}}
  function soon(ms=4000){clearTimeout(timer);timer=setTimeout(syncNow,ms)}
  function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('settings_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0||e.key.indexOf('fr_')===0)))soon()});
   setInterval(()=>soon(0),60000);soon(3000)}
- root.SUITESYNC={mergeGame,mergeRows,status,login,setup,signOut,syncNow,start,onChange:f=>listeners.push(f)};
+ root.SUITESYNC={mergeGame,mergeRows,status,login,setup,aiUsage,signOut,syncNow,start,onChange:f=>listeners.push(f)};
 })(window);

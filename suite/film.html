@@ -1074,8 +1074,8 @@ function mkSample(base,token,info){
 function updAiUse(){const u=S.aiUse;if(!u||!$('#aiUse'))return;$('#aiUse').textContent=`${u.calls} AI calls this visit · ${(u.in/1000).toFixed(0)}k tokens in · ${(u.out/1000).toFixed(1)}k out`}
 (async()=>{let why='AI reading off: sign in to use it';
   try{const sy=SY();if(SIGNED&&sy.token&&sy.url){const base=sy.url.replace(/\/$/,'');const r=await fetch(base+'/aistatus',{headers:{Authorization:'Bearer '+sy.token}});const j=await r.json().catch(()=>({}));
-    if(r.ok&&j.ready){S.sample=mkSample(base,sy.token,j);S.imgMax=j.imgMax||20;S.aiCap=j.cap;S.aiUsed=j.used}else if(r.ok)why='AI reading off: server key not added yet'}}catch(e){why='AI reading off: server not reachable'}
-  $('#aiAll').disabled=!(S.sample&&S.plays.length);$('#aiAvail').textContent=S.sample?`AI reading on (${S.aiUsed||0} of ${S.aiCap} calls used today)`:why;if(TAB==='result'&&G&&G.local)render()})();
+    if(r.ok&&j.ready){S.sample=mkSample(base,sy.token,j);S.imgMax=j.imgMax||20;S.aiCap=j.cap;S.aiUsed=j.used;S.aiUsd=j.usdMonth}else if(r.ok)why='AI reading off: server key not added yet'}}catch(e){why='AI reading off: server not reachable'}
+  $('#aiAll').disabled=!(S.sample&&S.plays.length);$('#aiAvail').textContent=S.sample?`AI reading on (${S.aiUsed||0} of ${S.aiCap} calls used today${S.aiUsd!=null?' · $'+S.aiUsd.toFixed(2)+' this month':''})`:why;if(TAB==='result'&&G&&G.local)render()})();
 </script>
 </body>
 </html>
