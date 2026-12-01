@@ -39,8 +39,13 @@
  const layout=slot=>{const e=entry(slot||'selfO');return e&&e.cols?e.cols:null};
  function setSlot(slot,val){const s=get()||{},h=Object.assign({},s.hudl||{});if(slot==='selfO'&&h.cols)delete h.cols;h[slot]=val;return save({hudl:h})}
  const unset=()=>SLOTKEYS.filter(k=>!entry(k));
- /* a signed-in program other than Deer Creek has to set (or skip) all four layouts before anything opens */
- const gated=()=>{const p=prog();return !!p&&p!=='deer-creek'&&unset().length>0};
+ /* a signed-in program other than Deer Creek has to set (or skip) all four layouts, then its position letters, before anything opens */
+ const gatedHudl=()=>{const p=prog();return !!p&&p!=='deer-creek'&&unset().length>0};
+ /* the program's own letters for its offensive skill spots (WR 1-4, TE 1-3, RB 1-2). No defaults: a program other than Deer Creek sets them once, and they sync with the settings document. */
+ const letters=()=>{const s=get(),l=s&&s.letters;return l&&l.set?l:null};
+ const gatedLetters=()=>{const p=prog();return !!p&&p!=='deer-creek'&&!letters()};
+ function setLetters(o){const f=a=>(a||[]).map(x=>String(x||'').trim().toUpperCase());return save({letters:{pWR:f(o.pWR),pTE:f(o.pTE),pRB:f(o.pRB),set:true}})}
+ const gated=()=>gatedHudl()||gatedLetters();
  const fieldOf=(name,slot)=>(NMS[slot||'selfO']||NMS.selfO).get(norm(name))||'';
  /* parse a pasted header row: tab, comma or line separated */
  function parseHeader(t){t=String(t||'').replace(/\r/g,'').trim();if(!t)return[];
@@ -61,5 +66,5 @@
  const heads=slot=>{const L=layout(slot);return L?L.map(c=>c.h):null};
  /* Google Drive import is on only for Deer Creek, or when the program has been given it (the coach's Google account must also be a test user) */
  const driveOn=()=>{const p=prog();if(!p)return false;if(p==='deer-creek')return true;const s=read(p);return !!(s&&s.drive)};
- root.HC={SLOTS,SLOTKEYS,CANON,norm,prog,get,save,entry,setSlot,unset,layout,gated,fieldOf,parseHeader,autoMap,defaultLayout,missing,canon,apply,film,heads,driveOn};
+ root.HC={gatedHudl,gatedLetters,letters,setLetters,SLOTS,SLOTKEYS,CANON,norm,prog,get,save,entry,setSlot,unset,layout,gated,fieldOf,parseHeader,autoMap,defaultLayout,missing,canon,apply,film,heads,driveOn};
 })(window);
