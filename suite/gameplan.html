@@ -21,6 +21,7 @@ header h1{font-size:15px;margin:0;letter-spacing:.06em;text-transform:uppercase;
 .sp{flex:1}
 main{padding:12px;max-width:1200px;margin:0 auto}
 .mut{color:var(--mut)}.note{color:var(--mut);font-size:12px}
+.pgh{margin:16px 2px 6px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-size:15px}
 .block{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:14px;margin-bottom:16px;overflow:hidden}
 .bh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px}
 .bh .nm{font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;width:min(300px,100%);flex:1 1 200px}
@@ -101,7 +102,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
  <button class="btn" id="pmore">Plans</button>
  <span class="sp"></span>
  <button class="btn pri" id="addb">+ Formation</button><button class="btn" id="addc">+ Column</button><button class="btn" id="addr">+ Row</button>
- <button class="btn" id="scout">Scout</button><button class="btn" id="lib">Formations</button><button class="btn" id="looks">Draw all looks</button><button class="btn" id="mr">Send to Mental Reps</button><button class="btn" id="alm">Send to Almanac</button><button class="btn" id="prn">Print / PDF</button>
+ <button class="btn" id="scout">Scout</button><button class="btn" id="grp" style="display:none">Group by personnel</button><button class="btn" id="lib">Formations</button><button class="btn" id="looks">Draw all looks</button><button class="btn" id="mr">Send to Mental Reps</button><button class="btn" id="alm">Send to Almanac</button><button class="btn" id="prn">Print / PDF</button>
 </header>
 <main id="main"></main>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
@@ -216,7 +217,7 @@ function stdDraw(t,side){const r=t&&t.draw;if(!r||!r.t)return null;const d=Objec
 function fmSave(name,d,pers,force,tags){const g=glossary();if(!g)return 0;const{base,side}=fmParse(name);if(!base||/^new formation$/i.test(base))return 0;
  let t=fmTerm(g,name),made=false;if(!t){t=GL.add(g,{type:'formation',name:base,source:'gameplan'}).term;made=true}
  if(t.draw&&t.draw.t&&!force)return 0;const tk={};for(const k in d.t)if(!d.t[k].df&&!/^D_/.test(k))tk[k]=clone(d.t[k]);
- t.draw={t:tk,side,pers:digits(pers)||persOf(d).code,at:Date.now()};if(tags)t.ftags=clone(tags);GL.touch(t);GL.save(g);return made?2:1}
+ t.draw={t:tk,side,pers:PERSD?(digits(pers)||persOf(d).code):String(pers||''),at:Date.now()};if(tags)t.ftags=clone(tags);GL.touch(t);GL.save(g);return made?2:1}
 function terms(types){const g=glossary();if(!g)return[];const out=[],seen=new Set();for(const t of types)for(const x of GL.active(g,t)){const n=x.name;if(!seen.has(n.toUpperCase())){seen.add(n.toUpperCase());out.push(n)}}return out.sort((a,b)=>a.localeCompare(b))}
 const SLOTS=[['ftag','Formation tag',['ftag']],['motion','Motion / Shift',['motion']],['formation','Formation',['formation']],['concept','Concept or one word',['run','pass','oneword']],['tag','Play tag',['tag']]];
 if(signedIn())SLOTS.push(['glf','GLF',['glf']]);
@@ -253,8 +254,11 @@ function render(){const p=plan();
   $('mk0').onclick=()=>newPlan(false);if($('mk1'))$('mk1').onclick=()=>newPlan(true);return}
  cur=p.id;try{localStorage.setItem('gp_cur',cur)}catch(e){}
  const fm=terms(['formation']),sc=scoutFor(p);
+ const GRP=!PERSD&&grpOn(),kf=i=>String((p.blocks[i]||{}).pers||'').trim().toUpperCase(),ord=p.blocks.map((_,i)=>i);
+ if(GRP){const keys=[];ord.forEach(i=>{const k=kf(i);if(!keys.includes(k))keys.push(k)});ord.sort((a,b)=>keys.indexOf(kf(a))-keys.indexOf(kf(b))||a-b)}
+ if($('grp')){$('grp').style.display=PERSD?'none':'';$('grp').textContent=GRP?'Grouped by personnel':'Group by personnel'}
  $('main').innerHTML=(p.sample?'<div class="note" style="margin-bottom:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px">This is a sample plan. It goes away when you sign in. To keep a copy, use <b>Plans</b> then <b>Duplicate plan</b>.</div>':'')+hintHTML(sc,p)+`<datalist id="pwl">${pWords().map(w=>`<option value="${esc(w.name)}">${esc(w.code)}p</option>`).join('')}</datalist><datalist id="fm">${fm.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+
- (p.blocks.length?p.blocks.map((b,bi)=>`<div class="block" data-b="${bi}">
+ (p.blocks.length?ord.map((bi,oi)=>{const b=p.blocks[bi];return (GRP&&(oi===0||kf(ord[oi-1])!==kf(bi))?`<div class="pgh">${esc(kf(bi)||'No personnel')}</div>`:'')+`<div class="block" data-b="${bi}">
   <div class="bh"><input class="nm" data-f="name" value="${esc(b.name)}" list="fm" placeholder="Formation name"><input class="ps" data-f="pers" list="pwl" value="${esc(b.pers)}" placeholder="Personnel"><span class="sp"></span>
    <span class="act"><button class="btn sm" data-a="up">↑</button> <button class="btn sm" data-a="dn">↓</button> <button class="btn sm" data-a="std">Standard</button> <button class="btn sm" data-a="dup">Copy</button> <button class="btn sm bad" data-a="del">Delete</button></span></div>
   <div class="ftr">${(b.ftags||[]).map((x,i)=>`<button class="chip sm" data-a="ftx" data-i="${i}" title="Tap to remove">${esc(x)} ✕</button>`).join('')}<button class="chip sm" data-a="ft">+ Formation tag</button></div>
@@ -263,7 +267,7 @@ function render(){const p=plan();
   <div class="tw"><table><colgroup><col style="width:92px">${p.cols.map(()=>'<col>').join('')}</colgroup>
    <tr><th class="rl"></th>${p.cols.map((c,ci)=>`<th><div class="h" data-ch="${ci}">${esc(c.head)||'&nbsp;'}<span class="s">${esc(c.sub)}</span></div></th>`).join('')}</tr>
    ${p.rows.map((r,ri)=>`<tr><td class="rl" data-rh="${ri}">${esc(r.label)}</td>${p.cols.map(c=>`<td class="c" data-cell="${r.id}|${c.id}">${cellHTML(b.cells[r.id+'|'+c.id],b)}</td>`).join('')}</tr>`).join('')}
-  </table></div></div>`).join(''):'<div class="empty">No formations yet. Tap <b>+ Formation</b>.</div>');
+  </table></div></div>`}).join(''):'<div class="empty">No formations yet. Tap <b>+ Formation</b>.</div>');
 }
 $('main').addEventListener('change',e=>{const p=plan(),bl=e.target.closest('.block');if(!p||!bl)return;const b=p.blocks[+bl.dataset.b];
  if(e.target.dataset.f==='name'){const old=fmParse(b.name),nw=fmParse(e.target.value),g=glossary();b.name=e.target.value;
@@ -300,7 +304,7 @@ function dialog({title,text,fields=[],buttons=[]}){const m=$('modal');
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').classList.remove('show');$('mbox').style.width=''}});
 
 /* ---------- plans, columns, rows ---------- */
-function newPlan(sample){let p;if(sample)p=samplePlan();else{const cols=(signedIn()?['Jab','Cross','Counter','Knock out!']:['Play 1','Play 2','Play 3','Play 4']).map(h=>({id:uid('c'),head:h,sub:''})),rows=['Field run','Bdy run','Pass 1','Pass 2'].map(l=>({id:uid('r'),label:l}));p={id:uid('p'),upd:Date.now(),name:'New gameplan',cols,rows,blocks:[]}}
+function newPlan(sample){let p;if(sample)p=samplePlan();else{const cols=(signedIn()&&PROGRAM==='deer-creek'?['Jab','Cross','Counter','Knock out!']:['Play 1','Play 2','Play 3','Play 4']).map(h=>({id:uid('c'),head:h,sub:''})),rows=['Field run','Bdy run','Pass 1','Pass 2'].map(l=>({id:uid('r'),label:l}));p={id:uid('p'),upd:Date.now(),name:'New gameplan',cols,rows,blocks:[]}}
  ST.rows.push(p);cur=p.id;writeStore();render()}
 function newPlanDialog(){dialog({title:'New gameplan',fields:[{label:'Opponent',val:''},{label:'Plan name (optional, e.g. Week 9; blank = v. Opponent)',val:''}],buttons:[{t:'Cancel'},{t:'Create',cls:'pri',fn:v=>{newPlan(false);const p=plan(),o=v[0].trim();p.opp=o;p.name=v[1].trim()||(o?'v. '+o:'New gameplan');touch(p);render()}}]})}
 $('plan').onchange=e=>{cur=e.target.value;render()};
@@ -559,7 +563,7 @@ const stMean=t=>String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.m
 const stTerm=t=>t?stOf(t.name,(t.aliases||[]).join(' '),stMean(t)):'';
 function libStruct(){const g=glossary(),f=g&&(GL.byId(g,LIB.on)||libFms()[0]);return f?stTerm(f):''}
 function libBase(){const g=glossary(),f=g&&(GL.byId(g,LIB.on)||libFms()[0]);return f?{d:stdDraw(f,''),name:f.name}:{d:baseDraw(),name:'Base'}}
-const libPers=t=>LIB.kind==='concept'?(t.type==='route'?'Route':t.rt?(t.type==='run'?'Run':'Pass'):''):t.draw&&t.draw.t?(digits(t.draw.pers)||persOf({t:t.draw.t}).code||'?'):'';
+const libPers=t=>LIB.kind==='concept'?(t.type==='route'?'Route':t.rt?(t.type==='run'?'Run':'Pass'):''):t.draw&&t.draw.t?(PERSD?(digits(t.draw.pers)||persOf({t:t.draw.t}).code||'?'):(t.draw.pers||'')):'';
 /* a pass concept written as a sentence ("1 dig, 2 sit, 3 corner, 4 hitch") has no hand drawing; the library draws it from the sentence on the open formation */
 function libSent(t){if(t.type!=='pass'||hasRt(t))return null;const tx=t.meaning&&t.meaning.text;if(!tx)return null;try{const d=clone(libBase().d);d.l=[];const cx=rdCtx(d),o=rdParse(tx,rdStruct(cx),t.name,rdBank);return o?{d,cx,o}:null}catch(e){return null}}
 const libHas=t=>hasRt(t)||(t.type==='route'&&!!rdPhrase(t.meaning&&t.meaning.text))||!!libSent(t);
@@ -629,6 +633,7 @@ function libPrint(){const g=glossary(),ts=libTerms().filter(t=>LIB.sel.has(t.id)
  document.body.classList.add('libp');const done=()=>{document.body.classList.remove('libp');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
  setTimeout(()=>{try{window.print()}catch(e){toast('Print is not available here');done()}},80)}
 $('lib').onclick=libOpen;
+$('grp').onclick=()=>{try{localStorage.setItem('gp.grp',grpOn()?'0':'1')}catch(e){}render()};
 $('prn').onclick=()=>{try{window.print()}catch(e){toast('Print is not available here')}};
 
 
@@ -697,10 +702,16 @@ function blockHint(b,sc){if(!sc)return'';const r=predict(b,sc);if(!r||!r.looks||
  if(!hasOut(rows))return'';const C=trouble(rows,x=>x.cn&&x.cn.toUpperCase(),baseOf(rows)).slice(0,2);if(!C.length)return'';
  return`<div class="bhint"><span class="hl">Into ${esc(cv)}</span>${C.map(r=>`<span class="hc"><b>${esc(r.k)}</b></span>`).join('')}</div>`}
 /* personnel words (Rock = 10, Danger = 11): a program names its groupings in Settings. A word in the Personnel box counts as its code. */
+const grpOn=()=>{try{return localStorage.getItem('gp.grp')==='1'}catch(e){return false}};
 const pWords=()=>{try{const s=window.HC&&HC.get();return(s&&s.personnel)||[]}catch(e){return[]}};
-const digits=x=>{const s=String(x==null?'':x).trim(),w=s&&pWords().find(p=>String(p.name).toLowerCase()===s.toLowerCase());return w?String(w.code):s.replace(/\D/g,'')};
+/* Personnel codes in a box: words ("Hammer / Danger" = 12 and 11) and digits. With no words defined it is the old digits-only reading, so Deer Creek is unchanged. */
+const pCodes=x=>{const s=String(x==null?'':x).trim();if(!s)return[];const out=[];for(const tk of s.split(/\s*(?:\/|,|&|\bor\b)\s*/i)){const t=tk.trim();if(!t)continue;const w=pWords().find(p=>String(p.name).toLowerCase()===t.toLowerCase()),c=w?String(w.code):t.replace(/\D/g,'');if(c&&!out.includes(c))out.push(c)}return out};
+const digits=x=>{if(!pWords().length)return String(x==null?'':x).replace(/\D/g,'');const c=pCodes(x);return c.length?c[0]:''};
+const pcMatch=(a,b)=>{if(!pWords().length)return digits(a)===digits(b);const A=pCodes(a),B=pCodes(b);return A.some(c=>B.includes(c))};
+/* Deer Creek (and the demo) work out personnel from the drawing. Every other program types it (a word like Hammer); the drawing never decides it. */
+const PERSD=!signedIn()||PROGRAM==='deer-creek';
 function predict(b,sc){if(!sc||!b.name)return null;const fm=SCOUT.normFm(b.name),rows=sc.rows.filter(x=>x.cv&&x.fr&&x.rs!==''),N=5;
- const lv=[['formation',x=>x.fm===fm]];if(digits(b.pers))lv.push(['personnel '+digits(b.pers),x=>digits(x.ps)===digits(b.pers)]);lv.push(['all plays in the scout',()=>true]);
+ const lv=[['formation',x=>x.fm===fm]];if(digits(b.pers))lv.push(['personnel '+digits(b.pers),x=>pcMatch(x.ps,b.pers)]);lv.push(['all plays in the scout',()=>true]);
  const nF=rows.filter(lv[0][1]).length;
  for(let i=0;i<lv.length;i++){const s=rows.filter(lv[i][1]);if(s.length>=N||(i===lv.length-1&&s.length)){const r=SCOUT.scoutBuild(i,lv[i][0],s);r.nF=nF;return r}}
  return null}
@@ -886,7 +897,7 @@ function miniFit(){if(!E||!E.d||!E.d.mini)return;const cvx=$('cv');if(!cvx)retur
  const sv=cvx.querySelector('svg');if(!sv)return;const b=sv.getBoundingClientRect(),cw=Math.ceil(b.height*v[2]/v[3])+2;if(cw<b.width-6){lc.style.flex='0 0 '+cw+'px';lc.style.minWidth='0'}}
 addEventListener('resize',()=>{try{miniFit()}catch(e){}});
 function edRender(){const p=plan(),b=edB();
- $('ed').innerHTML=`<div class="fh"><b style="text-transform:uppercase">${esc(b.name||'Formation')}</b><span class="mut">${esc(b.pers||'')}</span>${E.d.mini?'':(()=>{const q=persOf(E.d),same=digits(b.pers)===q.code;return `<span class="chip" style="min-height:0;padding:3px 9px;${q.ok?'':'border-color:var(--warn);color:var(--warn)'}" title="Backs ${q.rb}, TEs ${q.te}, WRs ${q.wr}">Drawing: ${q.code}p${q.ok?'':' (check players)'}${b.pers&&!same?' · box says '+esc(b.pers):''}</span>`})()}<span class="sp"></span><button class="btn" data-e="undo">Undo</button><button class="btn" data-e="redo">Redo</button><button class="btn" data-e="cancel">Cancel</button><button class="btn pri" data-e="save">Save drawing</button></div>
+ $('ed').innerHTML=`<div class="fh"><b style="text-transform:uppercase">${esc(b.name||'Formation')}</b><span class="mut">${esc(b.pers||'')}</span>${E.d.mini||!PERSD?'':(()=>{const q=persOf(E.d),same=digits(b.pers)===q.code;return `<span class="chip" style="min-height:0;padding:3px 9px;${q.ok?'':'border-color:var(--warn);color:var(--warn)'}" title="Backs ${q.rb}, TEs ${q.te}, WRs ${q.wr}">Drawing: ${q.code}p${q.ok?'':' (check players)'}${b.pers&&!same?' · box says '+esc(b.pers):''}</span>`})()}<span class="sp"></span><button class="btn" data-e="undo">Undo</button><button class="btn" data-e="redo">Redo</button><button class="btn" data-e="cancel">Cancel</button><button class="btn pri" data-e="save">Save drawing</button></div>
  ${(()=>{const k=E.look&&E.look.key;if(!k)return'';const cell=b.cells[k],[rid,cid]=k.split('|'),r=p.rows.find(x=>x.id===rid),c=p.cols.find(x=>x.id===cid),t=cell?callText(cell,b):'';return t?`<div style="padding:8px 14px;background:#101c28;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:17px;text-transform:uppercase">${esc(t)}</b><span class="mut">${esc(b.name||'')}${r?' · '+esc(r.label):''}${c?' · '+esc(c.head):''}</span></div>`:''})()}
  <div class="fb"><div class="lc"><div class="cv" id="cv">${svgOf(E.d,E.sel,E.cur,E.selL)}</div>
 <div class="ub">
@@ -981,7 +992,7 @@ $('ed').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b|
   $('mbox').innerHTML=`<h3>Save ${esc(t.name)}</h3><div class="note">Count the receivers from which side? #1 is the widest eligible WR or TE on that side, then across the whole field. Backs, QB and line are saved by letter.</div><div class="row" style="margin-top:10px"><button class="btn ${side0==='L'?'pri':''}" data-cs="L">From the left</button><button class="btn ${side0==='R'?'pri':''}" data-cs="R">From the right</button><button class="btn" data-cs="">Cancel</button></div>`;$('modal').classList.add('show');
   $('mbox').onclick=ev=>{const x=ev.target.closest('[data-cs]');if(!x)return;$('modal').classList.remove('show');if(!x.dataset.cs)return;const side=x.dataset.cs,routes=recConcept(E.d,side);
    t.rt={side,routes};conMirrors(g,t);GL.touch&&GL.touch(t);GL.save(g);toast('Saved '+t.name+': '+routes.length+' route'+(routes.length===1?'':'s')+(routes.length?'':' (draw lines that start on a player)'));E=null;$('ed').classList.remove('show');render();libOpen()};return}
- if(a==='save'&&E.lb){finishLine();const lb=E.lb,r=fmSave(lb.name,E.d,persOf(E.d).code,true,lb.ftags);E=null;$('ed').classList.remove('show');render();toast(r?'Saved '+lb.name+' to the formation library':'Could not save (no glossary on this device)');return libOpen()}if(a==='save'){finishLine();const p=plan(),lk=E.look;if(lk){const c=p.blocks[E.bi].cells[lk.key];if(c){const was=c.look||{};c.look=Object.assign({},was,{d:E.d,gen:lk.gen,edited:true,at:Date.now()})}}else{const bl=p.blocks[E.bi];bl.draw=E.d;const q=persOf(E.d);if(q.ok){if(!digits(bl.pers))bl.pers=q.code;else if(digits(bl.pers)!==q.code)setTimeout(()=>toast('Personnel box says '+bl.pers+' but the drawing shows '+q.code+'p'),50)}const fr=fmSave(bl.name,E.d,bl.pers||q.code,false);if(fr)setTimeout(()=>toast('Saved '+fmParse(bl.name).base+' to your glossary with this drawing'),1500)}touch(p);E=null;$('ed').classList.remove('show');render();if(lk)$('looks').onclick();return}
+ if(a==='save'&&E.lb){finishLine();const lb=E.lb,r=fmSave(lb.name,E.d,PERSD?persOf(E.d).code:'',true,lb.ftags);E=null;$('ed').classList.remove('show');render();toast(r?'Saved '+lb.name+' to the formation library':'Could not save (no glossary on this device)');return libOpen()}if(a==='save'){finishLine();const p=plan(),lk=E.look;if(lk){const c=p.blocks[E.bi].cells[lk.key];if(c){const was=c.look||{};c.look=Object.assign({},was,{d:E.d,gen:lk.gen,edited:true,at:Date.now()})}}else{const bl=p.blocks[E.bi];bl.draw=E.d;const q=persOf(E.d);if(q.ok){if(!digits(bl.pers))bl.pers=q.code;else if(digits(bl.pers)!==q.code)setTimeout(()=>toast('Personnel box says '+bl.pers+' but the drawing shows '+q.code+'p'),50)}const fr=fmSave(bl.name,E.d,bl.pers||q.code,false);if(fr)setTimeout(()=>toast('Saved '+fmParse(bl.name).base+' to your glossary with this drawing'),1500)}touch(p);E=null;$('ed').classList.remove('show');render();if(lk)$('looks').onclick();return}
  if(a==='pl'){const k=b.dataset.k;snap();t[k].on=t[k].on?0:1;if(E.sel===k&&!t[k].on)E.sel=null}
  else if(a==='grp')E.grp=true;else if(a==='one')E.grp=false;
  else if(a==='lite'){snap();t.LT.x=t.RT.x+OLSP;t.LT.y=LOS}
