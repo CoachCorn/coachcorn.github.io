@@ -8,7 +8,7 @@
  const st=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}};
  const put=s=>{try{localStorage.setItem(SK,JSON.stringify(s))}catch(e){}};
  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36)+':'+s.length};
- const ALM='almanac_v1';
+ const ALMK=()=>{const p=st().program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p};
  let busy=false,timer=null,listeners=[];
  const emit=()=>listeners.forEach(f=>{try{f(status())}catch(e){}});
  function status(){const s=st();return{signedIn:!!(s.token&&s.exp>Date.now()),url:s.url,program:s.program,name:s.name,last:s.last,error:s.error,busy}}
@@ -64,7 +64,7 @@
   return out}
  async function syncGames(s,list){const w=almanacWin();if(!w)return; // the Almanac tab writes games; wait until it has loaded
   if(w.syncBusy&&w.syncBusy())return; // a play is being edited
-  let A;try{A=JSON.parse(localStorage.getItem(ALM))}catch(e){A=null}if(!A||!Array.isArray(A.games))return;
+  let A;try{A=JSON.parse(localStorage.getItem(ALMK()))}catch(e){A=null}if(!A||!Array.isArray(A.games))return;
   s.games=s.games||{};
   if((s.gv||0)<2){for(const id in s.games)if(s.games[id]&&s.games[id].gone)delete s.games[id];s.gv=2} // re-check games the old bug hid
   const upsert=[],remove=[],local=new Map(A.games.map(g=>[g.id,g])),dels=new Map((A.delGames||[]).map(x=>[x.id,x.at||0]));
@@ -164,7 +164,7 @@
     Defensive games: one document per game, merged play by play (plays and markers carry permanent ids; deleted ids stick).
     Offense scouts: one document per opponent, newest save wins, deletions stick.
     Defensive gameplans: one document, plans merged by id, newest edit wins, deletions stick. */
- const DPROG='deer-creek',DAK='dalmanac_v1_'+DPROG,OSK='oscout_v1_'+DPROG,DGK='dgameplan_v1_'+DPROG;
+ const DP=()=>st().program||'deer-creek',DAK=()=>'dalmanac_v1_'+DP(),OSK=()=>'oscout_v1_'+DP(),DGK=()=>'dgameplan_v1_'+DP();
  const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
  const lsPut=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
  const tell=msg=>document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage(msg,location.origin)}catch(e){}});
@@ -179,21 +179,21 @@
    if(mh===hash(JSON.stringify(srv))){s.m[key]={rev:r.data.rev,h:mh};return}
    const p=await call('PUT','/doc',{key,baseRev:r.data.rev,body:m,device:device()});
    if(p.status===200){s.m[key]={rev:p.data.rev,h:mh};return}if(p.status!==409)throw new Error(((p.data&&p.data.error)||p.status)+' ('+key.split('/')[0]+')')}}
- async function syncDefGames(s,list){let changed=false;const D0=lsGet(DAK),ids=new Set(((D0&&D0.games)||[]).map(g=>g.id));
+ async function syncDefGames(s,list){let changed=false;const D0=lsGet(DAK()),ids=new Set(((D0&&D0.games)||[]).map(g=>g.id));
   for(const d of list)if(d.key.startsWith('dgame/'))ids.add(d.key.slice(6));
-  for(const id of ids){await syncDoc(s,list,'dgame/'+id,()=>{const D=lsGet(DAK);return D&&(D.games||[]).find(g=>g.id===id)||null},
-   m=>{const D=lsGet(DAK)||{v:1,games:[],cur:null},i=D.games.findIndex(g=>g.id===id);if(i>=0)D.games[i]=m;else D.games.push(m);if(!D.cur)D.cur=m.id;lsPut(DAK,D);changed=true},mergeGame)}
+  for(const id of ids){await syncDoc(s,list,'dgame/'+id,()=>{const D=lsGet(DAK());return D&&(D.games||[]).find(g=>g.id===id)||null},
+   m=>{const D=lsGet(DAK())||{v:1,games:[],cur:null},i=D.games.findIndex(g=>g.id===id);if(i>=0)D.games[i]=m;else D.games.push(m);if(!D.cur)D.cur=m.id;lsPut(DAK(),D);changed=true},mergeGame)}
   if(changed)tell({dalmanac:'changed'})}
  const slug=n=>String(n).replace(/[^A-Za-z0-9_.-]+/g,'_').slice(0,80)||'x';
  const osUpd=o=>o.upd||Date.parse(o.at)||0;
- async function syncScouts(s,list){let changed=false;const O=lsGet(OSK)||{opps:{}},names=new Map(Object.keys(O.opps||{}).map(n=>[slug(n),n]));
+ async function syncScouts(s,list){let changed=false;const O=lsGet(OSK())||{opps:{}},names=new Map(Object.keys(O.opps||{}).map(n=>[slug(n),n]));
   for(const n of Object.keys(O.del||{}))names.set(slug(n),n);
-  const wr=m=>{const o=lsGet(OSK)||{opps:{},active:''};o.opps=o.opps||{};
+  const wr=m=>{const o=lsGet(OSK())||{opps:{},active:''};o.opps=o.opps||{};
    if(m.deleted){delete o.opps[m.name];(o.del=o.del||{})[m.name]=m.upd||0;if(o.active===m.name)o.active=''}else{o.opps[m.name]=m;if(o.del)delete o.del[m.name]}
-   if(!o.active||!o.opps[o.active])o.active=Object.keys(o.opps)[0]||'';lsPut(OSK,o);changed=true};
+   if(!o.active||!o.opps[o.active])o.active=Object.keys(o.opps)[0]||'';lsPut(OSK(),o);changed=true};
   const keys=new Set([...names.keys()]);for(const d of list)if(d.key.startsWith('oscout/'))keys.add(d.key.slice(7));
   for(const k of keys){const name=names.get(k);
-   await syncDoc(s,list,'oscout/'+k,()=>{if(!name)return null;const o=lsGet(OSK)||{opps:{}},e=(o.opps||{})[name],dl=(o.del||{})[name];
+   await syncDoc(s,list,'oscout/'+k,()=>{if(!name)return null;const o=lsGet(OSK())||{opps:{}},e=(o.opps||{})[name],dl=(o.del||{})[name];
      if(e&&(!dl||osUpd(e)>=dl))return Object.assign({},e,{name,upd:osUpd(e)});if(dl)return{name,deleted:true,upd:dl};return null},
     wr,(a,b)=>((b.upd||0)>(a.upd||0)?b:a))}
   if(changed)tell({oscout:'changed'})}
@@ -201,8 +201,8 @@
   for(const r of [...(b.plans||[]),...(a.plans||[])]){const q=by.get(r.id);if(!q||(r.upd||0)>=(q.upd||0))by.set(r.id,r)}
   return{plans:[...by.values()].filter(r=>!del.has(r.id)),deleted:[...del]}};
  async function syncDefPlans(s,list){let changed=false;
-  await syncDoc(s,list,'dgameplan',()=>{const g=lsGet(DGK);if(!g||!Array.isArray(g.plans))return null;if(!g.plans.length&&!(g.deleted||[]).length)return null;return{plans:g.plans,deleted:g.deleted||[]}},
-   m=>{const g=lsGet(DGK)||{v:1,plans:[],cur:''};g.plans=m.plans;g.deleted=m.deleted;if(!g.plans.find(p=>p.id===g.cur))g.cur=g.plans[0]?g.plans[0].id:'';lsPut(DGK,g);changed=true},mergeDPlans);
+  await syncDoc(s,list,'dgameplan',()=>{const g=lsGet(DGK());if(!g||!Array.isArray(g.plans))return null;if(!g.plans.length&&!(g.deleted||[]).length)return null;return{plans:g.plans,deleted:g.deleted||[]}},
+   m=>{const g=lsGet(DGK())||{v:1,plans:[],cur:''};g.plans=m.plans;g.deleted=m.deleted;if(!g.plans.find(p=>p.id===g.cur))g.cur=g.plans[0]?g.plans[0].id:'';lsPut(DGK(),g);changed=true},mergeDPlans);
   if(changed)tell({dgameplan:'changed'})}
 /* Offense-side opponent scouts (the Gameplan's and Almanac's predicted defense): one document per opponent,
     newest save wins, deletions stick. Same rules as the defensive offense scouts above. */
@@ -228,7 +228,7 @@
   catch(e){const x=st();x.error=e.message||'Sync failed';put(x)}
   finally{busy=false;emit()}}
  function soon(ms=4000){clearTimeout(timer);timer=setTimeout(syncNow,ms)}
- function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALM||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0)))soon()});
+ function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0)))soon()});
   setInterval(()=>soon(0),60000);soon(3000)}
  root.SUITESYNC={mergeGame,mergeRows,status,login,setup,signOut,syncNow,start,onChange:f=>listeners.push(f)};
 })(window);

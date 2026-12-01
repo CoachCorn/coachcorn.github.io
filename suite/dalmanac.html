@@ -70,14 +70,14 @@ input[type=search]{background:var(--card);border:1px solid var(--line);border-ra
 <script src="../shared/demoseedD.js"></script>
 <script>
 const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return !!(s&&s.token&&s.exp>Date.now())}catch(e){return false}})();
-const PROGRAM=SIGNED?'deer-creek':'demo';
-if(!SIGNED){SCOUTO.useDemoWords();DefVocab.demoGlossary(PROGRAM);DemoSeedD.all()}
+const PROGRAM=SIGNED?(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})():'demo';
+const DCP=SIGNED&&PROGRAM==='deer-creek';if(!DCP)SCOUTO.useDemoWords();if(!SIGNED){DefVocab.demoGlossary(PROGRAM);DemoSeedD.all()}
 const ST=SCOUTO.store(PROGRAM),KEY='dalmanac_v1_'+PROGRAM;
 const $=id=>document.getElementById(id),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2400)};
 
 /* ---------- vocabulary: glossary terms first, Deer Creek's confirmed calls as the built-in defaults (a program with its own glossary is not forced onto these) ---------- */
-const DV=DefVocab(PROGRAM,SIGNED),un=(a,b)=>{const seen=new Set(a.map(x=>String(x).toUpperCase()));return a.concat(b.filter(x=>!seen.has(String(x).toUpperCase())))};
+const DV=DefVocab(PROGRAM,DCP),un=(a,b)=>{const seen=new Set(a.map(x=>String(x).toUpperCase()));return a.concat(b.filter(x=>!seen.has(String(x).toUpperCase())))};
 const lists=()=>DV.lists(),addWord=(t,n,x)=>DV.addWord(t,n,x),glForms=()=>DV.forms();
 /* Their plays: the CONCEPT is the play (Power, GY Counter); the call word (Charger, Panther) is only the tag that says it. */
 /* TODO: read concepts from the glossary once it has a concept type (its run / pass terms are call words like CHARGER, not concepts). */

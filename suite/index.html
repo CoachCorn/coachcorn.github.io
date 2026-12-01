@@ -187,8 +187,8 @@ function escHome(e){if(e.key!=='Escape'||e.defaultPrevented)return;
 function hookEsc(f){try{f.contentWindow.document.addEventListener('keydown',escHome)}catch(x){}}
 document.addEventListener('keydown',escHome);
 function goHome(){document.body.classList.remove('tool');CURT='';homeLabel();try{localStorage.setItem('suite_tab','')}catch(e){}renderHome()}
-function reviewCount(){if(!window.GL)return 0;const g=GL.load(PROGRAM);return g?GL.reviewList(g).length:0}
-const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return(s&&s.token&&s.exp>Date.now())?'almanac_v1':'almanac_demo'}catch(e){return'almanac_demo'}};
+function reviewCount(){if(!window.GL)return 0;const sp=SUITESYNC.status(),g=GL.load(sp.signedIn&&sp.program?sp.program:PROGRAM);return g?GL.reviewList(g).length:0}
+const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));if(!(s&&s.token&&s.exp>Date.now()))return'almanac_demo';const p=s.program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p}catch(e){return'almanac_demo'}};
 function curGame(){try{const A=JSON.parse(localStorage.getItem(ALMK()));const g=A&&A.games.find(x=>x.id===A.cur);if(!g)return'';const n=g.plays.filter(p=>p.k==='p').length;return esc(g.opp)+' · '+n+' play'+(n===1?'':'s')+(g.scout?' · scout loaded':'')}catch(e){return''}}
 function almInfo(){try{const A=JSON.parse(localStorage.getItem(ALMK()));const g=A&&A.games.find(x=>x.id===A.cur);if(!g)return null;return{opp:g.opp,n:g.plays.filter(p=>p.k==='p').length,scout:g.scout&&g.scout.name,demo:g.demo}}catch(e){return null}}
 function seasonO(){try{const A=JSON.parse(localStorage.getItem(ALMK()));const y=new Date().getFullYear(),L=A.lists||{};
@@ -357,15 +357,15 @@ function signInModal(){const s=SUITESYNC.status();
   $('sn').onclick=()=>{SUITESYNC.syncNow();closeM()};$('so').onclick=()=>{SUITESYNC.signOut();closeM();renderHome()};$('sx').onclick=closeM;return}
  modal(`<h3 style="margin-top:0">Sign in to sync</h3><p class="note">Signing in keeps this device's glossary and games in step with the rest of the staff. Everything still works offline.</p>
  <div class="lab">Server address</div><input id="su" value="${esc(s.url||DEFAULT_SERVER)}" placeholder="https://coach-suite.….workers.dev" autocapitalize="off" autocorrect="off">
- <div class="lab">Program</div><input id="sp" value="${esc(s.program||PROGRAM)}" autocapitalize="off">
+ <div class="lab">Program</div><input id="sp" value="${esc(s.program||'')}" placeholder="e.g. poteau (lowercase, no spaces)" autocapitalize="off">
  <div class="lab">Staff passcode</div><input id="sc" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
  <div id="se" class="err"></div>
  <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="sg">Sign in</button><button class="btn" id="sx">Cancel</button></p>
  <p class="note" style="margin-top:10px">Not signed in, this device runs the demo with made-up data.</p><p><button class="btn" id="rd">Reset demo</button></p>
  <details><summary>First-time setup (creates the program or changes its passcode)</summary>
   <div class="lab">Admin key</div><input id="sa" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
-  <div class="lab">Program name</div><input id="sn2" value="Deer Creek">
-  <p class="note">Uses the program and passcode above. The passcode needs 8+ characters. Changing it signs every device out.</p>
+  <div class="lab">Program name</div><input id="sn2" value="" placeholder="e.g. Poteau Football">
+  <p class="note">Uses the program and passcode above. The program id is lowercase letters, numbers and dashes. The passcode needs 8+ characters. Changing it signs every device out.</p>
   <button class="btn" id="ss">Create / set passcode</button></details>`);
  pwToggle('sc');pwToggle('sa');
  $('sx').onclick=closeM;
