@@ -199,7 +199,11 @@ function owLoad(){if(!glOn())return;let ch=false;for(const t of GLO.terms){if(t.
 const ALIAS={PITTSBURGH:'PITT',PITTS:'PITT'};const al=x=>{const u=String(x||'').toUpperCase();return ALIAS[u]||x};
 const owLong=(o,h)=>{o=String(o||'').toUpperCase();const w=OW[o];if(!w)return o;if(h!=='L'&&h!=='R')return o;if(w.byHash)return w.byHash[h];if(w.pair)return w.pair[h==='L'?0:1];return o};
 const owApply=o=>{const w=OW[o.owc];if(!w)return;o.formation=w.fam;if(o.hash==='L'||o.hash==='R'){o.fib='N';o.dir=((o.fib==='Y')===(o.hash==='L'))?'LT':'RT'}if(w.tg&&!o.tags.includes(w.tg)){o.tags.push(w.tg);o.autoT=w.tg}};
-const famOf=c=>c?(FAM[String(c).toUpperCase()]||String(c).toUpperCase()):'';
+/* Deer Creek (and the signed-out demo) read the built-in FAM / PAIRS tables. Every other program reads its own glossary: a run or pass term's Family field, "Mirror of" for its other side, and "to the left / right" in its meaning. A call with no family is its own family, so a program that calls it 23 gets 23. */
+const OWNTAB=()=>DCP||!SIGNED;
+const glRun=c=>{if(!glOn())return null;const q=String(c||'').trim().toUpperCase();return GLO.terms.find(t=>(t.type==='run'||t.type==='pass')&&t.status==='active'&&[t.name,...(t.aliases||[])].some(n=>String(n).trim().toUpperCase()===q))||null};
+const famOf=c=>{if(!c)return'';const u=String(c).toUpperCase();if(OWNTAB())return FAM[u]||u;const t=glRun(c),src=t&&t.links&&t.links.mirror_of?GLO.terms.find(x=>x.id===t.links.mirror_of):null;const f=(t&&t.links&&t.links.family)||(src&&src.links&&src.links.family);return f?String(f):String((src&&src.name)||(t&&t.name)||u).toUpperCase()};
+const PRS=()=>{if(OWNTAB())return PAIRS;if(!glOn())return[];const o=[];for(const t of GLO.terms){if(t.status!=='active'||!t.links)continue;const s=t.links.mirror_of&&GLO.terms.find(x=>x.id===t.links.mirror_of);if(s&&s.status==='active')o.push([s.name.toUpperCase(),t.name.toUpperCase()])}return o};
 /* ===== end program settings ===== */
 const RESULTS=[['COMP','Complete'],['INC','Incomplete'],['RUSH','Rush'],['SCRAM','Scramble'],['SACK','Sack'],['PEN','Penalty'],['INT','INT'],['FUM','Fumble lost']];
 let A;
@@ -468,7 +472,7 @@ function lastNext(){const pl=G().plays;for(let i=pl.length-1;i>=0;i--)if(pl[i].k
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 const chip=(g,v,l,on,x='')=>`<button class="chip ${x} ${on?'on':''}" data-g="${g}" data-v="${String(v).replace(/"/g,'&quot;')}">${l??v}</button>`;
 const lab=(t,r='')=>`<div class="lab"><span>${t}</span><span>${r}</span></div>`;
-function conceptChips(list){const used=new Set(),out=[];for(const x of list){if(used.has(x))continue;const pr=PAIRS.find(q=>q.includes(x)&&q.every(y=>list.includes(y)));
+function conceptChips(list){const used=new Set(),out=[];for(const x of list){if(used.has(x))continue;const pr=PRS().find(q=>q.includes(x)&&q.every(y=>list.includes(y)));
   if(pr){pr.forEach(y=>used.add(y));out.push('<span class="pair">'+pr.map(y=>chip('call',y,y,d.call===y&&!d.owc)).join('')+'</span>')}else{used.add(x);out.push(chip('call',x,x,d.call===x&&!d.owc))}}return out.join('')}
 /* Manager mode (per device): a non-coach in the box logs only what he can see. Calls are added later by a coach (tap the play in the log; editing always shows the full form). */
 const MGR=()=>{try{const v=localStorage.getItem('alm_mgr');return v===null?!!(A&&A.lists&&A.lists.startMgr):v==='1'}catch(e){return false}};
@@ -788,7 +792,7 @@ function glSeed(){const g=GL.blank(CONFIG.program,CONFIG.name);const L=A.lists;
   const mean=(!SIGNED&&DEMO_MEAN[m.type+'|'+GL.U(x)])||((DCP||!SIGNED)&&(DC_MEAN[m.type+'|'+x]||DC_MEAN[m.type+'|'+GL.U(x)]))||((DCP||!SIGNED)&&m.type==='oneword'?owText(GL.U(x)):'');
   GL.add(g,{type:m.type,name:x,side:'O',source:'seed',needsReview:!isDef(k,x),uses:m.use?[m.use]:[],meaning:{text:mean}})}}
  for(const pr of DCP||!SIGNED?PAIRS:[]){const a=GL.find(g,'run',pr[0])||GL.find(g,'pass',pr[0]),b=GL.find(g,'run',pr[1])||GL.find(g,'pass',pr[1]);if(a&&b){a.links.pair=b.id;b.links.pair=a.id}}
- for(const t of g.terms)if((t.type==='run'||t.type==='pass'||t.type==='oneword')&&FAM[GL.U(t.name)])t.links.family=FAM[GL.U(t.name)];
+ if(DCP||!SIGNED)for(const t of g.terms)if((t.type==='run'||t.type==='pass'||t.type==='oneword')&&FAM[GL.U(t.name)])t.links.family=FAM[GL.U(t.name)];
  if(DCP||!SIGNED)for(const pk of['odd','even'])for(const nm in TECH[pk]){const both=TECH.odd[nm]&&TECH.even[nm];
   GL.add(g,{id:'front.'+GL.slug(nm)+(both?'.'+pk:''),type:'front',name:nm,side:'D',source:'seed',code:TECH[pk][nm],package:pk,meaning:{text:(pk==='odd'?'Odd':'Even')+' front, '+TECH[pk][nm]+'.'}})}
  // BEAR / OVER / UNDER share a display name across odd and even, so add the even ones by id
@@ -883,11 +887,11 @@ document.getElementById('glbtn').onclick=()=>{if(inShell){window.parent.postMess
 /* ===== Hudl export: exact column order for the Hudl import ===== */
 const HUDL_HEAD=['PLAY #','ODK','HASH','P & 10','DN','DIST','GN/LS','YARD LN','PERSONNEL','EFF','EXPLOSIVE?','SHOT','PLAY TYPE','RESULT','OFF FORM','FIB?','MOTION','SHIFT','PLAY','TAG','ONE WORD CALL','TARGET','PLAYER','QB NUMBER','RUN CONCEPT FAMILY','RUN R/L','PASS PRO'];
 const HUDL_RES={COMP:'Complete',INC:'Incomplete',RUSH:'Rush',SCRAM:'Scramble',SACK:'Sack',PEN:'Penalty',INT:'Interception',FUM:'Fumble Lost'};
-const RLDIR=c=>{if(!c)return'';c=String(c).toUpperCase();const pr=PAIRS.find(q=>q.includes(c));if(pr)return pr[0]===c?'Left':'Right';if(c==='PITTSBURGH')return'Left';return''};
+const RLDIR=c=>{if(!c)return'';if(!OWNTAB()){const t=glRun(c),m=t&&String((t.meaning&&t.meaning.text)||'').match(/to the (left|right)\b/i);return m?(m[1].toLowerCase()==='left'?'Left':'Right'):''}c=String(c).toUpperCase();const pr=PAIRS.find(q=>q.includes(c));if(pr)return pr[0]===c?'Left':'Right';if(c==='PITTSBURGH')return'Left';return''};
 function hudlRows(){const out=[HUDL_HEAD];let first=true;
  for(const p of G().plays){if(p.k==='x')continue;if(p.k==='h'||p.k==='d'||p.k==='q'){first=true;continue}
   const run=p.ptype==='run',form=p.formation?[p.formation+(p.dir?' '+(p.dir==='RT'?'Rt':'Lt'):''),...(p.ftag?[p.ftag]:p.jumbo?['JUMBO']:[])].join(' '):'';
-  out.push(['','O','',first?'Y':'',p.down,p.dist,p.gain,ylFmt(p.f),'',eff(p),p.result==='PEN'?'':(expl(p)==='Y'?'YES':'NO'),'',run?'Run':'Pass',(HUDL_RES[p.result]||'')+(p.td?' TD':''),form,'',motionFull(p),p.shift?'Y':'',p.call||'',p.tag||'',p.owc||'',p.target||'',p.player||'',p.passer||'',run?famOf(p.call):'',run?RLDIR(p.call):'',(!run&&p.owc&&(OW[p.owc]||{}).pp)?'BLACK/BROWN':'']);
+  out.push(['','O','',first?'Y':'',p.down,p.dist,p.gain,ylFmt(p.f),'',eff(p),p.result==='PEN'?'':(expl(p)==='Y'?'YES':'NO'),'',run?'Run':'Pass',(HUDL_RES[p.result]||'')+(p.td?' TD':''),form,'',motionFull(p),p.shift?'Y':'',p.call||'',p.tag||'',p.owc||'',p.target||'',p.player||'',p.passer||'',run?famOf(p.call):'',run?RLDIR(p.call):'',(OWNTAB()&&!run&&p.owc&&(OW[p.owc]||{}).pp)?'BLACK/BROWN':'']);
   first=false}
  return window.HC?HC.apply(out):out}
 const hudlCsv=()=>hudlRows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -911,7 +915,7 @@ function gpParse(text,extra){const v=gpVocab(extra),lines=text.split(/\n/).map(x
  for(const ln of lines){const tk=gpTok(ln,v);let ci=-1;for(let i=tk.length-1;i>=0;i--)if(tk[i].c&&(tk[i].c.has('runs')||tk[i].c.has('passes')||tk[i].c.has('owcs'))){ci=i;break}
   if(ci<0&&!tk.some(x=>x.c))continue;n++;const typ=ci>=0?(tk[ci].c.has('runs')?'run':tk[ci].c.has('passes')?'pass':((OW[tk[ci].t]||{}).t||null)):null;
   tk.forEach((x,i)=>{if(GPSKIP.has(x.t))return;if(!x.c){unk.set(x.t,(unk.get(x.t)||0)+1);return}
-   if(i===ci){for(const c of['runs','passes','owcs'])if(x.c.has(c)){plan[c].add(x.t);concepts.add(x.t);if(c!=='owcs'){const pr=PAIRS.find(q=>q.includes(x.t));if(pr)pr.forEach(y=>{plan[c].add(y);concepts.add(y)})}}return}
+   if(i===ci){for(const c of['runs','passes','owcs'])if(x.c.has(c)){plan[c].add(x.t);concepts.add(x.t);if(c!=='owcs'){const pr=PRS().find(q=>q.includes(x.t));if(pr)pr.forEach(y=>{plan[c].add(y);concepts.add(y)})}}return}
    for(const c of x.c){if(c==='ftags'||c==='motions'||c==='formations')plan[c].add(x.t);else if(c==='tag'){plan.tagsRun.add(x.t);plan.tagsPass.add(x.t)}}})}
  return{plan,unk,concepts,n,lines:lines.length}}
 let gpState={text:'',extra:{}};
