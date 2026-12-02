@@ -887,6 +887,21 @@ function finishFree(){const c=E.cur;E.cur=null;if(!c||c.pts.length<2)return;let 
  P=P.map(q=>[Math.round(q[0]),Math.round(q[1])]);snap();E.d.l.push({pts:P,dot:c.dot,arrow:c.arrow,blk:c.blk,curve:!!c.curve&&P.length>=3,col:c.col});convShift();E.selL=null;E.sel=null}
 /* Personnel from the players on the field: first digit = backs (B, T), second = tight ends (M, A, F); wide receivers (X, Z, H, Y) must fill the rest of the 5 */
 function persOf(d){const t=(d&&d.t)||{},n=a=>a.filter(k=>t[k]&&t[k].on&&!t[k].df).length,rb=n(PSR),te=n(PST),wr=n(PSW);return{code:''+rb+te,rb,te,wr,ok:wr===5-rb-te}}
+function edTidy(){const d=E.d,t=d.t,C=t.C;if(!C)return toast('Nothing to tidy');snap();const mv={},set=(k,x,y)=>{x=Math.round(x);y=Math.round(y);const o=t[k];if(o.x!==x||o.y!==y){mv[k]={dx:x-o.x,dy:y-o.y,x0:o.x,y0:o.y};o.x=x;o.y=y}},ly=C.y;
+ /* linemen on the line: even spacing, center stays put, order stays (a tackle moved over by Heavy/Lite stays over) */
+ const ol=OLK.filter(k=>t[k]&&t[k].on&&Math.abs(t[k].y-ly)<=14).sort((a,b)=>t[a].x-t[b].x),ci=ol.indexOf('C');
+ if(ci>=0)ol.forEach((k,i)=>set(k,C.x+(i-ci)*OLSP,ly));
+ /* tight ends on the line sit one spacing past the end of the line on their side; a split TE (far from the line) stays where he is */
+ const te=PST.filter(k=>t[k]&&t[k].on&&!t[k].df&&Math.abs(t[k].y-ly)<=14);
+ [-1,1].forEach(sd=>{const side=te.filter(k=>sd<0?t[k].x<C.x:t[k].x>=C.x).sort((a,b)=>sd<0?t[b].x-t[a].x:t[a].x-t[b].x);let edge=ci>=0?(sd<0?t[ol[0]].x:t[ol[ol.length-1]].x):C.x+sd*2*OLSP;
+  side.forEach(k=>{if(Math.abs(t[k].x-edge)>2.5*OLSP+OLSP*side.indexOf(k))return;edge+=sd*OLSP;set(k,edge,ly)})});
+ const Q=t.Q;if(Q&&Q.on&&!Q.df)set('Q',C.x,Q.y);
+ /* two backs at the same depth: even on each side of the QB */
+ const bk=PSR.filter(k=>t[k]&&t[k].on&&!t[k].df);
+ if(bk.length===2&&Math.abs(t[bk[0]].y-t[bk[1]].y)<=10){const o=t[bk[0]].x<=t[bk[1]].x?[bk[0],bk[1]]:[bk[1],bk[0]],qx=Q&&Q.on?Q.x:C.x,y=(t[bk[0]].y+t[bk[1]].y)/2;set(o[0],qx-Math.round(OLSP*.7),y);set(o[1],qx+Math.round(OLSP*.7),y)}
+ /* a line that starts on a player that moved goes with him */
+ (d.l||[]).forEach(l=>{if(l.mv||!l.pts||!l.pts[0])return;for(const k in mv){const m=mv[k];if(Math.hypot(l.pts[0][0]-m.x0,l.pts[0][1]-m.y0)<=18){if(l.blk)l.pts[0]=[l.pts[0][0]+m.dx,l.pts[0][1]+m.dy];else l.pts=l.pts.map(q=>[q[0]+m.dx,q[1]+m.dy]);break}}});
+ const n=Object.keys(mv).length;if(!n)E.hist.pop();toast(n?'Tidied '+n+' player'+(n===1?'':'s'):'Already tidy')}
 function snap(){E.hist.push(JSON.stringify(E.d));E.redo=[];if(E.hist.length>60)E.hist.shift()}
 /* a near-horizontal or near-vertical segment snaps straight, like the freehand tool */
 function snapSeg(a,p){const dx=p.x-a[0],dy=p.y-a[1];if(Math.hypot(dx,dy)<12)return p;const ang=Math.atan2(Math.abs(dx),Math.abs(dy))*180/Math.PI;return ang<10?{x:a[0],y:p.y}:ang>80?{x:p.x,y:a[1]}:p}
@@ -942,7 +957,7 @@ function edRender(){const p=plan(),b=edB();
   <div class="g"><div class="k">Offensive line</div><div class="chips"><button class="chip ${E.grp?'on':''}" data-e="grp">Move as group</button><button class="chip ${!E.grp?'on':''}" data-e="one">Move one at a time</button></div>
    <div class="chips"><button class="chip" data-e="reset">Reset to base</button></div>
   </div>
-  <div class="g"><div class="k">Edit</div><div class="chips"><button class="chip" data-e="undo">Undo</button><button class="chip ${E.selL!=null?'on':''}" data-e="dellsel">Delete selected line</button>${E.selS!=null&&E.d.sh&&E.d.sh[E.selS]&&E.d.sh[E.selS].k==='txt'?'<button class="chip on" data-e="edtxt">Edit text</button>':''}<button class="chip" data-e="dellast">Delete last line</button><button class="chip" data-e="clear">Clear all lines</button></div></div>
+  <div class="g"><div class="k">Edit</div><div class="chips"><button class="chip" data-e="undo">Undo</button><button class="chip" data-e="tidy" title="Even out the spacing of the linemen, tight ends, QB and backs">Tidy up</button><button class="chip ${E.selL!=null?'on':''}" data-e="dellsel">Delete selected line</button>${E.selS!=null&&E.d.sh&&E.d.sh[E.selS]&&E.d.sh[E.selS].k==='txt'?'<button class="chip on" data-e="edtxt">Edit text</button>':''}<button class="chip" data-e="dellast">Delete last line</button><button class="chip" data-e="clear">Clear all lines</button></div></div>
   <div class="g"><div class="k">Standard formation</div><div class="chips"><button class="chip" data-e="flip">Flip left / right</button><button class="chip" data-e="stdsave">Save as standard</button>${(()=>{const t=fmTerm(glossary(),b.name);return t&&t.draw&&t.draw.t?'<button class="chip" data-e="stdreset">Reset to standard</button>':''})()}</div>
    <div class="k" style="margin-top:8px">Formation tags</div><div class="chips">${(b.ftags||[]).map((x,i)=>`<button class="chip on" data-e="ftrm" data-i="${i}" title="Tap to remove">${esc(x)} ✕</button>`).join('')}<button class="chip" data-e="ftadd">+ Add tag</button></div>
    <div class="note" style="margin-top:6px">Tags and the standard are saved on this formation in your glossary, so picking it later fills them in.</div></div>
@@ -1041,6 +1056,7 @@ $('ed').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b|
  else if(a==='col'){E.col=b.dataset.c;{/* Ball carrier = solid, Carrier on read = dotted */const kk=(LKEY.find(k=>k[0]===E.col)||[])[1];const dd=kk==='Ball carrier'?false:kk==='Carrier on read'?true:null;if(dd!==null){E.dot=dd;if(E.cur)E.cur.dot=dd?1:0;if(E.selL!=null&&E.d.l[E.selL]&&!E.d.l[E.selL].mv){snap();E.d.l[E.selL].dot=dd?1:0}}}if(E.selS!=null&&E.d.sh&&E.d.sh[E.selS]){snap();E.d.sh[E.selS].col=E.col}if(E.cur)E.cur.col=E.col;if(E.selL!=null){snap();E.d.l[E.selL].col=E.col}}
  else if(a==='dellsel'){if(E.selL!=null){snap();E.d.l.splice(E.selL,1);E.selL=null}else if(E.selS!=null&&E.d.sh&&E.d.sh[E.selS]){snap();delSh(E.selS);E.selS=null}}
  else if(a==='undo')edUndo();else if(a==='redo')edRedo()
+ else if(a==='tidy')edTidy()
  else if(a==='dellast'){snap();E.d.l.pop();E.selL=null}
  else if(a==='clear'){snap();E.d.l=[];E.d.sh=[];E.selS=null;E.cur=null;E.selL=null}
  edRender()});
