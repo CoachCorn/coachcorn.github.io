@@ -659,7 +659,7 @@ const U=x=>String(x==null?'':x).trim().toUpperCase();
 const ALMK=()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));if(!(s&&s.token&&s.exp>Date.now()))return'almanac_demo';const p=s.program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p}catch(e){return'almanac_demo'}};
 /* Player letters are slots (X Z H Y / M A F / B T); the Setup lists decide what letter each slot shows */
 const PSW=['X','Z','H','Y'],PST=['M','A','F'],PSR=['B','T'];
-function lab(k){const A=almData(),L=(A&&A.lists)||{},g=(key,defs)=>{const i=defs.indexOf(k);if(i<0)return null;const v=L[key]&&L[key][i];return v?String(v).toUpperCase():null};return g('pWR',PSW)||g('pTE',PST)||g('pRB',PSR)||((NONDC&&window.HC&&HC.letters()&&[].concat(PSW,PST,PSR).includes(k))?'–':k)}   /* a spot a non-Deer Creek program left blank is not used: no borrowed letter */
+function lab(k){const A=almData(),L=(A&&A.lists)||{},g=(key,defs)=>{const i=defs.indexOf(k);if(i<0)return null;const v=L[key]&&L[key][i];return v?String(v).toUpperCase():null};return g('pWR',PSW)||g('pTE',PST)||g('pRB',(signedIn()&&PROGRAM!=='deer-creek')?['T','B']:PSR)||((NONDC&&window.HC&&HC.letters()&&[].concat(PSW,PST,PSR).includes(k))?'–':k)}   /* a spot a non-Deer Creek program left blank is not used: no borrowed letter */
 function almData(){try{return JSON.parse(localStorage.getItem(ALMK()))}catch(e){return null}}
 function almGames(){const A=almData();return(A&&A.games||[]).filter(g=>g.scout&&g.scout.rows&&g.scout.rows.length&&!g.demo)}
 function ownScout(p){try{return JSON.parse(localStorage.getItem(SKEY+p.id))}catch(e){return null}}
