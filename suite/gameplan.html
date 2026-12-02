@@ -152,6 +152,8 @@ const TC={Q:'#ffffff',X:'#5aa9ff',Z:'#a3e635',M:'#f2b632',H:'#2fbf71',Y:'#c58bff
    Noah asked for the hashes drawn farther apart than real: HASHR puts the right hash 66 ft from the left one (real is 53'4"). Change the 66 to change it.
    Numbers are 6 ft tall: top 9 yards (27 ft) from the sideline, bottom 21 ft. */
 const PXFT=4.4,YD=3*PXFT,LOS=110+OFF,VW=Math.round(160*PXFT),VH=250+OFF,VT=-70,HASHX=Math.round(53.333*PXFT),HASHR=HASHX+Math.round(66*PXFT),NSHIFT=4,NB=Math.round((21-NSHIFT)*PXFT),NT=Math.round((27-NSHIFT)*PXFT); // numbers drawn NSHIFT ft closer to the sideline than the NFHS spec, at Noah's request
+const VTX=Math.round(LOS-24*YD);   // the drawer shows 24 yards up the field (same depth as the route drawer)
+function vtOf(d){return d&&d.mini&&d.view?d.view[1]:(typeof E!=='undefined'&&E&&d===E.d&&!d.mini?VTX:VT)}
 const L1=LOS-28,L2=LOS-66,L3=LOS-112,DP={   // defensive templates, spread for readability (LBs ~7 yds wider apart, safeties wider and deeper)
  '4-3-4':[['DE1','DE',163,L1],['DT1','DT',211,L1],['DT2','DT',259,L1],['DE2','DE',307,L1],['WL','W',185,L2],['ML','M',265,L2],['SL','S',415,L2],['CB1','CB',40,LOS-58],['CB2','CB',450,LOS-58],['FS','FS',170,L3],['SS','SS',300,L3]],
  '3-4-4':[['DE1','DE',163,L1],['NT','NT',235,L1],['DE2','DE',307,L1],['OL1','W',100,LOS-42],['IL1','M',205,L2],['IL2','M',290,L2],['OL2','S',410,LOS-42],['CB1','CB',40,LOS-58],['CB2','CB',450,LOS-58],['FS','FS',170,L3],['SS','SS',300,L3]],
@@ -172,11 +174,15 @@ function pathD(pts,curve){const P=pts.map(p=>[+p[0],+p[1]]);if(!curve||P.length<
   d+=' C'+(p1[0]+a[0]).toFixed(1)+' '+(p1[1]+a[1]).toFixed(1)+','+(p2[0]-b[0]).toFixed(1)+' '+(p2[1]-b[1]).toFixed(1)+','+p2[0]+' '+p2[1]}return d}
 function svgOf(d,sel,cur,selL){const n=++svgN,used=new Set(),edit=selL!==undefined;
  const lines=(d.l||[]).concat(cur?[cur]:[]);lines.forEach(l=>used.add(l.col||'#ffffff'));
- const VTt=d.mini&&d.view?d.view[1]:VT;let s=`<svg viewBox="${(d.view||[0,VT,VW,VH-VT]).join(' ')}" ${d.mini?`preserveAspectRatio="${d.sl==='L'?'xMinYMid':'xMaxYMid'} meet"`:''} xmlns="http://www.w3.org/2000/svg"><defs>`+[...used].map(c=>`<marker id="a${n}${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`).join('')+`</defs>`;
- s+=d.view?`<rect x="${d.view[0]}" y="${d.view[1]}" width="${d.view[2]}" height="${d.view[3]}" fill="#101c14"/>`:`<rect y="${VT}" width="${VW}" height="${VH-VT}" fill="#101c14"/>`;
+ const VTt=vtOf(d);let s=`<svg viewBox="${(d.view||[0,VTt,VW,VH-VTt]).join(' ')}" ${d.mini?`preserveAspectRatio="${d.sl==='L'?'xMinYMid':'xMaxYMid'} meet"`:''} xmlns="http://www.w3.org/2000/svg"><defs>`+[...used].map(c=>`<marker id="a${n}${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`).join('')+`</defs>`;
+ s+=d.view?`<rect x="${d.view[0]}" y="${d.view[1]}" width="${d.view[2]}" height="${d.view[3]}" fill="#101c14"/>`:`<rect y="${VTt}" width="${VW}" height="${VH-VTt}" fill="#101c14"/>`;
  if(d.mini){const v=d.view,g=d.sl==='L'?-1:1,ex=g<0?v[0]+2:v[0]+v[2]-2,tx=ex-g*16;s+=`<line x1="${ex}" x2="${ex}" y1="${v[1]}" y2="${v[1]+v[3]}" stroke="#fff" stroke-width="5"/><text x="${tx}" y="${v[1]+v[3]*.45}" fill="#ffffffbb" font-size="11" font-family="sans-serif" text-anchor="middle" transform="rotate(${g<0?-90:90} ${tx} ${v[1]+v[3]*.45})">SIDELINE</text>`}
  const ylab=(x,y,t,an)=>`<text x="${x}" y="${y}" fill="#ffffff66" font-size="9" font-family="sans-serif" text-anchor="${an||'middle'}">${t}</text>`;
- for(let k=-20;k<=12;k++){const y=LOS+k*5*YD;if(y>VTt+2&&y<VH-2)s+=`<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="#ffffff14"/>`}   // 5-yard lines
+ for(let k=-20;k<=12;k++){const y=LOS+k*5*YD;if(y>VTt+2&&y<VH-2)s+=`<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="${edit?'#ffffff38':'#ffffff14'}"/>`}   // 5-yard lines
+ if(edit){   // drawers: a faint line every yard and the yard count (5, 10, 15 ...) so route depth can be read without counting
+  for(let k=-30;k<=8;k++){if(k%5===0)continue;const y=LOS+k*YD;if(y>VTt+2&&y<VH-2)s+=`<line x1="0" x2="${VW}" y1="${y}" y2="${y}" stroke="#ffffff0d"/>`}
+  const lx=d.mini&&d.view?(d.sl==='L'?[d.view[0]+d.view[2]-16]:[d.view[0]+16]):[18,VW-18];
+  for(let k=-6;k<0;k++){const y=LOS+k*5*YD;if(y>VTt+8&&y<VH-2)for(const x of lx)s+=`<text x="${x}" y="${y-3}" fill="#ffffffc0" font-size="12" font-weight="700" font-family="sans-serif" text-anchor="middle">${-k*5}</text>`}}
  // numbers: 6 ft tall, top 9 yards in, bottom 7 yards in, both sides
  s+=`<line x1="1" x2="1" y1="${VTt}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/><line x1="${VW-1}" x2="${VW-1}" y1="${VTt}" y2="${VH}" stroke="#ffffff77" stroke-width="2"/>`;
  // hash marks, a tick every yard, longer every 5
@@ -457,7 +463,7 @@ function standAt(d,k){const h=(d.sh||[]).find(h=>h.k==='pos'&&h.p===k),t=d.t[k];
 /* numbering when a formation has fewer receivers than the concept has numbers (20p): backs on the field (B before T) fill the gap, then everyone is numbered left to right. Same rule as the route engine. */
 function fillOrd(d,side,need){const ord=rcvOrder(d,side);if(need>ord.length){const bk=PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df&&standAt(d,k));while(ord.length<need&&bk.length)ord.push(bk.shift());ord.sort((a,b)=>side==='R'?standAt(d,b).x-standAt(d,a).x:standAt(d,a).x-standAt(d,b).x)}return ord}
 function rcvOrder(d,side){return RCVK.filter(k=>d.t[k]&&d.t[k].on).map(k=>({k,p:standAt(d,k)})).sort((a,b)=>side==='R'?b.p.x-a.p.x:a.p.x-b.p.x).map(x=>x.k)}
-function rdCtx(d){return{YD,LOS,VW,VT:d.mini&&d.view?d.view[1]:VT,HASHX,HASHR,cx:d.mini&&d.t.Q?d.t.Q.x:((d.t.C&&d.t.C.x)||HASHX),all:SK.filter(k=>k!=='Q'&&d.t[k]&&d.t[k].on&&!d.t[k].df),lab:k=>lab(k),grp:{WR:PSW,TE:PST,RB:PSR},keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
+function rdCtx(d){return{YD,LOS,VW,VT:vtOf(d),HASHX,HASHR,cx:d.mini&&d.t.Q?d.t.Q.x:((d.t.C&&d.t.C.x)||HASHX),all:SK.filter(k=>k!=='Q'&&d.t[k]&&d.t[k].on&&!d.t[k].df),lab:k=>lab(k),grp:{WR:PSW,TE:PST,RB:PSR},keys:RCVK.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),backs:PSR.filter(k=>d.t[k]&&d.t[k].on&&!d.t[k].df),pos:k=>standAt(d,k)}}
 function rdBank(n){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(n),t=GL.active(g,'route').find(x=>[x.name,...(x.aliases||[])].some(a=>lc(a)===q));return t?{sentence:(t.meaning&&t.meaning.text)||'',rt:t.rt||null}:null}
 /* a hand-drawn record only counts when it has routes in it: an empty one (saved with nothing drawn) must not hide the written definition */
 const hasRt=t=>!!(t&&t.rt&&(t.type==='route'?t.rt.pts&&t.rt.pts.length>1:(t.rt.routes||[]).length));
@@ -922,7 +928,7 @@ function edRender(){const p=plan(),b=edB();
  </div></div>`;
  if(E.d.mini){const ed=$('ed'),cvx=$('cv');miniFit();ed.querySelectorAll('.g').forEach(g=>{const k=(g.querySelector('.k')||{}).textContent||'';if(!/^edit$/i.test(k.trim()))g.style.display='none'});   // route drawer: draw a line or freehand, nothing else
   ed.querySelectorAll('.ur').forEach(r=>{const k=(r.querySelector('.k')||{}).textContent||'';if(/^line$/i.test(k.trim())){r.querySelectorAll('button').forEach(b=>{if(!/^(solid|dotted|arrow|curve)$/.test(b.dataset.e))b.style.display='none'});return}if(!/tap to/i.test(k)){r.style.display='none';return}r.querySelectorAll('button').forEach(b=>{if(!/^(mm|ml|mf)$/.test(b.dataset.e))b.style.display='none';if(b.dataset.e==='mm')b.textContent='Edit line'});const sl=E.d.sl||'';r.querySelector('.chips').insertAdjacentHTML('beforeend','<span class="note" style="margin:0 4px 0 10px">Sideline</span>'+[['L','Left'],['R','Right']].map(([v,l])=>`<button class="chip ${sl===v?'on':''}" data-e="sl" data-v="${v}">${l}</button>`).join('')+'<span class="note" style="margin:0 4px 0 10px">Runs by</span>'+['WR','RB','TE'].map(v=>`<button class="chip ${(E.d.pos||'WR')===v?'on':''}" data-e="rp" data-v="${v}">${v}</button>`).join(''))})}}
-function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max((E.d.mini&&E.d.view?E.d.view[1]:VT)+8,Math.min(VH-8,Math.round(r.y)))}}
+function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max(vtOf(E.d)+8,Math.min(VH-8,Math.round(r.y)))}}
 function finishLine(){if(E.cur&&E.cur.pts.length>1){snap();E.d.l.push(E.cur);convShift()}E.cur=null}
 function redrawCanvas(){const cv=$('cv');if(cv)cv.innerHTML=svgOf(E.d,E.sel,E.cur,E.selL)}
 const edDown=e=>{const cv=e.target.closest('#cv');if(!cv||!E)return;let g=e.target.closest('[data-k]');const p0=pt(e);
@@ -972,10 +978,10 @@ function pendDrag(q){const p0=pt(q.e),g=q.g,k=g&&g.dataset.k,cv=$('cv');
  const t=E.sel&&E.d.t[E.sel],st=t&&t.on?[t.x,t.y]:null;E.cur={pts:st?[st]:[[p0.x,p0.y]],dot:E.dot,arrow:E.arrow&&!E.blk,blk:E.blk,curve:!!E.curve,col:E.col,free:1};E.selL=null;E.drag={kind:'free',p0};redrawCanvas()}
 $('ed').addEventListener('pointermove',e=>{if(E&&E.pend){const q=E.pend;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>8){E.pend=null;pendDrag(q)}else return}if(!E||!E.drag)return;const d=E.drag,p1=pt(e),dx=p1.x-d.p0.x,dy=p1.y-d.p0.y;
  if(d.kind==='free'){const P=E.cur&&E.cur.pts,l=P&&P[P.length-1];if(l&&Math.hypot(p1.x-l[0],p1.y-l[1])>=4){P.push([p1.x,p1.y]);redrawCanvas()}return}
- if(d.kind==='sh'){const H=E.d.sh[d.si];H.x=Math.max(16,Math.min(VW-16,d.ox+dx));H.y=Math.max(VT+18,Math.min(VH-16,d.oy+dy));if(H.k==='pos'){const L=E.d.l.find(l=>l.mv===H.p);if(L)L.pts[L.pts.length-1]=[H.x,H.y]}}
+ if(d.kind==='sh'){const H=E.d.sh[d.si];H.x=Math.max(16,Math.min(VW-16,d.ox+dx));H.y=Math.max(vtOf(E.d)+18,Math.min(VH-16,d.oy+dy));if(H.k==='pos'){const L=E.d.l.find(l=>l.mv===H.p);if(L)L.pts[L.pts.length-1]=[H.x,H.y]}}
  else if(d.kind==='pt')E.d.l[d.li].pts[d.pi]=[p1.x,p1.y];
- else if(d.kind==='ln'){const xs=d.orig.map(q=>q[0]),ys=d.orig.map(q=>q[1]),mx=Math.max(8-Math.min(...xs),Math.min(VW-8-Math.max(...xs),dx)),my=Math.max(VT+8-Math.min(...ys),Math.min(VH-8-Math.max(...ys),dy));E.d.l[d.li].pts=d.orig.map(q=>[q[0]+mx,q[1]+my])}
- else{for(const k in d.start){const s0=d.start[k],t=E.d.t[k];t.x=Math.max(8,Math.min(VW-8,s0.x+dx));t.y=Math.max(VT+8,Math.min(VH-8,s0.y+dy))}if(d.anc)followAnchors(E.d,d.anc,d.start)}
+ else if(d.kind==='ln'){const xs=d.orig.map(q=>q[0]),ys=d.orig.map(q=>q[1]),mx=Math.max(8-Math.min(...xs),Math.min(VW-8-Math.max(...xs),dx)),my=Math.max(vtOf(E.d)+8-Math.min(...ys),Math.min(VH-8-Math.max(...ys),dy));E.d.l[d.li].pts=d.orig.map(q=>[q[0]+mx,q[1]+my])}
+ else{for(const k in d.start){const s0=d.start[k],t=E.d.t[k];t.x=Math.max(8,Math.min(VW-8,s0.x+dx));t.y=Math.max(vtOf(E.d)+8,Math.min(VH-8,s0.y+dy))}if(d.anc)followAnchors(E.d,d.anc,d.start)}
  redrawCanvas()});
 const endDrag=()=>{if(E&&E.drag&&E.drag.kind==='free'){E.drag=null;finishFree();E.sel=null;E.selL=null;E.selS=null;redrawCanvas();edRender();return}if(E&&E.drag){const dg=E.drag,k=dg.kind;E.drag=null;if(E.hist.length&&JSON.stringify(E.d)===E.hist[E.hist.length-1]){E.hist.pop();if(k==='tok'&&dg.was){E.sel=null;redrawCanvas()}if(dg.tapEdit){edRender();return txtEdit(dg.si)}}else{E.sel=null;if(k!=='pt'&&k!=='ln')E.selL=null;E.selS=null;redrawCanvas()}edRender()}};
 $('ed').addEventListener('pointerdown',e=>{if(!E||!e.target.isConnected||e.target.closest('button,.chip,.sw,input,#cv,.fh'))return;if(E.sel||E.selL!=null||E.selS!=null){E.sel=null;E.selL=null;E.selS=null;E.cur=null;redrawCanvas();edRender()}});
