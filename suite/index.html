@@ -445,7 +445,10 @@ function signInModal(){const s=SUITESYNC.status();
  $('ss').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.setup($('su').value,$('sp').value.trim().toLowerCase(),$('sn2').value,$('sc').value,$('sa').value);$('se').style.color='var(--ok)';$('se').textContent='Program set. Now tap Sign in.'}catch(e){$('se').style.color='';$('se').textContent=e.message}}}
 (()=>{let x0=null,y0=null;const h=$('home');h.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  h.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))setSide(dx<0?'D':'O')},{passive:true})})();
-SUITESYNC.onChange(()=>{renderHome();gateCheck();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
+/* Tool pages read the program once when they load. If the signed-in program changes (sign in, sign out, switch), drop the loaded pages so they reload for the new program instead of showing the old one's glossary and gameplan. */
+const pkey=()=>{const s=SUITESYNC.status();return s.signedIn&&s.program?s.program:'demo'};let PKEY=pkey();
+function resetFrames(){for(const k in made){try{made[k].remove()}catch(e){}delete made[k]}if(document.body.classList.contains('tool'))goHome()}
+SUITESYNC.onChange(()=>{const k=pkey();if(k!==PKEY){PKEY=k;resetFrames()}renderHome();gateCheck();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
 frame(TOOLS[0]); // load the Almanac in the background so it is ready (and so sync can reach it)
 let start='';try{start=localStorage.getItem('suite_tab')||''}catch(e){}
 renderHome();gateCheck();   // the app always opens on the home page
