@@ -65,9 +65,9 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
   if(/hinge|slam/.test(a)){   // slam: step into the gap on his play side (the one the pull left), open back, shut it
    const nb=ol.filter(k=>(t[k].x-p.x)*s>2).sort((x,y)=>Math.abs(t[x].x-p.x)-Math.abs(t[y].x-p.x))[0],gxs=nb?(p.x+t[nb].x)/2:p.x+s*OLSP*.55;
    L.push({pts:[[p.x,p.y],[Math.round(gxs+s*.05*YD),Math.round(p.y-.3*YD)],[Math.round(gxs+s*.25*YD),Math.round(p.y-.65*YD)],[Math.round(gxs+s*.15*YD),Math.round(p.y-1.5*YD)]],curve:true,blk:1,col:'#ffffff'});return}   // curved: step inside to the gap, then drive up into it
-  if(/flip|press/.test(a)){   // flip: hook and reach the man head-up to the outside; press: drive him to the sideline
+  if(/flip|press/.test(a)){   // flip: hook and reach the man head-up to the outside, the last leg level so the block cap stands just short of him; press: drive him to the sideline
    const q=T||near(dl.filter(z=>(z.x-p.x)*s>-4),p.x+s*OLSP*.6,LOS-2*YD,OLSP*1.2)||spot(p.x+s*.9*OLSP,LOS-1.6*YD);
-   if(/flip/.test(a))L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*16),Math.round(q.y+10)],[Math.round(q.x+s*4),Math.round(q.y+1)]],curve:true,blk:1,col:'#ffffff'});
+   if(/flip/.test(a))L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*34),Math.round(q.y+12)],[Math.round(q.x+s*26),Math.round(q.y)],[Math.round(q.x+s*14),Math.round(q.y)]],curve:true,blk:1,col:'#ffffff'});
    else L.push({pts:[[Math.round(p.x+s*8),Math.round(p.y-8)],[Math.round(q.x+s*9),Math.round(q.y+9)]],blk:1,col:'#ffffff'});return}
   if(/^down/.test(a)&&(m=(r.tg||'').match(/(?:^|\s)(?:the\s+)?([abcd])\s+gap/))&&!/backside|\bbs\b/.test(r.tg)){   // Gap, On, Double, Down, Climb
    const dirD=-s,gxp=gx[m[1]],g1=near(dl,gxp,LOS-2*YD,.52*OLSP),on=near(dl,p.x,LOS-2*YD,.35*OLSP);
