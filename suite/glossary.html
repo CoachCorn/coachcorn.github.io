@@ -274,8 +274,9 @@ function boxVals(box){const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e
 function rbDraw(box){const host=box.querySelector('#rb_svg');if(!host||typeof svgOf!=='function'||typeof olDraw!=='function')return;
  const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());
  const s=/left/.test(v.poa)?-1:1,d=baseDraw();addDefense(d.t,'4-3-4');
- Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).forEach((k,i)=>{const l=v[k],al=v['l_'+k.slice(2)]||(i===0?'onp':'');if(!al||!d.t[l])return;   /* where this tight end stands: on or off the ball, playside or backside */
-  const ps=/p$/.test(al)?s:-s,off=/^off/.test(al),tk=d.t[ps>0?'RT':'LT'];d.t[l].x=off&&tk?tk.x:(ps>0?343:127);d.t[l].y=LOS+(off?Math.round(1.6*YD):0);d.t[l].on=1});
+ Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).forEach((k,i)=>{const l=v[k],id=k.slice(2);if(!l||!d.t[l])return;   /* a tight end is a chip you drag: his spot is kept as (steps from the center toward the play side, y) so it flips with the play side */
+  const tp=(box._tp||{})[id],cx=d.t.C?d.t.C.x:235;let x,y;if(tp){x=cx+s*tp[0];y=tp[1]}else{const ps=i>0?-s:s;x=ps>0?343:127;y=LOS}
+  d.t[l].x=Math.round(x);d.t[l].y=Math.round(y);d.t[l].on=1});
  d.l=[];try{olDraw(d,olMerge(MAD.run.f(v),tagTexts(box)),s)}catch(e){}
  const ol=OLK.filter(k=>d.t[k].on).sort((a,b)=>d.t[a].x-d.t[b].x),sel=box.dataset.sel||'',K=s>0?{PST:ol[4],PSG:ol[3],C:ol[2],BSG:ol[1],BST:ol[0]}:{PST:ol[0],PSG:ol[1],C:ol[2],BSG:ol[3],BST:ol[4]};
  {const nt=box.querySelector('#rb_tgnote');if(nt){const ov=olMerge.hit||[];nt.textContent=ov.length?'Tags replace the table for: '+[...new Set(ov)].join(', '):''}}
@@ -339,31 +340,37 @@ const MAD={
   <div>${mSel('rb',['T','B','Q'])} aims at ${mSel('aim',RAIM.map(a=>a[0]),'(type your own)')} ${mIn('aimx','or type your own',170)}</div>
   <div>Read ${mIn('read','(optional) e.g. backside end',200)}</div>
   <table class="rbt"><thead><tr><th>Lineman</th><th>Verb</th><th>With</th><th>Target</th><th></th></tr></thead><tbody>${OLB.map(k=>rbRow(k,ORDN[k])).join('')}</tbody><tbody id="rb_te"></tbody></table>
-  <button type="button" class="btn" id="rb_note_te" aria-pressed="false" style="min-height:32px;padding:4px 10px">No TE (10p)</button> <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ 2nd TE (12p)</button> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
+  <button type="button" class="btn" id="rb_addte" style="min-height:32px;padding:4px 10px">+ Add TE</button> <span class="note">Adds a TE chip to the picture. Drag him where he lines up, then give him a verb.</span> <span class="note">Leave a verb blank to skip that lineman. Auto means the app works out the target from his job. Pick a target only when it changes the play; a target you pick (like the 3 tech) overrules the automatic one.</span>
   <div class="lab" style="margin-top:10px">Tags on this play <span class="note">(preview only; a tag replaces the table's rule for the players it names)</span></div><div id="rb_tags"></div><div class="note" id="rb_tgnote"></div>
   <div class="lab" style="margin-top:10px">Or type it</div>
   <textarea id="rb_type" rows="4" style="width:100%" placeholder="PST, PSG, combo down to Mike&#10;C block back on 3T&#10;BSG pull wrap to Hawk&#10;BST slam"></textarea>
   <div class="note" id="rb_und" style="margin:4px 0"></div><button type="button" class="btn" id="rb_apply">Apply to table</button>
-  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b><button type="button" class="btn" id="rb_live" aria-pressed="false">Edit live</button></div>
-  <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes.</div></div></div></div>`,
+  </div><div class="rbright"><div style="display:flex;justify-content:space-between;align-items:center"><b>Live preview</b></div>
+  <div id="rb_svg" style="margin-top:6px"></div><div class="note" id="rb_note">Generic 4-3 front. Tap a lineman's row to see where he goes, then tap a defender to make him the target. Drag a TE chip to move him.</div></div></div></div>`,
   f:v=>{const aim=v.aimx||(RAIM.find(a=>a[0]===v.aim)||[])[1]||'the hole';let o=`${v.sch} to the ${v.poa}. ${v.rb} aims at ${aim}.${v.read?' Read '+v.read+'.':''}`;
    const rows=[...OLB.map(k=>[k,k]),...Object.keys(v).filter(k=>/^p_te\d+$/.test(k)).map(k=>[v[k],k.slice(2)])];
    rows.forEach(([who,id])=>{const a=OLV[OLVN[String(v['a_'+id]||'').toLowerCase()]];if(!who||!a)return;const cb=(a[6]||a[0])==='Combo',w=cb&&v['w_'+id]?' '+v['w_'+id]:'',fr=cb&&v['f_'+id]?' from '+v['f_'+id]:'',tg=v['t_'+id]?((a[2]&&(w||fr))?' '+a[2]+' ':' ')+v['t_'+id]:'';o+=` ${who} ${a[1]}${w}${fr}${tg}.`});return o},
-  after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');box.dataset.note='';const nb=box.querySelector('#rb_note_te');if(nb){nb.setAttribute('aria-pressed','false');nb.classList.remove('pri')}tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet())+'<br><select data-m="l_'+id+'" style="max-width:100%;margin-top:4px"><option value="">Lines up: default</option><option value="onp">On the ball, playside</option><option value="offp">Off the ball, playside</option><option value="onb">On the ball, backside</option><option value="offb">Off the ball, backside</option></select>',1));const r=tb.lastElementChild;if(tb.children.length===1){const x=r.querySelector('[data-rbx]');if(x)x.remove()}const set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);if(id==='te0')set('l','onp');set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
+  after:(box,pv,t)=>{let n=0;box.dataset.sel='PST';const add=(who,a,w,tg,fr)=>{const id='te'+(n++),tb=box.querySelector('#rb_te');box.dataset.note='';const nb=box.querySelector('#rb_note_te');if(nb){nb.setAttribute('aria-pressed','false');nb.classList.remove('pri')}tb.insertAdjacentHTML('beforeend',rbRow(id,'Tight end '+mSel('p_'+id,teLet())+'<div class="note" style="margin:2px 0 0">drag him on the picture</div>',1));const r=tb.lastElementChild;const set=(k,x)=>{const e=r.querySelector(`[data-m="${k}_${id}"]`);if(e&&x)e.value=x};set('p',who);set('a',a);rbSync(box);set('w',w);set('f',fr);set('t',tg);rbSync(box);pv();rbDraw(box)};
    box.addEventListener('change',e=>{if(e.target.id==='rb_tgsel'&&e.target.value){box.dataset.tags=((box.dataset.tags||'')+'|'+e.target.value).replace(/^\|/,'');rbTags(box);rbDraw(box)}});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-tgx]');if(x){box.dataset.tags=(box.dataset.tags||'').split('|').filter(n=>n&&n!==x.dataset.tgx).join('|');rbTags(box);rbDraw(box)}});
    rbTags(box);
    box._addTe=add;
-   /* the M tight end is always on the table; No TE (10p) takes him off, and a second TE (12p) is one more row */
-   const noTe=box.querySelector('#rb_note_te'),tbx=box.querySelector('#rb_te');
+   /* no tight end until you add one; each Add TE puts a chip on the picture and a row on the table */
    box.querySelector('#rb_addte').onclick=()=>{const used=[...box.querySelectorAll('[data-m^="p_te"]')].map(e=>e.value);add(teLet().find(l=>!used.includes(l))||teLet()[0])};
-   noTe.onclick=()=>{const on=noTe.getAttribute('aria-pressed')!=='true';if(on){tbx.innerHTML='';noTe.setAttribute('aria-pressed','true');noTe.classList.add('pri');box.dataset.note='1';pv();rbDraw(box)}else add(teLet()[0])};
-   add(teLet()[0]);
    const und=()=>{$('rb_und').innerHTML=rbExplain(rbTyped($('rb_type').value))};$('rb_type').addEventListener('input',und);
    $('rb_apply').onclick=()=>{const it=rbTyped($('rb_type').value),k=rbApply(box,it);und();pv();rbDraw(box);toast(k?'Applied to the table':'Nothing to apply')};
-   $('rb_live').onclick=()=>{const on=box.dataset.live!=='1';box.dataset.live=on?'1':'';$('rb_live').setAttribute('aria-pressed',on);$('rb_live').classList.toggle('pri',on);$('rb_note').textContent=on?'Edit live: pick a lineman, then tap a defender to make him the target.':'Generic 4-3 front. Tap a lineman\'s row to see where he goes.'};
-   $('rb_svg').addEventListener('click',e=>{if(box.dataset.live!=='1')return;const g=e.target.closest('[data-k]'),d=$('rb_svg')._d;if(!g||!d||!d.t[g.dataset.k]||!d.t[g.dataset.k].df)return;const L=String(d.t[g.dataset.k].lab||'').toUpperCase(),row=box.querySelector(`.rbt tr[data-rid="${box.dataset.sel}"]`),sel=row&&row.querySelector('[data-m^="t_"]');
+   $('rb_svg').addEventListener('click',e=>{if(box._dragged){box._dragged=0;return}const g=e.target.closest('[data-k]'),d=$('rb_svg')._d;if(!g||!d||!d.t[g.dataset.k]||!d.t[g.dataset.k].df)return;const L=String(d.t[g.dataset.k].lab||'').toUpperCase(),row=box.querySelector(`.rbt tr[data-rid="${box.dataset.sel}"]`),sel=row&&row.querySelector('[data-m^="t_"]');
     if(!sel||sel.disabled){toast('Pick a verb for that lineman first');return}const cand=['the '+L,L==='DE'?'the DE':'',L==='NT'?'the nose':''].filter(Boolean),o=cand.find(c=>[...sel.options].some(x=>x.value===c));if(!o){toast('That defender is not a target option for this verb');return}sel.value=o;pv();rbDraw(box)});
+   /* drag a tight end chip anywhere on the picture; he snaps onto the line or one step off it */
+   $('rb_svg').style.touchAction='none';
+   $('rb_svg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-k]'),d=$('rb_svg')._d,sv=$('rb_svg').querySelector('svg');if(!g||!d||!sv)return;const k=g.dataset.k,row=[...box.querySelectorAll('[data-m^="p_te"]')].find(x=>x.value===k);if(!row||!d.t[k]||d.t[k].df)return;
+    const id=row.dataset.m.slice(2),at=ev=>{const v=$('rb_svg').querySelector('svg'),pt=v.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(v.getScreenCTM().inverse())};
+    box.dataset.sel=id;box._tp=box._tp||{};let moved=0;
+    const mv=ev=>{const q=at(ev),s=/left/.test((box.querySelector('[data-m=poa]')||{}).value||'')?-1:1,cx=d.t.C?d.t.C.x:235;moved=1;
+     let y=Math.max(LOS-.5*YD,Math.min(LOS+5*YD,q.y));if(Math.abs(y-LOS)<.5*YD)y=LOS;else if(Math.abs(y-(LOS+1.6*YD))<.4*YD)y=LOS+Math.round(1.6*YD);
+     box._tp[id]=[Math.round((Math.max(24,Math.min(VW-24,q.x))-cx)*s),Math.round(y)];rbDraw(box)},
+     up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);if(moved)box._dragged=1;rbSync(box);rbDraw(box);pv()};
+    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);e.preventDefault()});
    box.addEventListener('click',e=>{const x=e.target.closest('[data-rbx]');if(x){const r=x.closest('tr');if(box.dataset.sel===r.dataset.rid)box.dataset.sel='PST';r.remove();pv();rbSync(box);rbDraw(box);return}
     const r=e.target.closest('.rbt tr[data-rid]');if(r){box.dataset.sel=r.dataset.rid;rbSync(box);rbDraw(box)}});
    box.addEventListener('change',e=>{if(e.target.dataset.m==='sch'){const a=box.querySelector('[data-m=aim]');if(a&&!box.querySelector('[data-m=aimx]').value)a.value=/Gap/.test(e.target.value)?RAIM[2][0]:RAIM[0][0]}rbMirror(box,e.target);rbSync(box);rbDraw(box)});
