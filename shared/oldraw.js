@@ -8,7 +8,8 @@ let OLRX=olRxBuild('');
 const OLSENT={'Pull trap':'pulls and traps','Pull wrap':'pulls and wraps for','Combo':'combos','Down':'down blocks','Slam':'slams','Solo':'solos','Flip':'flips','Press':'presses','Insert':'inserts for','Kick out':'kicks out'};
 let OLCUS={};
 function olCustom(m){OLCUS=m||{};OLRX=olRxBuild(Object.keys(OLCUS).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')).join('|')+(Object.keys(OLCUS).length?'|':''))}
-const unlab=k=>{if(/^(PST|PSG|BSG|BST|C|LT|LG|RG|RT|PS TE|BS TE)$/.test(k))return k;for(const sl of [...PSW,...PST,...PSR])if(lab(sl)===k)return sl;return k};
+/* a letter can name two slots (his Y is labeled M in 10p while the TE is M too): with the drawing in hand, take the one that is on the field */
+const unlab=(k,t)=>{if(/^(PST|PSG|BSG|BST|C|LT|LG|RG|RT|PS TE|BS TE)$/.test(k))return k;let first=null;for(const sl of [...PSW,...PST,...PSR])if(lab(sl)===k){if(!t||(t[sl]&&t[sl].on&&!t[sl].df))return sl;first=first||sl}return first||k};
 function olRules(text){return String(text||'').split(/\.\s+|\.$|;\s*|\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(OLRX);return m?{p:m[1].toUpperCase(),a:m[2].toLowerCase(),w:(m[3]||'').toUpperCase(),fr:(m[4]||'').toLowerCase(),tg:(m[5]||'').toLowerCase()}:null}).filter(Boolean)}
 /* tags: a tag's meaning is block sentences ("M blocks back."). A tag rule for a player replaces the play's rule for that player; later tags win. olMerge.hit lists who was replaced. */
 function olMerge(base,tags){const sp=x=>String(x||'').split(/\.\s+|\.$|;\s*|\n/).map(x=>x.trim()).filter(Boolean),pl=x=>{const m=x.match(OLRX);return m?m[1].toUpperCase():null};let out=sp(base);olMerge.hit=[];
@@ -16,7 +17,7 @@ function olMerge(base,tags){const sp=x=>String(x||'').split(/\.\s+|\.$|;\s*|\n/)
 function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.length)return 0;
  const ol=OLK.filter(k=>t[k]&&t[k].on).sort((a,b)=>t[a].x-t[b].x);if(ol.length<5)return 0;const C=t.C,ps=s>0?ol.slice(3):ol.slice(0,2).reverse(),bs=s>0?ol.slice(0,2).reverse():ol.slice(3);
  const teK=sd=>['Y','M','A','F','H'].filter(k=>{const q=t[k],tk=t[sd>0?ps[1]:bs[1]],o=sd>0?s:-s;return q&&q.on&&!q.df&&Math.abs(q.y-LOS)<1.6*YD&&(q.x-tk.x)*o>0&&Math.abs(q.x-tk.x)<OLSP*2.2}).sort((a,b)=>Math.abs(t[a].x-t[ps[1]].x)-Math.abs(t[b].x-t[ps[1]].x))[0];
- const KEY={PSG:ps[0],PST:ps[1],BSG:bs[0],BST:bs[1],C:'C','PS TE':teK(1),'BS TE':teK(-1)},key=k=>k in KEY?KEY[k]:unlab(k),P=k=>key(k)&&t[key(k)]&&t[key(k)].on?t[key(k)]:null;
+ const KEY={PSG:ps[0],PST:ps[1],BSG:bs[0],BST:bs[1],C:'C','PS TE':teK(1),'BS TE':teK(-1)},key=k=>k in KEY?KEY[k]:unlab(k,t),P=k=>key(k)&&t[key(k)]&&t[key(k)].on?t[key(k)]:null;
  const te=KEY['PS TE']?t[KEY['PS TE']]:null;
  const gx={a:(C.x+t[ps[0]].x)/2,b:(t[ps[0]].x+t[ps[1]].x)/2,c:te?(t[ps[1]].x+te.x)/2:t[ps[1]].x+s*OLSP*.55,d:(te?te.x:t[ps[1]].x+s*OLSP)+s*OLSP*.55},
   bte=KEY['BS TE']?t[KEY['BS TE']]:null,bgx={a:(C.x+t[bs[0]].x)/2,b:(t[bs[0]].x+t[bs[1]].x)/2,c:bte?(t[bs[1]].x+bte.x)/2:t[bs[1]].x-s*OLSP*.55,d:(bte?bte.x:t[bs[1]].x-s*OLSP)-s*OLSP*.55},
