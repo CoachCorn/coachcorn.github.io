@@ -40,7 +40,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:560px}
 th,td{border:1px solid var(--line);padding:0;vertical-align:middle}
 th{background:#111c28;text-align:center}
 th .h{padding:7px 8px;font-weight:800;text-transform:uppercase;font-size:13px;cursor:pointer}
-th .s{font-weight:500;color:var(--mut);font-size:11px;text-transform:none;display:block;min-height:13px}
+th .pp{display:inline-block;max-width:100%;text-transform:none}th .s{font-weight:500;color:var(--mut);font-size:11px;text-transform:none;display:block;min-height:13px}
 th.rl{width:92px}
 td.c{height:46px;cursor:pointer}td.c:active{background:#223140}
 td .cc{padding:6px 8px;min-height:44px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -127,6 +127,7 @@ addEventListener('storage',e=>{if(e.key==='suite_sync'){let n=false;try{const x=
 const KEY='gameplan_v1_'+PROGRAM;
 const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pw=x=>esc(x).replace(/\([^)]*\)/g,m=>'<span class="pp">'+m+'</span>');
 const uid=p=>p+Math.random().toString(36).slice(2,8);
 const clone=o=>JSON.parse(JSON.stringify(o));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
@@ -271,7 +272,7 @@ function render(){const p=plan();
   <div class="bm"><div class="thumb" data-a="draw">${svgOf(b.draw)}<span class="tag">Edit drawing</span></div>
    <div class="pd"><div class="k">Predicted defense</div>${pdHTML(b,sc)}${blockHint(b,sc)}<div style="margin-top:6px"><label class="note">Note</label><input data-pd="box" value="${esc((b.pd||{}).box)}" placeholder="Anything you want to remember (box count, a tell)" style="width:100%;padding:6px"></div></div></div>
   <div class="tw"><table><colgroup><col style="width:92px">${p.cols.map(()=>'<col>').join('')}</colgroup>
-   <tr><th class="rl"></th>${p.cols.map((c,ci)=>`<th><div class="h" data-ch="${ci}">${esc(c.head)||'&nbsp;'}<span class="s">${esc(c.sub)}</span></div></th>`).join('')}</tr>
+   <tr><th class="rl"></th>${p.cols.map((c,ci)=>`<th><div class="h" data-ch="${ci}">${pw(c.head)||'&nbsp;'}<span class="s">${pw(c.sub)}</span></div></th>`).join('')}</tr>
    ${p.rows.map((r,ri)=>`<tr><td class="rl" data-rh="${ri}">${esc(r.label)}</td>${p.cols.map(c=>`<td class="c" data-cell="${r.id}|${c.id}">${cellHTML(b.cells[r.id+'|'+c.id],b)}</td>`).join('')}</tr>`).join('')}
   </table></div></div>`}).join(''):'<div class="empty">No formations yet. Tap <b>+ Formation</b>.</div>');
 }
@@ -946,7 +947,7 @@ function edRender(){const p=plan(),b=edB();
    <div class="note" style="margin-top:6px">Tags and the standard are saved on this formation in your glossary, so picking it later fills them in.</div></div>
  </div></div>`;
  if(E.d.mini){const ed=$('ed'),cvx=$('cv');miniFit();ed.querySelectorAll('.g').forEach(g=>{const k=(g.querySelector('.k')||{}).textContent||'';if(!/^edit$/i.test(k.trim()))g.style.display='none'});   // route drawer: draw a line or freehand, nothing else
-  ed.querySelectorAll('.ur').forEach(r=>{const k=(r.querySelector('.k')||{}).textContent||'';if(/^line$/i.test(k.trim())){r.querySelectorAll('button').forEach(b=>{if(!/^(solid|dotted|arrow|curve)$/.test(b.dataset.e))b.style.display='none'});return}if(!/tap to/i.test(k)){r.style.display='none';return}r.querySelectorAll('button').forEach(b=>{if(!/^(mm|ml|mf)$/.test(b.dataset.e))b.style.display='none';if(b.dataset.e==='mm')b.textContent='Edit line'});const sl=E.d.sl||'';r.querySelector('.chips').insertAdjacentHTML('beforeend','<span class="note" style="margin:0 4px 0 10px">Sideline</span>'+[['L','Left'],['R','Right']].map(([v,l])=>`<button class="chip ${sl===v?'on':''}" data-e="sl" data-v="${v}">${l}</button>`).join('')+'<span class="note" style="margin:0 4px 0 10px">Runs by</span>'+['WR','RB','TE'].map(v=>`<button class="chip ${(E.d.pos||'WR')===v?'on':''}" data-e="rp" data-v="${v}">${v}</button>`).join(''))})}}
+  ed.querySelectorAll('.ur').forEach(r=>{const k=(r.querySelector('.k')||{}).textContent||'';if(/^line$/i.test(k.trim())){r.querySelectorAll('button').forEach(b=>{if(!/^(solid|dotted|arrow|curve)$/.test(b.dataset.e))b.style.display='none'});return}if(!/tap to/i.test(k)){r.style.display='none';return}r.querySelectorAll('button').forEach(b=>{if(!/^(mm|ml|mf)$/.test(b.dataset.e))b.style.display='none';if(b.dataset.e==='mm')b.textContent='Edit line'});const sl=E.d.sl||'';r.querySelector('.chips').insertAdjacentHTML('beforeend','<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:10px"><span class="note" style="margin:0">Sideline</span>'+[['L','L'],['R','R']].map(([v,l])=>`<button class="chip ${sl===v?'on':''}" data-e="sl" data-v="${v}" title="${v==='L'?'Left':'Right'} sideline">${l}</button>`).join('')+'</span><span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:10px"><span class="note" style="margin:0">Runs by</span>'+['WR','RB','TE'].map(v=>`<button class="chip ${(E.d.pos||'WR')===v?'on':''}" data-e="rp" data-v="${v}">${v}</button>`).join('')+'</span>')})}}
 function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max(vtOf(E.d)+8,Math.min(VH-8,Math.round(r.y)))}}
 function finishLine(){if(E.cur&&E.cur.pts.length>1){snap();E.d.l.push(E.cur);convShift()}E.cur=null}
 function redrawCanvas(){const cv=$('cv');if(cv)cv.innerHTML=svgOf(E.d,E.sel,E.cur,E.selL)}
