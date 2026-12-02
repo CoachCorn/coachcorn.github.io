@@ -245,7 +245,8 @@ const tagLab=k=>{for(const [n,df] of [['pWR',['X','Z','H','Y']],['pTE',['M','A',
 const tagBank=n=>{const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(n),t=(G?G.terms:[]).find(x=>x.type==='route'&&x.status==='active'&&[x.name,...(x.aliases||[])].some(a=>lc(a)===q));return t?{sentence:tagMeaning(t),rt:t.rt||null}:null};
 function tagCard(t){const tx=tagMeaning(t),uses=(t.uses&&t.uses.length?t.uses:['run','pass']),dim=t.status==='retired'?'opacity:.45;':'';let kind='',draw='',changes='',why='';
  try{const rr=typeof olRules==='function'?olRules(tx):[];
-  if(rr.length){kind='Run tag';const d=baseDraw();addDefense(d.t,'4-3-4');d.l=[];olDraw(d,tx,1);d.mini=0;draw=tagCrop(svgOf(d,''),60,LOS-6*YD,VW-120,12*YD);changes='Changes: '+[...new Set(rr.map(r=>r.p))].join(', ')}
+  if(t.rt&&t.rt.kind==='run'&&t.rt.thumb){kind='Run tag';draw=tagCrop(t.rt.thumb,60,LOS-6*YD,VW-120,12*YD);changes='Hand drawn on a run formation'}
+  else if(rr.length){kind='Run tag';const d=baseDraw();addDefense(d.t,'4-3-4');d.l=[];olDraw(d,tx,1);d.mini=0;draw=tagCrop(svgOf(d,''),60,LOS-6*YD,VW-120,12*YD);changes='Changes: '+[...new Set(rr.map(r=>r.p))].join(', ')}
   else if(typeof rdTag==='function'&&tx){const d=baseDraw();d.l=[];const KS=['X','Z','H','Y','M','A','F','B','T'],on0=KS.filter(k=>d.t[k]&&d.t[k].on);KS.forEach(k=>{if(d.t[k]&&!d.t[k].df)d.t[k].on=1});
    const c={YD,LOS,VW,VT,HASHX,HASHR,cx:(d.t.C&&d.t.C.x)||HASHX,all:KS.filter(k=>d.t[k]),keys:KS.filter(k=>d.t[k]),backs:['B','T'].filter(k=>d.t[k]),lab:tagLab,ref:{tagged:'X',pinched:'Z'},grp:{WR:['X','Z','H','Y'],TE:['M','A','F'],RB:['B','T']},pos:k=>({x:d.t[k].x,y:d.t[k].y})};
    const r=rdTag(c,tx,null,tagBank,t.rt);
@@ -257,7 +258,7 @@ function tagCard(t){const tx=tagMeaning(t),uses=(t.uses&&t.uses.length?t.uses:['
   ${draw?`<div style="background:#0d151e;border-radius:8px;overflow:hidden">${draw}</div>`:`<div class="note" style="padding:14px 8px;border:1px dashed var(--line);border-radius:8px">${esc(why||(tx?'No drawing: the meaning has no block sentence (like "M blocks back.") and no route (like "#1 post.").':'No meaning written yet.'))}</div>`}
   ${changes?`<div style="font-size:13px">${esc(changes)}</div>`:''}
   <div class="note" style="margin:0">${esc(tx)||'(no meaning)'}</div>
-  ${t.status==='retired'?'':`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-te="${esc(t.id)}">Edit drawing</button>${t.rt&&t.rt.pts?`<button class="btn" data-tr="${esc(t.id)}">Use the code's drawing</button>`:''}${t.rt&&t.rt.pts?'<span class="note" style="margin:0;align-self:center">hand drawn</span>':''}</div>`}
+  ${t.status==='retired'?'':`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-te="${esc(t.id)}">Edit drawing</button>${t.rt&&(t.rt.pts||t.rt.kind==='run')?`<button class="btn" data-tr="${esc(t.id)}">Use the code's drawing</button>`:''}${t.rt&&(t.rt.pts||t.rt.kind==='run')?'<span class="note" style="margin:0;align-self:center">hand drawn</span>':''}</div>`}
   <div class="note" style="margin:0">Used on: ${uses.join(' and ')}${t.aliases&&t.aliases.length?' · also called '+esc(t.aliases.join(', ')):''}</div></div>`}
 function tagCards(list){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">${list.map(tagCard).join('')}</div>`}
 const tagMeaning=t=>String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');
