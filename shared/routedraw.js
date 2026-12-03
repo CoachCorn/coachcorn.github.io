@@ -49,7 +49,14 @@ function rdDrawnAll(rt,p,c){const L=rt.lines&&rt.lines.length?rt.lines:[{pts:rt.
 
 /* "1 dig, 2 sit, 3 corner, 4 hitch" (no # signs) reads the same as "#1 dig, #2 sit, #3 corner, #4 hitch". Needs two or more numbered words so a stray "2 yds" is left alone. */
 function rdNum(t){let n=0;const u=String(t).replace(/(^|[\s,;:(])([1-4])(?:\s*[.):-]\s*|\s+)(?!yds?\b|yards?\b|x\d)(?=[a-z])/gi,(m,a,d)=>{n++;return a+'#'+d+' '});return n>=2?u:t}
+/* "Mirror of Launch": the other concept's sentence, counted from the other side (Rocket is Launch mirrored) */
+function rdMirror(text){const m=/^\s*mirror(?:ed)?\s+(?:of\s+)?(.+?)\s*\.?\s*$/i.exec(String(text||''));if(!m||typeof RDLOOK!=='function')return text;const src=RDLOOK(m[1]);if(!src||/^\s*mirror/i.test(src))return text;
+ const fl=s=>/from the (left|right)/i.test(s)?s.replace(/from the (left|right)/i,(x,w)=>'From the '+(/^l/i.test(w)?'right':'left')):'From the right: '+s,c=rdClause(src,'');
+ if(!Object.keys(c.by).length)return fl(src);return (c.base?fl(c.base)+' ':'')+Object.keys(c.by).map(k=>k+': '+fl(c.by[k])).join(' ')}
+/* the lanes a vertical aims at, outside to in: gutter = bottom of the numbers to the sideline, divide = top of the numbers to the outside blade of the near hash, middle = between the hashes */
+function rdLaneX(c,lane,lt){if(c.NT==null)return null;const YD=c.YD;if(lane==='gutter')return lt?(2*YD+c.NB)/2:c.VW-(2*YD+c.NB)/2;if(lane==='divide')return lt?(c.NT+c.HASHX-YD)/2:(c.VW-c.NT+c.HASHR+YD)/2;if(lane==='middle')return(c.HASHX+c.HASHR)/2;return null}
 function rdParse(text,st,name,bank){
+ text=rdMirror(text);
  const c=rdClause(text,st);let t=c.by[st]||c.base;
  if(!c.by[st]&&RDBUILT[st]&&RDBUILT[st].re.test(String(name||'').trim()))t=RDBUILT[st].t;   // no sentence of its own for this structure: use the built-in one
  if(!/#[1-4]\b/.test(t))t=rdNum(t);
@@ -63,12 +70,12 @@ function rdParse(text,st,name,bank){
   for(let j=0;j<seg.length;j++){const ch=seg[j];if(ch==='(')d++;else if(ch===')')d--;else if(ch==='.'&&d<=0&&(j+1>=seg.length||/\s/.test(seg[j+1]))){cut=j;break}}
   seg=seg.slice(0,cut).trim().replace(/[,;]\s*$/,'');
   const nm=seg.replace(/\(.*$/,'').trim(),low=(nm+' ').toLowerCase(),key=nm.replace(/^\d+(?:\.\d+)?\s*(?:yds?|yards?)\s*/i,'').trim();let type='',dd=0,phr=null,drawn=null;
-  const num=seg.match(RDN),nd=num?(num[2]?Math.floor((+num[1]+ +num[2])/2):+num[1]):0;
+  const num=seg.match(RDN),nd=num?(num[2]?Math.floor((+num[1]+ +num[2])/2):+num[1]):0,lm=low.match(/(^|[^a-z])(gutter|divide|middle)([^a-z]|$)/),lane=lm?lm[2]:'';
   if(/\b(then|runs?)\b/i.test(seg)&&(phr=rdPhrase(seg)))type='bank';   // a route written out in the concept sentence itself
   if(!type&&bank){const b=bank(key);if(b){if(b.rt&&b.rt.pts&&b.rt.pts.length>1){drawn=b.rt;type='bank'}else if((phr=rdPhrase(b.sentence))){if(nd)phr.depth=nd;type='bank'}}}   // drawn route wins over the bank's sentence
   if(!type){for(const [w,ty,df] of RDV){if(new RegExp('(^|[^a-z])'+w+'([^a-z]|$)').test(low)){type=ty;dd=df;break}}
-   if(nd)dd=nd;if(/vertical then fade/i.test(seg)){type='fade';dd=dd||14}}
-  o.items.push({n:h.n,name:nm,type,depth:dd,seg,phr,drawn})});
+   if(nd)dd=nd;if(/vertical then fade/i.test(seg)){type='fade';dd=dd||14}if(!type&&lane){type='vert';dd=nd||14}}
+  o.items.push({n:h.n,name:nm,type,depth:dd,seg,phr,drawn,lane:type==='vert'?lane:''})});
  return o}
 
 function rdStruct(c){const ks=(c.keys||[]),L=[],R=[];ks.forEach(k=>{const p=c.pos(k);if(!p||p.y>c.LOS+3.8*c.YD)return;(p.x<c.cx-.5*c.YD*2?L:R).push(k)});
@@ -95,7 +102,7 @@ function rdOrder(c,origin){const ks=(c.keys||[]).filter(k=>{const p=c.pos(k);ret
 function rdPts(it,p,c,o){const YD=c.YD,D=y=>Math.max(c.VT+8,c.LOS-y*YD),x=p.x,y0=p.y,mid=(c.HASHX+c.HASHR)/2,pv=rdPv(c),
   so=x<pv?-1:1,tw=-so,call=o.call==='R'?1:-1,cl=v=>Math.max(8,Math.min(c.VW-8,v)),d=it.depth||0;
  switch(it.type){
-  case'vert':return[[x,y0],[x,D(d)]];
+  case'vert':{const tx=it.lane?rdLaneX(c,it.lane,x<c.VW/2):null;return tx==null?[[x,y0],[x,D(d)]]:[[x,y0],[cl(tx),D(d)]]}
   case'hitch':return[[x,y0],[x,D(d)],[cl(x+tw*.7*YD),D(d-1)]];
   case'sit':{const h=Math.abs(x-c.HASHX)<Math.abs(x-c.HASHR)?c.HASHX:c.HASHR,tx=h+(mid>h?1:-1)*.6*YD;return[[x,y0],[x,D(d-1.5)],[cl(tx),D(d)]]}
   case'fade':return[[x,y0],[x,D(Math.min(d,10)*.6)],[cl(x+so*2.5*YD),D(d)]];
