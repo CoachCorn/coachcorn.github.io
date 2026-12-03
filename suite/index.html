@@ -121,7 +121,7 @@ body.tool #home{display:none}body.tool #bar{display:flex}body.tool #views{displa
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .err{color:var(--bad);font-size:13px;margin-top:8px}.note{color:var(--mut);font-size:12px}
 details{margin-top:14px}summary{color:var(--mut);font-size:13px}
-</style></head><body>
+</style><script src="version.js"></script></head><body>
 <div id="home">
  <div class="dbar">DEMO MODE<small>Made-up program. Sign in to see your team.</small></div>
  <div class="ph" id="ph"><div class="hd"><img src="icon-192.png" alt=""><div><div class="app" id="appn">KDNCE</div><div class="pn" id="pn2"></div><div class="dt" id="dt2"></div><div class="facts" id="facts"></div></div></div>
@@ -129,7 +129,7 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px}
  <div class="hero"><img class="k" src="icon-192.png" alt=""><div class="brand">KDNCE</div><div><span class="prog" id="pname"></span></div><div class="date" id="psub"></div><div class="swit" id="swit" role="tablist" aria-label="Side of the ball"><span class="pill"></span><button data-side="O" role="tab">Offense</button><button data-side="D" role="tab">Defense</button></div></div>
  <div class="wrap"><div class="week" id="week"></div><div class="tiles" id="tiles"></div><div id="syncline"></div></div>
 </div>
-<div id="bar"><button class="home" id="homebtn">‹ Home</button><span class="ttl" id="ttl"></span><span class="sp"></span><button class="demob" id="demob1">Demo mode</button><span class="st" id="st"></span></div>
+<div id="bar"><button class="home" id="homebtn">‹ Home</button><span class="ttl" id="ttl"></span><span class="sp"></span><button class="demob" id="demob1">Demo mode</button><span class="st" id="st"></span><span id="ver" style="font-size:11px;color:#7d8a98;letter-spacing:.04em;margin-left:8px"></span></div>
 <div id="views"></div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
@@ -459,5 +459,6 @@ let start='';try{start=localStorage.getItem('suite_tab')||''}catch(e){}
 renderHome();gateCheck();   // the app always opens on the home page
 barStatus();setInterval(()=>{if(!document.body.classList.contains('tool'))renderHome()},30000);
 SUITESYNC.start();
+try{document.getElementById('ver').textContent=SUITE_VER}catch(e){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
