@@ -15,7 +15,7 @@
  /* Upgrade older files. v1 is the first version, so this only fills missing fields. */
  function migrate(g){if(!g||typeof g!=='object')return null;
   g.schema=g.schema||1;g.terms=Array.isArray(g.terms)?g.terms:[];g.rev=g.rev||0;
-  for(const t of g.terms){t.aliases=t.aliases||[];t.meaning=t.meaning||{text:''};t.links=t.links||{};t.history=t.history||[];t.status=t.status||'active';t.uses=t.uses||[]}
+  for(const t of g.terms){t.aliases=t.aliases||[];t.meaning=t.meaning||{text:''};t.links=t.links||{};t.history=t.history||[];t.status=t.status||'active';t.uses=t.uses||[];if(t.type==='rtag'){t.type='tag';if(!t.uses.length)t.uses=['pass']}}   /* route tags are play tags that act on the pass side */
   return g}
 
  function load(program){try{return migrate(JSON.parse(localStorage.getItem(key(program))))}catch(e){return null}}
