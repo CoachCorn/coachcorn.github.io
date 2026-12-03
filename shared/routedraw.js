@@ -138,6 +138,15 @@ function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=
    "The Out runs out then up. The receiver outside him runs a post."  (Wheel)  every receiver whose route is called Out changes; the next receiver out on his side changes too
    info = {o, used} from the concept that was drawn (needed for changes by route name). Returns {rm:Set of receivers whose lines are replaced, add:[lines], bad:[things I could not do]} */
 function rdTag(c,text,info,bank,tagRt){const res={rm:new Set(),add:[],bad:[]},st=rdStruct(c),cl=rdClause(text,st);let t=cl.by[st]||cl.base||String(text||'');
+ /* a tag drawn for more than one player: tagRt.changes = [{who, mode:'replace'|'add', rt:{drawn,so,pts,lines}}]. who is a slot (X, H, T, Q) or a role (the tagged WR, the right outside WR ...). The base play is never changed: a replace takes that player's own lines out of the play, an add lays on top. */
+ if(tagRt&&tagRt.changes&&tagRt.changes.length){const WH={taggedwr:'the tagged WR',rightoutsidewr:'the right outside WR',leftoutsidewr:'the left outside WR',rightslotwr:'the right slot WR',leftslotwr:'the left slot WR',slotwr:'the slot WR',outsidewr:'the outside WR',boundarywr:'the boundary WR',fieldwr:'the field WR'},
+   grp=c.grp||{WR:['X','Z','H','Y'],TE:['M','A','F'],RB:['B','T']},slots=[].concat(grp.WR,grp.TE,grp.RB),allk=c.all||(c.keys||[]).concat(c.backs||[]);
+  tagRt.changes.forEach(ch=>{const w=ch&&ch.who;if(!w||!ch.rt)return;
+   if(w==='Q'||slots.includes(w)){const p=c.pos(w);if(!p||(w!=='Q'&&!allk.includes(w))){res.bad.push((c.lab?c.lab(w):w)+' is not on the field');return}
+    rdDrawnAll(ch.rt,p,c).forEach(L=>res.add.push({pts:L.pts,arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:w}));if(ch.mode!=='add'&&w!=='Q')res.rm.add(w);return}
+   if(!WH[w]){res.bad.push('who is not known: '+w);return}
+   const sub=rdTag(c,WH[w]+' runs a post.',info,bank,Object.assign({},ch.rt,{changes:null}));sub.add.forEach(l=>res.add.push(l));if(ch.mode!=='add')sub.rm.forEach(k=>res.rm.add(k));sub.bad.forEach(b=>res.bad.push(b))});
+  return res}
  const hasNum=/#[1-4]\b/.test(t)||rdNum(t)!==t;
  if(hasNum){const o=rdParse(t,st,'',bank);if(o){const ord=rdOrder(c,o.origin);o.items.forEach(it=>{const k=ord[it.n-1];if(!k){res.bad.push('no receiver for #'+it.n);return}if(!it.type){res.bad.push('route not known: '+it.name);return}res.rm.add(k);rdOne(c,(info&&info.o)||o,it,k).forEach(l=>res.add.push(l))});return res}}
  const changed=[];
