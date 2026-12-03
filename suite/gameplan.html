@@ -882,7 +882,9 @@ function openCell(bi,key){const p=plan(),b=p.blocks[bi],r=p.rows.find(x=>x.id===
 
 /* ---------- drawing editor ---------- */
 let E=null;
-function edBack(){if(!E)return;if(E.lb&&E.lb.concept&&!E.d.mini&&conLeave())return;
+function edBack(){if(!E)return;/* a route or play-tag drawing with no line drawn yet has nothing to save: Back just closes it instead of asking for a route */
+ if(E.lb&&E.lb.concept&&E.d.mini&&!(E.d.l||[]).some(l=>!l.mv&&l.pts&&l.pts.length>1)){E=null;$('ed').classList.remove('show');return libOpen()}
+ if(E.lb&&E.lb.concept&&!E.d.mini&&conLeave())return;
  /* Back with nothing changed just closes: it must not leave a saved edit that overrides the concept and tags */
  if(!E.lb&&(!E.hist||!E.hist.length)&&!E.cur){const lk=E.look;E=null;$('ed').classList.remove('show');render();if(lk)$('looks').onclick();return}
 const b=document.querySelector('#ed [data-e="save"]');if(b)b.click()}
@@ -967,7 +969,7 @@ function plHtml(b){const t=E.d.t,chip=k=>`<button class="chip ${t[k]&&t[k].on?'o
   ${grp('Wide receivers',plOrd(PSW,['X','Z']))}${grp('Tight ends',plOrd(PST))}<div style="margin-top:6px"><span class="note" style="display:inline-block;min-width:116px">Backfield</span>${['Q',...plOrd(PSR,['T'])].filter(k=>t[k]).map(chip).join('')}</div>
   <div class="note" style="margin-top:6px;${q.ok?'':'color:var(--warn)'}">${q.code}p on the field: ${q.rb} back${q.rb===1?'':'s'}, ${q.te} TE, ${q.wr} WR${q.ok?'':' (that is '+(q.rb+q.te+q.wr)+' of 5 eligible players)'}${mis?'. The call says '+esc(typed)+' ('+dcode+'p).':''}</div></div>`}
 /* the definition of the term being drawn sits under Edit, so a coach never has to leave the drawer to remember what it means */
-function edDef(){if(!(E.lb&&E.lb.concept)||E.d.mini)return'';const g=glossary(),t=g&&GL.byId(g,E.lb.concept);if(!t)return'';const tx=String((t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'').trim(),al=(t.aliases||[]).filter(Boolean);
+function edDef(){if(!(E.lb&&E.lb.concept))return'';const g=glossary(),t=g&&GL.byId(g,E.lb.concept);if(!t)return'';const tx=String((t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'').trim(),al=(t.aliases||[]).filter(Boolean);
  return `<div class="g"><div class="k">Definition</div><div style="margin-top:4px"><b style="text-transform:uppercase">${esc(t.name)}</b>${t.type?' <span class="mut">'+esc((TL&&TL[t.type])||t.type)+'</span>':''}</div><div class="note" style="margin-top:4px;white-space:pre-wrap;color:var(--ink,inherit)">${tx?esc(tx):'No definition written yet. Add one in the Glossary.'}</div>${al.length?'<div class="note" style="margin-top:4px">Also called: '+esc(al.join(', '))+'</div>':''}</div>`}
 function edRender(){const p=plan(),b=edB();
  $('ed').innerHTML=`<div class="fh"><b style="text-transform:uppercase">${esc(b.name||'Formation')}</b><span class="mut">${esc(b.pers||'')}</span>${E.d.mini||!persD()?'':(()=>{const q=persOf(E.d),same=digits(b.pers)===q.code;return `<span class="chip" style="min-height:0;padding:3px 9px;${q.ok?'':'border-color:var(--warn);color:var(--warn)'}" title="Backs ${q.rb}, TEs ${q.te}, WRs ${q.wr}">Drawing: ${q.code}p${q.ok?'':' (check players)'}${b.pers&&!same?' · box says '+esc(b.pers):''}</span>`})()}<span class="sp"></span><button class="btn" data-e="undo">Undo</button><button class="btn" data-e="redo">Redo</button><button class="btn" data-e="cancel">Cancel</button><button class="btn pri" data-e="save">Save drawing</button></div>
