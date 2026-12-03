@@ -313,7 +313,9 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').cla
 /* ---------- plans, columns, rows ---------- */
 /* Deer Creek's starter columns say what they are for; a column the coach already gave its own note keeps that note */
 const DCSUB={'jab':'(base play)','cross':'(base + motion / formation tag)','counter':'(adjustment)','knock out!':'(shot)','knock out':'(shot)','knockout':'(shot)'};
-const colSub=c=>c.sub||((typeof NONDC==='undefined'||!NONDC)?DCSUB[String(c.head||'').trim().toLowerCase()]||'':'');
+const OTSUB={'jab':'(favorite play)','cross':'(disguise)','counter':'(play adjustment)','knock out!':'(shot / gadget)','knock out':'(shot / gadget)','knockout':'(shot / gadget)'};   /* other programs using the same column names get these words; the Small text box in a column's edit dialog replaces them */
+const colSub=c=>c.sub||((DCSUB_ON()?DCSUB:OTSUB)[String(c.head||'').trim().toLowerCase()]||'');
+const DCSUB_ON=()=>{try{return !NONDC}catch(e){return true}};
 function newPlan(sample){let p;if(sample)p=samplePlan();else{const gc=NONDC&&window.HC&&HC.gpCols(),cols=(gc?gc.cols.map(c=>[c.head,c.sub]):(signedIn()&&PROGRAM==='deer-creek'?['Jab','Cross','Counter','Knock out!']:['Play 1','Play 2','Play 3','Play 4']).map(h=>[h,''])).map(([h,sb])=>({id:uid('c'),head:h,sub:sb})),rows=(gc?gc.rows:['Field run','Bdy run','Pass 1','Pass 2']).map(l=>({id:uid('r'),label:l}));p={id:uid('p'),upd:Date.now(),name:'New gameplan',cols,rows,blocks:[]}}
  ST.rows.push(p);cur=p.id;writeStore();render()}
 function newPlanDialog(){dialog({title:'New gameplan',fields:[{label:'Opponent',val:''},{label:'Plan name (optional, e.g. Week 9; blank = v. Opponent)',val:''}],buttons:[{t:'Cancel'},{t:'Create',cls:'pri',fn:v=>{newPlan(false);const p=plan(),o=v[0].trim();p.opp=o;p.name=v[1].trim()||(o?'v. '+o:'New gameplan');touch(p);render()}}]})}
