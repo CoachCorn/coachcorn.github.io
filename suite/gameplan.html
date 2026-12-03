@@ -473,7 +473,7 @@ function rdBank(n){const g=glossary();if(!g)return null;const lc=x=>String(x||''
 const hasRt=t=>!!(t&&t.rt&&(t.type==='route'?t.rt.pts&&t.rt.pts.length>1:(t.rt.routes||[]).length));
 /* a bare "Race" or "Lap" can belong to a 2x2 term and a 3x1 term: the formation's structure picks */
 function conTermSt(v,st){const g=glossary();if(!g)return null;const lc=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' '),q=lc(v);let c=[];
- for(const ty of SLOTT.concept)GL.active(g,ty).forEach(t=>{if([t.name,...(t.aliases||[])].some(n=>lc(n)===q)&&!c.includes(t))c.push(t)});
+ for(const ty of SLOTT.concept)GL.active(g,ty).forEach(t=>{if([t.name,...(t.aliases||[])].some(n=>lc(n)===q||lc(String(n).replace(STX,' '))===q)&&!c.includes(t))c.push(t)});   /* "Blade 3x1" answers to a typed "Blade" too, so the formation's structure can pick between Blade 3x1 and Blade 2x2 */
  /* two terms can share a name (an old empty one and the real one): the one that can actually be drawn wins */
  /* two terms share the bare word (Blade 2x2 / Blade 3x1): the formation's structure picks first, a term with no structure stays in */
  if(c.length>1&&st){const m=c.filter(t=>{const x=stTerm(t);return!x||x===st});if(m.length&&m.length<c.length)c=m}
