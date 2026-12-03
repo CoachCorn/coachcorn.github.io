@@ -27,6 +27,7 @@ th{font-size:11px;text-transform:uppercase;color:var(--mut);text-align:left;padd
 td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
 tr.r{cursor:pointer}tr.r:active{background:#223140}
 .mut{color:var(--mut);font-size:12px}.note{color:var(--mut);font-size:12px}
+#himp,#simp,#ren,#exp,#impl{display:none!important}
 .badge{display:inline-block;font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;margin-left:4px;background:var(--warn);color:#2a1e00}
 .lab{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:10px 0 4px}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
@@ -34,8 +35,8 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
 </style></head><body>
 <header><h1 id="ttl">Glossary</h1><span class="mut" id="meta"></span><span style="flex:1"></span>
- <button class="btn pri" id="add">+ Add term</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
- <label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
+ <button class="btn pri" id="add">+ Add term</button><button class="btn" id="ibm">Import / Backup</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
+ <label class="btn" id="impl" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
 <main>
  <input id="q" type="search" placeholder="Search names, aliases, meanings" style="width:100%;font-size:16px">
  <div class="chips" id="types" style="margin:8px 0"></div>
@@ -148,7 +149,7 @@ function render(){setTimeout(postBack,0);
  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=e=>{e.stopPropagation();load();const x=GL.byId(G,b.dataset.tr);if(x){delete x.rt;commit(x);toast('Back to the code drawing')}});document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{S.tv=b.dataset.tv;render()});document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{S.tk=b.dataset.tk;render()});
  const tl0=$('toLib');if(tl0)tl0.onclick=()=>{try{parent.postMessage({open:'gameplan',gpLib:S.type==='formation'?'formation':'concept',gpF:S.type==='route'?'Route':''},location.origin)}catch(e){}if(parent===window)location.href='gameplan.html#lib-'+(S.type==='formation'?'formation':S.type==='route'?'concept-route':'concept')}}
 /* ---- home: one tile per category with badges for what still needs work (like a locker with new items) ---- */
-const PL0=['run','pass','passpro','screen','rpo3','rpo2','rpo1','rpobox'],drawn=t=>PL0.includes(t.type)?(!!t.rt||!!(t.links&&t.links.mirror_of)):!!(t.draw&&t.draw.t),canDraw=k=>['formation',...PL0].includes(k);
+const PL0=['run','pass','passpro','screen','rpo3','rpo2','rpo1','rpobox'],PLB=[...PL0,'route','tag'],drawn=t=>PLB.includes(t.type)?(!!t.rt||!!(t.links&&t.links.mirror_of)):!!(t.draw&&t.draw.t),canDraw=k=>['formation',...PLB].includes(k);
 function renderHome(){const act=G.terms.filter(t=>t.status==='active'),rvl=GL.reviewList(G);
  const tile=(k,l)=>{const ts=act.filter(t=>t.type===k),nd=ts.filter(t=>noDef(t)||t.needsReview).length,ud=canDraw(k)?ts.filter(t=>!drawn(t)).length:0,work=nd+ud;
   return`<button class="tile" data-cat="${k}" style="position:relative;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card,#151c24);color:inherit;min-height:96px;cursor:pointer">
@@ -491,6 +492,21 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
 $('q').addEventListener('input',e=>{if(e.target.value.trim())S.home=false});$('q').oninput=e=>{S.q=e.target.value;render()};
 $('add').onclick=()=>{if(G)edit(null)};
 $('himp').onclick=impOpen;$('simp').onclick=sheetOpen;
+$('ibm').onclick=()=>{modal(`<h3 style="margin-top:0">Import / Backup</h3><div class="note">Bring words in, or save a copy of this glossary.</div><div style="display:grid;gap:8px;margin-top:10px"><button class="btn" data-im="simp">From a sheet (.xlsx / .csv)</button><button class="btn" data-im="himp">Words from Hudl</button><button class="btn" data-im="imp">From a backup file</button><button class="btn" data-im="exp">Export a backup</button><button class="btn" data-im="ren">Rename categories</button></div>`);
+ $('mbox').querySelectorAll('[data-im]').forEach(b=>b.onclick=()=>{const id=b.dataset.im;if(id==='imp'||id==='exp'){close();$(id).click()}else $(id).click()})};
+/* ---- Draw tile: bulk draw one group, Save moves to the next undrawn term in the same group ---- */
+const drawable=()=>TYPES.filter(([k])=>k!=='formation'&&canDraw(k)&&G.terms.some(t=>t.status==='active'&&t.type===k));
+const undr=k=>G.terms.filter(t=>t.status==='active'&&t.type===k&&!drawn(t)).length;
+function drawTile(){const box=$('list');if(!G||!box||S.review||S.nodef||S.retired||S.q)return;const old=$('drawTile');if(old)old.remove();
+ const gs=drawable();if(!gs.length)return;const cur=gs.some(([k])=>k===S.type)?S.type:(gs.find(([k])=>undr(k))||gs[0])[0],n=undr(cur);
+ box.insertAdjacentHTML('afterbegin',`<div id="drawTile" style="margin-bottom:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#4c2fb8,#7c5cff);color:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+  <div style="flex:1;min-width:200px"><div style="font-weight:900;font-size:24px;letter-spacing:.04em;text-transform:uppercase">Draw plays &amp; tags</div><div id="dtN" style="font-size:14px;opacity:.9;margin-top:2px">${n} not drawn yet in this group</div></div>
+  <select id="dtSel" style="max-width:220px;font-size:16px">${gs.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)} (${undr(k)} undrawn)</option>`).join('')}</select>
+  <button class="btn" id="dtGo" style="background:#fff;color:#2a1a80;font-weight:800">Start drawing</button></div>`);
+ $('dtSel').onchange=()=>{$('dtN').textContent=undr($('dtSel').value)+' not drawn yet in this group'};
+ $('dtGo').onclick=()=>{const k=$('dtSel').value,ids=G.terms.filter(t=>t.status==='active'&&t.type===k).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id);if(!ids.length)return toast('Nothing in that group');
+  try{parent.postMessage({open:'gameplan',gpLib:'concept',gpBulk:{type:k,ids}},location.origin)}catch(x){}if(parent===window)toast('Open this from the suite to draw')}}
+const render0=render;render=function(){render0();drawTile()};
 $('ren').onclick=()=>{load();if(!G)G=GL.blank(PROGRAM);modal(`<h3 style="margin-top:0">Rename categories</h3><p class="note">Change what a category is called in this program's glossary. Leave a box empty to use the standard name. Only the label changes; your terms stay where they are.</p>
  <div style="max-height:56vh;overflow:auto">${TYPES.map(([k,l,d])=>`<div class="lab">${esc(d)}</div><input type="text" class="rn_i" data-k="${k}" style="width:100%" value="${esc(l===d?'':l)}" placeholder="${esc(d)}">`).join('')}</div>
  <p style="display:flex;gap:10px;margin-top:12px"><button class="btn pri" id="rn_s">Save</button><button class="btn" id="rn_x">Cancel</button></p>`);
@@ -500,6 +516,6 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load();co
  const r=GL.merge(G,inc);GL.save(G);render();toast(`Imported: ${r.added} new, ${r.updated} updated${r.clashes.length?', '+r.clashes.length+' name clashes skipped':''}`)}catch(err){toast(err.message||'Import failed')}e.target.value=''};
 /* Another tab (the Almanac) changed the glossary: reload it. */
 addEventListener('storage',e=>{if(window.GL&&e.key===GL.key(PROGRAM)){load();render()}});
-addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.glossary==='review'){load();if(G&&GL.reviewList(G).length){S.review=true;S.home=false}render()}});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.glossary==='refresh'){load();S.home=false;S.review=false;S.nodef=false;S.q='';$('q').value='';if(e.data.type)S.type=e.data.type;render();if(e.data.msg)toast(e.data.msg);return}if(e.origin===location.origin&&e.data&&e.data.glossary==='review'){load();if(G&&GL.reviewList(G).length){S.review=true;S.home=false}render()}});
 load();render();   // opens on the category tiles; the Review banner shows new words
 </script></body></html>
