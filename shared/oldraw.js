@@ -88,3 +88,18 @@ function olDraw(d,text,s){const t=d.t,L=d.l=(d.l||[]),R=olRules(text);if(!R.leng
  return n}
 function blkLine(from,to,col){const edge=(a,b,r)=>{const dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return[Math.round(a.x+dx/m*r),Math.round(a.y+dy/m*r)]};return{pts:[edge(from,to,12),edge(to,from,14)],blk:1,col}}
 function climbLine(D1,D2,cx,col){return blkLine(D1,D2,col)}   // climb: a direct line from the first man to the second level (no arc)
+/* Pass protection: one sentence per player ("LT man.", "LG slides.", "C inside gap.", "RG outside gap.", "RT reach playside gap.", "LG pull trap.") and the slide direction ("Slide to the right."). Drawn against the defense on the drawing. */
+function ppRules(text){let dir=0;const r=[];String(text||'').split(/\.\s+|\.$|;\s*|\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>{let m=x.match(/^slide\s+to\s+the\s+(left|right|field|boundary)$/i);if(m){dir=/^(left|boundary)$/i.test(m[1])?-1:1;return}
+ m=x.match(/^(LT|LG|C|RG|RT|[A-Z]{1,3})\s+(man|slides?|inside\s+gap|outside\s+gap|reach(?:es)?(?:\s+the)?\s+playside\s+gap|pulls?(?:\s+and)?\s+traps?)$/i);if(!m)return;
+ const v=m[2].toLowerCase().replace(/\s+/g,' ');r.push({p:m[1].toUpperCase(),v:/^man/.test(v)?'man':/^slide/.test(v)?'slide':/^inside/.test(v)?'inside':/^outside/.test(v)?'outside':/^reach/.test(v)?'reach':'pull'})});return{dir,r}}
+function ppDraw(d,text,s0){const t=d.t,L=d.l=(d.l||[]),R=ppRules(text);if(!R.r.length)return 0;const C=t.C;if(!C)return 0;const s=R.dir||s0||1;
+ const D=Object.keys(t).filter(k=>t[k].df&&t[k].on).map(k=>t[k]),dl=D.filter(q=>q.y>LOS-3.6*YD),lb=D.filter(q=>q.y<=LOS-3.6*YD&&q.y>LOS-7*YD);
+ const near=(arr,x,y,max)=>{let b=null,bd=1e9;arr.forEach(q=>{const dd=Math.hypot(q.x-x,(q.y-y)*.6);if(dd<bd){bd=dd;b=q}});return b&&(max==null||Math.abs(b.x-x)<=max)?b:null};
+ const spot=(x,y)=>({x:Math.round(x),y:Math.round(y),sp:1}),bl=(p,q)=>q.sp?{pts:[[Math.round(p.x+(q.x-p.x)/(Math.hypot(q.x-p.x,q.y-p.y)||1)*12),Math.round(p.y+(q.y-p.y)/(Math.hypot(q.x-p.x,q.y-p.y)||1)*12)],[q.x,q.y]],blk:1,col:'#ffffff'}:blkLine(p,q,'#ffffff');
+ let n=0;R.r.forEach(({p,v})=>{const k=/^(LT|LG|C|RG|RT)$/.test(p)?p:unlab(p,t),P=t[k];if(!P||!P.on||P.df)return;
+  if(v==='pull'){try{if(typeof olDraw==='function'&&OLK.includes(k)){const n0=L.length;olDraw(d,k+' pulls and traps the 1st man in the C gap.',s);n+=L.length-n0}}catch(e){}return}
+  const ol=OLK.includes(k),toC=(C.x-P.x)>0?1:(C.x-P.x)<0?-1:s,dir=(v==='slide'||v==='reach')?s:v==='inside'?toC:v==='outside'?-toC:0,gx=P.x+dir*OLSP/2;let q;
+  if(v==='man')q=ol?(near(dl,P.x,LOS-1.2*YD,OLSP*.9)||near(lb,P.x,LOS-5*YD,OLSP*.9)||spot(P.x,LOS-1.6*YD)):(near(dl.concat(lb),P.x,P.y-3*YD,OLSP*2)||spot(P.x,P.y-1.6*YD));
+  else q=near(dl,v==='reach'?gx+s*OLSP*.3:gx,LOS-1.5*YD,OLSP*.8)||near(lb,gx,LOS-5*YD,OLSP*.9)||spot(gx,LOS-1.6*YD);
+  let ln=bl(P,q);if(v==='reach'){const a=ln.pts[0],b=ln.pts[ln.pts.length-1];ln={pts:[a,[Math.round((a[0]+b[0])/2+s*10),Math.round((a[1]+b[1])/2)],b],blk:1,col:'#ffffff',curve:true}}
+  L.push(ln);n++});return n}

@@ -319,6 +319,16 @@ function rbApply(box,items){let n=0;items.filter(i=>!i.flag).forEach(it=>{it.ids
 const MP=['X','Z','H','Y','M','A','F','B','T','Q'],MOL=['LT','LG','C','RG','RT'],SIDES=['left','right','field','boundary'];
 const mSel=(id,opts,ph)=>`<select data-m="${id}" style="max-width:100%">${ph?`<option value="">${ph}</option>`:''}${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
 const mIn=(id,ph,w)=>`<input type="text" data-m="${id}" placeholder="${ph}" style="width:${w||140}px">`;
+
+/* pass protection builder: jobs a lineman, TE or back can have; the sentence form is what ppRules / ppDraw read */
+const PPOL=[['LT','Left tackle'],['LG','Left guard'],['C','Center'],['RG','Right guard'],['RT','Right tackle']],PPJ={'Man':'man','Slide':'slides','Inside gap':'inside gap','Outside gap':'outside gap','Reach playside gap':'reach playside gap','Pull trap':'pull trap'};
+const ppSel=id=>`<select data-m="${id}"><option value=""></option>${Object.keys(PPJ).map(o=>`<option>${o}</option>`).join('')}</select>`;
+function ppPreview(box){const host=box.querySelector('#pp_svg');if(!host||typeof svgOf!=='function'||typeof ppDraw!=='function')return;const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());
+ const txt=MAD.passpro.f(v),s=/^(left|boundary)$/.test(v.pdir)?-1:1,d=baseDraw();addDefense(d.t,'4-3-4');let i=0;
+ Object.keys(v).filter(k=>/^pp_p\d+$/.test(k)).forEach(k=>{const l0=String(v[k]).toUpperCase(),te=PST.find(q=>String(lab(q)).toUpperCase()===l0),bk=PSR.find(q=>String(lab(q)).toUpperCase()===l0);
+  if(te&&d.t[te]){d.t[te].on=1;d.t[te].y=LOS;d.t[te].x=i%2?d.t.LT.x-OLSP:d.t.RT.x+OLSP;i++}else if(bk&&d.t[bk])d.t[bk].on=1});
+ d.l=[];let err='';try{ppDraw(d,txt,s)}catch(e){err=e&&e.message||'error'}
+ host.innerHTML=svgOf(d,'');const nt=box.querySelector('#pp_note');if(nt)nt.textContent=err?'Could not draw: '+err:(d.l.length?'Generic 4-3 front. Lines go to the defender each job takes.':'Pick a job to see the line. Generic 4-3 front.')}
 const MAD={
  ftag:{h:'Who goes where',b:()=>`${mSel('p',[...MP,...MOL])} ${mSel('v',['aligns','stacked behind','beside','inside','outside','in the backfield beside','in the backfield behind'])} ${mSel('n',['','1 yard','2 yards','3 yards','4 yards','5 yards'])} ${mSel('rel',['on the','to the','inside the','outside the','behind the'])} ${mSel('side',['field','boundary','left','right'])} ${mSel('lm',['hash','inside edge of the hash','outside edge of the hash','numbers','top of the numbers','bottom of the numbers','EMOL','between #2 and #3','sideline','(no landmark)'])} ${mSel('ball',['','on the ball','off the ball'])} ${mSel('tp',[...MP,...MOL],'(player, for behind / stacked / beside...)')}
   <br><span class="note">Example: X · aligns · on the · field · hash · on the ball. Yards go with inside / outside ("2 yards inside the field numbers"). Behind = stack or a TE off the tackle: pick behind the, then the player in the last box ("Z aligns 2 yards behind the X", "Y aligns behind the RT"). For stacked / beside / inside / outside a player, pick the player in the last box. Build again for each player; each adds a sentence.</span>`,
@@ -386,6 +396,24 @@ const MAD={
     const a=OLV[OLVN[r[2].toLowerCase().replace(/\s+/g,' ')]][0],tg=tgOpt(r[5]),fr=r[4]?OLF.find(o=>o.toLowerCase()===r[4].toLowerCase())||'':'',wt=r[3]?'with the '+r[3].split(/\s+/).pop().toUpperCase():'';
     if(OLB.includes(r[1])){const s=(k,x)=>{const e=box.querySelector(`[data-m="${k}_${r[1]}"]`);if(e&&x)e.value=x};s('a',a);rbSync(box);s('w',wt);s('f',fr);s('t',tg)}else if(teLet().includes(r[1]))add(r[1],a,wt,tg,fr)});
    rbSync(box);rbDraw(box)}},
+ passpro:{h:'One job per lineman, then add a TE or a back',b:()=>`<div class="rbx"><div class="rbl"><div class="rbleft">
+  <div>Slide to the ${mSel('pdir',['right','left','field','boundary'])}</div>
+  <table class="rbt"><thead><tr><th>Player</th><th>Job</th><th></th></tr></thead><tbody>${PPOL.map(([k,n])=>`<tr><td>${n}</td><td>${ppSel('pj_'+k)}</td><td></td></tr>`).join('')}</tbody><tbody id="pp_x"></tbody></table>
+  <button type="button" class="btn" id="pp_te" style="min-height:32px;padding:4px 10px">+ Add TE</button> <button type="button" class="btn" id="pp_bk" style="min-height:32px;padding:4px 10px">+ Add back</button>
+  <div class="note" style="margin-top:6px">Leave a job blank to skip that player. Slide and Reach playside gap go toward the side you pick above. Inside and Outside gap are measured from the center. Pull trap is for linemen.</div>
+  </div><div class="rbright"><b>Live preview</b><div id="pp_svg" style="margin-top:6px"></div><div class="note" id="pp_note">Generic 4-3 front.</div></div></div></div>`,
+  f:v=>{let o=`Slide to the ${v.pdir||'right'}.`;PPOL.forEach(([k])=>{if(v['pj_'+k])o+=` ${k} ${PPJ[v['pj_'+k]]}.`});Object.keys(v).filter(k=>/^pp_p\d+$/.test(k)).forEach(k=>{const id=k.slice(4);if(v[k]&&v['pp_v'+id])o+=` ${v[k]} ${PPJ[v['pp_v'+id]]}.`});return o},
+  after:(box,pv,t)=>{let n=0;const host=box.querySelector('#pp_x'),draw=()=>ppPreview(box);
+   const add=(who,job)=>{const id=n++,tr=document.createElement('tr'),opts=[...new Set([...teLet(),...rbLet()])];tr.innerHTML=`<td><select data-m="pp_p${id}">${opts.map(l=>`<option${l===who?' selected':''}>${l}</option>`).join('')}</select></td><td>${ppSel('pp_v'+id)}</td><td><button type="button" class="chip" data-ppx="1">×</button></td>`;host.appendChild(tr);if(job)tr.querySelector('[data-m^="pp_v"]').value=job;draw();pv()};
+   const used=()=>[...box.querySelectorAll('[data-m^="pp_p"]')].map(e=>e.value);
+   box.querySelector('#pp_te').onclick=()=>add(teLet().find(l=>!used().includes(l))||teLet()[0]);
+   box.querySelector('#pp_bk').onclick=()=>add(rbLet().find(l=>!used().includes(l))||rbLet()[0]);
+   box.addEventListener('click',e=>{const x=e.target.closest('[data-ppx]');if(x){x.closest('tr').remove();draw();pv()}});
+   box.addEventListener('change',draw);
+   const m=String((t&&t.meaning&&(typeof t.meaning==='string'?t.meaning:t.meaning.text))||'');
+   if(m&&typeof ppRules==='function'){const R=ppRules(m),sv=(k,x)=>{const e=box.querySelector(`[data-m="${k}"]`);if(e)e.value=x},lbl=Object.fromEntries(Object.entries(PPJ).map(([a,b])=>[b,a])),dm=/Slide to the (left|right|field|boundary)/i.exec(m);if(dm)sv('pdir',dm[1].toLowerCase());
+    R.r.forEach(r=>{const job={man:'Man',slide:'Slide',inside:'Inside gap',outside:'Outside gap',reach:'Reach playside gap',pull:'Pull trap'}[r.v];if(PPOL.some(o=>o[0]===r.p))sv('pj_'+r.p,job);else if(teLet().includes(r.p)||rbLet().includes(r.p))add(r.p,job)})}
+   draw()}},
  tag:{h:'Who does this affect, and what does he run',b:()=>`<b>Who</b> ${mSel('who',[...['Tagged WR','Pinched WR','Boundary WR','Field WR','Whoever runs the route…'],...['WRs','TEs','RBs'],...['X','Z','H','Y','M','A','F','B','T'].map(tagLab)],'(pick)')} ${mIn('oldr','route name, e.g. Out',110)} and ${mSel('who2',['X','Z','H','Y','M','A','F','B','T'].map(tagLab),'(nobody else)')} <b>runs</b> ${mIn('chg','e.g. a rail to the boundary, or 10 yds then out',260)}<br><span class="note"><b>Tagged WR</b> is the letter written before the tag in the call (X Arrow). <b>Pinched WR</b> is the WR the Pinch tag moves. <b>Boundary WR / Field WR</b> are the outside receivers on that side (Bull). <b>Whoever runs the route</b> changes that route for any receiver who has it (Banana: the Out becomes a Bender); type the route name in the small box. Pass tags by position. Use the letters from Setup. For a tag by receiver number, type the sentence in the meaning box: From the left: #1 post. A block tag is written as block sentences (M blocks back.). Pick run or pass under Used on.</span>`,
   f:v=>{if(!v.who)return v.chg||'';const ch=(v.chg||'').trim();
    if(/^Whoever/.test(v.who))return `The ${v.oldr||'route'} becomes ${ch}.`.replace(/\s+\./,'.');
@@ -393,7 +421,7 @@ const MAD={
    return `${v.who}${v.who2?' and '+v.who2:''} run${v.who2||/s$/.test(v.who)&&v.who.length>2?'':'s'} ${ch}.`.replace(/\s+\./,'.')}},
  oneword:{h:'What it calls',b:()=>`Formation ${mIn('fm','e.g. Trips',110)} Left hash ${mIn('L','call',120)} Right hash ${mIn('R','call',120)} ${mIn('x','anything else (optional)',200)}`,
   f:v=>`${v.fm||''}${v.fm?'. ':''}${v.L?'Left hash '+v.L+'. ':''}${v.R?'Right hash '+v.R+'. ':''}${v.x||''}`.trim()}};
-function madRender(ty,t){const box=$('e_mad');if(!box)return;if(ty==='run')olvBuild();$('mbox').style.width=ty==='run'?'min(1120px,96vw)':'';const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
+function madRender(ty,t){const box=$('e_mad');if(!box)return;if(ty==='run')olvBuild();$('mbox').style.width=ty==='run'||ty==='passpro'?'min(1120px,96vw)':'';const M=MAD[ty];if(!M){box.style.display='none';return}box.style.display='block';
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Build the definition</b><span class="note">${esc(M.h)}</span></div><div style="margin:8px 0;line-height:2.3">${M.b()}</div><div class="note" id="mad_pv" style="margin-bottom:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mad_add">Add to meaning</button><button class="btn" id="mad_rep">Replace meaning</button></div>`;
  const val=()=>{const v={};box.querySelectorAll('[data-m]').forEach(e=>v[e.dataset.m]=e.value.trim());return v},pv=()=>{$('mad_pv').textContent='Preview: '+M.f(val())};
  const sy=()=>{if(M.sync)M.sync(box,val())};if(M.init)M.init(box,t);if(M.after)M.after(box,pv,t);
