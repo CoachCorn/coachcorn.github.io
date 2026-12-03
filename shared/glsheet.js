@@ -71,7 +71,7 @@
    for(const t of g.terms){const ex=expand(g,t),made=[];
     for(const e of ex){const nm=g.type==='formation'?title(e.name):e.name.toUpperCase();
      if(GL.find(G,g.type,nm)){r.existing++;made.push(GL.find(G,g.type,nm));continue}
-     const o={type:g.type,name:nm,side:'O',source:'sheet',needsReview:!!e.guess,meaning:{text:e.hand?(e.mean?e.mean+' (':(e.fam?e.fam+' · ':'(')).replace(/ \($/,' (')+(e.hand==='L'?'left':'right')+' version)':e.mean},uses:g.type==='tag'?['run','pass']:[]};
+     const o={type:g.type==='rtag'?'tag':g.type,name:nm,side:'O',source:'sheet',needsReview:!!e.guess,meaning:{text:e.hand?(e.mean?e.mean+' (':(e.fam?e.fam+' · ':'(')).replace(/ \($/,' (')+(e.hand==='L'?'left':'right')+' version)':e.mean},uses:g.type==='tag'?['run','pass']:g.type==='rtag'?['pass']:[]};
      const term=GL.add(G,o).term;if(e.signal)term.signal=e.signal;if(e.fam)term.links.family=e.fam;if(e.hand)term.links.hand=e.hand;if(e.ow)term.ow_parts=e.ow;
      if(/^rpo/.test(g.type))term.links.group=g.title;
      r.added++;r.byType[g.type]=(r.byType[g.type]||0)+1;made.push(term)}
