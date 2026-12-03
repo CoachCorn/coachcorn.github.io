@@ -133,6 +133,29 @@ function rdDraw(c,o){const ord=rdOrder(c,o.origin),lines=[],miss=[],unk=[],used=
   rdOne(c,o,it,k).forEach(l=>lines.push(l));used.push({it,k})});
  return{lines,miss,unk,used}}
 
+/* Route names for hand drawn routes. pts are relative to the receiver; so = +1 when the sideline is to his right. Out is the 5 yd break to the sideline, Stick the 10 yd one;
+   in and dig are the same thing, go and vertical are the same thing. The coach confirms the guess once in the concept's Route names row and the name is stored on the route. */
+const RTNAMES=['vertical','out','stick','deep out','in','curl','comeback','hitch','sit','slant','post','corner','flat','drag','wheel','cross','fade'];
+const RTAL={go:'vertical',verts:'vertical',vert:'vertical',dig:'in',outs:'out',sticks:'stick',ins:'in'};
+const rtCanon=w=>{w=String(w||'').toLowerCase().trim().replace(/^the\s+/,'').replace(/\s+route$/,'').replace(/\s+/g,' ');return RTAL[w]||w};
+function rdClassify(pts,so,YD){
+ if(!pts||pts.length<2)return'';YD=YD||13.2;so=so||1;
+ const q=pts.map(p=>[(p[0]-pts[0][0])*so/YD,-(p[1]-pts[0][1])/YD]);let di=0;q.forEach((p,i)=>{if(p[1]>q[di][1]+.01)di=i});
+ const D=q[di],E=q[q.length-1],dep=D[1],lat=E[0],last=q.length-1;
+ const hb=(ax,dp)=>ax>0?(dp<=7?'out':dp<=12.5?'stick':'deep out'):(ax<-8&&dp<12?'cross':'in');
+ if(q.length>=3&&q[1][0]>=2&&q[1][1]<1.5&&E[1]-q[1][1]>=4)return'wheel';
+ if(di<last){const ax=E[0]-D[0],ay=D[1]-E[1];
+  if(ay<1.5){if(Math.abs(ax)<1)return dep<=7?'sit':'vertical';return hb(ax,dep)}
+  if(dep<=6.5&&ay<=2.4)return'hitch';return ay<=2.4?'curl':'comeback'}
+ if(last===1){if(Math.abs(lat)<2.2)return dep<=7?'sit':'vertical';if(dep<2.5)return lat>0?'flat':'drag';if(lat<0)return lat<-8&&dep<12?'cross':'slant';return'fade'}
+ const S=q[last-1],sx=E[0]-S[0],sy=E[1]-S[1];
+ if(sy>0.8){if(Math.abs(sx)<1.5)return dep<=7?'sit':'vertical';return sx<0?'post':'corner'}
+ if(Math.abs(sx)<1)return dep<=7?'sit':'vertical';
+ return dep<2.5?(sx>0?'flat':'drag'):hb(sx,S[1]);
+}
+/* every receiver in the concept whose route answers to this word: [{it:{name,type},k}] */
+function rdFindRt(info,want){const cw=rtCanon(want),nmOf=x=>String(x.it.name||'').toLowerCase().replace(/^\d+(?:\.\d+)?\s*(?:yds?|yards?)\s*/,'').trim();
+ return(info&&info.used||[]).filter(x=>{const nm=nmOf(x);return rtCanon(nm)===cw||nm.startsWith(want+' ')||rtCanon(x.it.type)===cw})}
 /* Route tags: a play tag whose meaning changes routes.
    "From the left: #1 post."  (Lance)  the widest receiver on the left runs a post instead of what the concept gave him
    "The Out runs out then up. The receiver outside him runs a post."  (Wheel)  every receiver whose route is called Out changes; the next receiver out on his side changes too
@@ -141,11 +164,17 @@ function rdTag(c,text,info,bank,tagRt){const res={rm:new Set(),add:[],bad:[]},st
  /* a tag drawn for more than one player: tagRt.changes = [{who, mode:'replace'|'add', rt:{drawn,so,pts,lines}}]. who is a slot (X, H, T, Q) or a role (the tagged WR, the right outside WR ...). The base play is never changed: a replace takes that player's own lines out of the play, an add lays on top. */
  if(tagRt&&tagRt.changes&&tagRt.changes.length){const WH={taggedwr:'the tagged WR',rightoutsidewr:'the right outside WR',leftoutsidewr:'the left outside WR',rightslotwr:'the right slot WR',leftslotwr:'the left slot WR',slotwr:'the slot WR',outsidewr:'the outside WR',boundarywr:'the boundary WR',fieldwr:'the field WR'},
    grp=c.grp||{WR:['X','Z','H','Y'],TE:['M','A','F'],RB:['B','T']},slots=[].concat(grp.WR,grp.TE,grp.RB),allk=c.all||(c.keys||[]).concat(c.backs||[]);
+  let fail=0;
   tagRt.changes.forEach(ch=>{const w=ch&&ch.who;if(!w||!ch.rt)return;
    if(w==='Q'||slots.includes(w)){const p=c.pos(w);if(!p||(w!=='Q'&&!allk.includes(w))){res.bad.push((c.lab?c.lab(w):w)+' is not on the field');return}
     rdDrawnAll(ch.rt,p,c).forEach(L=>res.add.push({pts:L.pts,arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:w}));if(ch.mode!=='add'&&w!=='Q')res.rm.add(w);return}
+   if(/^rt:/.test(w)){const wn=w.slice(3);if(!info||!info.used){res.bad.push('no '+wn+' to talk to: the concept has no named routes');fail=1;return}
+    const u=rdFindRt(info,wn);if(!u.length){res.bad.push('no '+wn+' in this concept, so this tag does not apply');fail=1;return}
+    if(u.length>1){res.bad.push('more than one '+wn+' in this concept, so this tag does not apply');fail=1;return}
+    const k=u[0].k,p=c.pos(k);if(!p){fail=1;return}rdDrawnAll(ch.rt,p,c).forEach(L=>res.add.push({pts:L.pts,arrow:1,rt:1,dot:L.dot,curve:L.curve,rk:k}));if(ch.mode!=='add')res.rm.add(k);return}
    if(!WH[w]){res.bad.push('who is not known: '+w);return}
    const sub=rdTag(c,WH[w]+' runs a post.',info,bank,Object.assign({},ch.rt,{changes:null}));sub.add.forEach(l=>res.add.push(l));if(ch.mode!=='add')sub.rm.forEach(k=>res.rm.add(k));sub.bad.forEach(b=>res.bad.push(b))});
+  if(fail)return{rm:new Set(),add:[],bad:res.bad};
   return res}
  const hasNum=/#[1-4]\b/.test(t)||rdNum(t)!==t;
  if(hasNum){const o=rdParse(t,st,'',bank);if(o){const ord=rdOrder(c,o.origin);o.items.forEach(it=>{const k=ord[it.n-1];if(!k){res.bad.push('no receiver for #'+it.n);return}if(!it.type){res.bad.push('route not known: '+it.name);return}res.rm.add(k);rdOne(c,(info&&info.o)||o,it,k).forEach(l=>res.add.push(l))});return res}}
@@ -185,8 +214,7 @@ function rdTag(c,text,info,bank,tagRt){const res={rm:new Set(),add:[],bad:[]},st
     res.rm.add(ok);rdOne(c,(info&&info.o)||o2,it,ok).forEach(l=>res.add.push(l))});return}
   m=s.match(/^(?:the\s+)?(.+?)(?:\s+route)?\s+(?:becomes|turns\s+into|runs)\s+(.+)$/i);
   if(m){if(!info||!info.used){res.bad.push('a change by route name needs the concept written as a sentence of routes');return}
-   const want=m[1].toLowerCase().trim().replace(/\s+/g,' '),nmOf=x=>String(x.it.name||'').toLowerCase().replace(/^\d+(?:\.\d+)?\s*(?:yds?|yards?)\s*/,'').trim(),
-    u=info.used.filter(x=>{const nm=nmOf(x);return nm===want||nm.startsWith(want+' ')||x.it.type===want});
+   const want=m[1].toLowerCase().trim().replace(/\s+/g,' '),u=rdFindRt(info,want);
    if(!u.length){res.bad.push('no '+m[1]+' in this concept');return}
    if(u.length>1){res.bad.push('more than one '+m[1]+' in this concept, so this tag does not apply');return}
    u.forEach(x=>{const dep=x.it.phr?x.it.phr.depth:(x.it.depth||(x.it.drawn&&x.it.drawn.pts[1]?Math.round(Math.abs(x.it.drawn.pts[1][1])/c.YD):8)||8),
