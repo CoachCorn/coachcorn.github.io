@@ -6,6 +6,7 @@ compatibility_date = "2026-11-01"
 [vars]
 ALLOWED_ORIGINS = "https://coachcorn.github.io,http://localhost:8765"
 # AI reading (Film Room): models and the daily call cap per program
+AI_MODEL_BEST = "claude-fable-5-2"
 AI_MODEL_COMPLEX = "claude-opus-5-5"
 AI_MODEL_DEFAULT = "claude-sonnet-5-5"
 AI_DAILY_CALLS = "600"

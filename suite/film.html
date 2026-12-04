@@ -137,7 +137,7 @@ body.opp .selfonly{display:none!important} body:not(.opp) .opponly{display:none!
     </details>
     <div class="bar">
       <button id="saveHl" title="Upload the turning-point and explosive clips so every device can watch them">Save highlight clips to KDNCE</button><button class="pri" id="aiAll" disabled>AI tag untagged plays</button><button id="aiStop" hidden>Stop</button>
-      <label class="c">Model <select id="tier"><option value="complex">Most capable</option><option value="default">Balanced</option></select></label>
+      <label class="c">Model <select id="tier"><option value="best">Most accurate</option><option value="complex" selected>Balanced</option><option value="default">Fastest</option></select></label>
       <span id="aiStatus" class="sub" style="font-size:14px"></span><span id="aiUse" class="sub" style="font-size:12px"></span><span style="flex:1"></span>
       <span class="meta">Plays <b id="sPlays">0</b> · Need review <b id="sReview">0</b> · Almanac <b id="sAlm">none</b> · <span id="aiAvail"></span></span>
       <label class="c"><input type="checkbox" id="onlyReview"> Review queue only</label>
@@ -1063,7 +1063,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(
 function mkSample(base,token,info){
   const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=()=>rej(Object.assign(new Error('image'),{code:'images_unavailable'}));f.readAsDataURL(blob)});
   const call=async(prompt,o={})=>{o=o||{};const images=await Promise.all((o.images||[]).map(b64));
-    let r;try{r=await fetch(base+'/ai',{method:'POST',signal:o.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt,images,tier:o.modelTier==='complex'?'complex':'default'})})}
+    let r;try{r=await fetch(base+'/ai',{method:'POST',signal:o.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({prompt,images,tier:o.modelTier==='best'?'best':o.modelTier==='complex'?'complex':'default'})})}
     catch(e){throw Object.assign(new Error('network'),{code:(e&&e.name==='AbortError')?'cancelled':'network'})}
     const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'AI failed'),{code:j.code||'error'});
     S.aiUse=S.aiUse||{in:0,out:0,calls:0};S.aiUse.in+=(j.usage&&j.usage.in)||0;S.aiUse.out+=(j.usage&&j.usage.out)||0;S.aiUse.calls++;updAiUse();return j};
