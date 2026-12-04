@@ -142,6 +142,10 @@ body.opp .selfonly{display:none!important} body:not(.opp) .opponly{display:none!
       <span class="meta">Plays <b id="sPlays">0</b> · Need review <b id="sReview">0</b> · Almanac <b id="sAlm">none</b> · <span id="aiAvail"></span></span>
       <label class="c"><input type="checkbox" id="onlyReview"> Review queue only</label>
     </div>
+    <div class="bar" id="fundsRow" hidden>
+      <span class="sub" style="font-size:14px"><b>AI funds (Labs)</b> <span id="fundsTxt"></span></span><span style="flex:1"></span>
+      <button id="fundsRefresh">Refresh</button><button id="fundsLog">Log top-up</button><button id="fundsSet">Set balance</button><button class="pri" id="fundsGo">Add funds ↗</button>
+    </div>
     <div class="tagger">
       <div class="tablewrap" style="max-height:calc(100vh - 40px)" id="tableWrap"><div class="empty">Load clips in Game setup.</div></div>
       <div class="panel detail" id="detail"><div class="empty">Pick a play.</div></div>
@@ -553,11 +557,12 @@ async function aiTag(idx){
     }catch(e){if(e&&e.code==='cancelled')break;
       if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e.code)){toast('AI tagging is not allowed in this view');S.sample=null;break}
       if(e&&e.code==='rate_limited'){toast('Hit the usage limit; try again later');break}
+      if(e&&e.code==='no_credits'){toast(LABS()?'Out of AI credits. Tap Add funds':'The AI account is out of credits. Tell the KDNCE team');break}
       if(e&&['bad_key','not_ready'].includes(e.code)){toast('AI is not connected on the server yet');break}
       p.conf='low';p.note='AI read failed ('+((e&&e.code)||'error')+')'}
     refresh();if(S.sel===i)renderDetail();
   }
-  {const sk=S.plays.filter(p=>p.skip&&p.src==='ai').length;$('#aiStatus').textContent=done?`Read ${done} play${done>1?'s':''}${sk?`; ${sk} skipped as not our offense (clear "Not a snap" on any it got wrong)`:''}. Work the review queue.`:''}$('#aiStop').hidden=true;$('#aiAll').disabled=!S.sample;S.aiCtl=null;refresh();if(S.sel>=0)renderDetail();
+  {const sk=S.plays.filter(p=>p.skip&&p.src==='ai').length;$('#aiStatus').textContent=done?`Read ${done} play${done>1?'s':''}${sk?`; ${sk} skipped as not our offense (clear "Not a snap" on any it got wrong)`:''}. Work the review queue.`:''}$('#aiStop').hidden=true;$('#aiAll').disabled=!S.sample;S.aiCtl=null;if(LABS())fundsLoad(true);refresh();if(S.sel>=0)renderDetail();
 }
 $('#aiAll').onclick=()=>aiTag(S.plays.map((p,i)=>i).filter(i=>!S.plays[i].conf&&S.plays[i].src!=='human'&&!S.plays[i].skip));
 $('#aiStop').onclick=()=>S.aiCtl&&S.aiCtl.abort();
@@ -1071,7 +1076,31 @@ function mkSample(base,token,info){
   f.json=async(prompt,o)=>{const j=await call(prompt,o);const m=String(j.text||'').match(/\{[\s\S]*\}/);if(!m)throw Object.assign(new Error('no JSON'),{code:'bad_reply'});
     try{return JSON.parse(m[0])}catch(e){throw Object.assign(new Error('bad JSON'),{code:'bad_reply'})}};
   f.limits=async()=>({images:{maxCount:info.imgMax}});return f}
-function updAiUse(){const u=S.aiUse;if(!u||!$('#aiUse'))return;$('#aiUse').textContent=`${u.calls} AI calls this visit · ${(u.in/1000).toFixed(0)}k tokens in · ${(u.out/1000).toFixed(1)}k out`}
+function updAiUse(){const u=S.aiUse;if(!u||!$('#aiUse'))return;$('#aiUse').textContent=`${u.calls} AI calls this visit · ${(u.in/1000).toFixed(0)}k tokens in · ${(u.out/1000).toFixed(1)}k out`;if(LABS()&&u.calls%10===0)fundsLoad(true)}
+/* AI funds (Labs only): the Worker keeps a ledger of money added in the Anthropic Console minus tracked AI spend. An estimate at list prices; "Set balance" re-syncs it to the Console. Needs the AI usage password (asked once per session). */
+const LABS=()=>{try{return localStorage.getItem('gp.labs')==='1'}catch(e){return false}};   // same Labs switch as the Gameplan (set in the Almanac Setup)
+const BILL_URL='https://platform.claude.com/settings/billing';
+function fundsApi(method,body){const sy=SY();if(!(SIGNED&&sy.token&&sy.url))return Promise.reject(Object.assign(new Error('signin'),{code:'signin'}));
+  let pw='';try{pw=sessionStorage.getItem('fr.aipw')||''}catch(e){}
+  if(!pw){pw=prompt('AI usage password')||'';if(!pw)return Promise.reject(Object.assign(new Error('cancel'),{code:'cancelled'}))}
+  return fetch(sy.url.replace(/\/$/,'')+'/aifunds',{method,headers:{Authorization:'Bearer '+sy.token,'X-Admin-Key':pw,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(async r=>{
+    const j=await r.json().catch(()=>({}));if(r.status===403){try{sessionStorage.removeItem('fr.aipw')}catch(e){}throw Object.assign(new Error('pw'),{code:'bad_password'})}
+    if(!r.ok)throw Object.assign(new Error(j.error||'failed'),{code:j.code||'error'});try{sessionStorage.setItem('fr.aipw',pw)}catch(e){}return j})}
+function fundsShow(){const f=S.funds,t=$('#fundsTxt');if(!t)return;
+  if(!f){t.textContent='· tap Refresh to load (asks for the AI usage password)';return}
+  if(!f.set){t.textContent='· not set yet. Use Set balance and type what the Console shows now.';return}
+  const k=$('#tier').value,per=f.perPlay[k]||f.perPlay.complex,plays=Math.max(0,Math.floor(f.left/per)),lbl={best:'Most accurate',complex:'Balanced',default:'Fastest'}[k]||'';
+  t.textContent=`· about $${f.left.toFixed(2)} left · around ${plays} tagged plays on ${lbl} (estimate)${f.left<2?' · LOW, add funds':''}`}
+async function fundsLoad(quiet){if(!LABS())return;let pw='';try{pw=sessionStorage.getItem('fr.aipw')||''}catch(e){}if(quiet&&!pw)return;
+  try{S.funds=await fundsApi('GET');fundsShow()}catch(e){if(e&&e.code==='bad_password')toast('Wrong password');else if(!e||e.code!=='cancelled')toast('Could not load funds')}}
+async function fundsPost(body,msg){try{S.funds=await fundsApi('POST',body);fundsShow();toast(msg)}catch(e){if(e&&e.code==='bad_password')toast('Wrong password');else if(!e||e.code!=='cancelled')toast('Could not save')}}
+if(LABS()&&$('#fundsRow')){$('#fundsRow').hidden=false;
+  $('#fundsGo').onclick=()=>window.open(BILL_URL,'_blank','noopener');
+  $('#fundsRefresh').onclick=()=>fundsLoad(false);
+  $('#fundsLog').onclick=async()=>{if(!S.funds)await fundsLoad(false);if(!(S.funds&&S.funds.set)){toast('Set the starting balance first (Set balance)');return}
+    const v=parseFloat(prompt('Dollars you just added in the Console (example 20)'));if(!(v>0))return;fundsPost({add:v},'Added $'+v.toFixed(2))};
+  $('#fundsSet').onclick=()=>{const v=parseFloat(prompt('Balance the Console shows now, in dollars'));if(!(v>=0))return;fundsPost({set:v},'Balance set to $'+v.toFixed(2))};
+  $('#tier').addEventListener('change',fundsShow);fundsShow();fundsLoad(true)}
 (async()=>{let why='AI reading off: sign in to use it';
   try{const sy=SY();if(SIGNED&&sy.token&&sy.url){const base=sy.url.replace(/\/$/,'');const r=await fetch(base+'/aistatus',{headers:{Authorization:'Bearer '+sy.token}});const j=await r.json().catch(()=>({}));
     if(r.ok&&j.ready){S.sample=mkSample(base,sy.token,j);S.imgMax=j.imgMax||20;S.aiCap=j.cap;S.aiUsed=j.used;S.aiUsd=j.usdMonth}else if(r.ok)why='AI reading off: server key not added yet'}}catch(e){why='AI reading off: server not reachable'}

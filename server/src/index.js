@@ -48,7 +48,23 @@ const AI_PRICE0={opus:[4,20],sonnet:[2,10],haiku:[1,5],fable:[8,40]};
 function aiPrice(env,model){let P=AI_PRICE0;try{if(env.AI_PRICES)P=Object.assign({},AI_PRICE0,JSON.parse(env.AI_PRICES))}catch(e){}const m=String(model||'').toLowerCase();for(const k in P)if(m.includes(k))return P[k];return P.sonnet}
 let aiCostCol=false;
 async function aiCostEnsure(env){if(aiCostCol)return;try{await env.DB.prepare('ALTER TABLE ai_use ADD COLUMN cost INTEGER NOT NULL DEFAULT 0').run()}catch(e){}aiCostCol=true}
+/* Funds ledger (Labs). The coach logs money added in the Anthropic Console; left = money added minus tracked spend since the first entry. Every program shares one key, so spend is summed over all programs. It is an estimate at list prices; a "set" entry corrects drift. Admin password only (same as /aiusage). Amounts are millionths of a dollar. */
+const aiAdmin=(req,env)=>{const k=req.headers.get('X-Admin-Key')||'';return eq(k,env.AI_USAGE_PASSWORD||'CTT')||!!(env.ADMIN_KEY&&eq(k,env.ADMIN_KEY))};
+const AI_PLAY_IN=18000, AI_PLAY_OUT=1400; /* tokens in / out for one tagged offensive clip (2 calls), measured 11/23 */
+async function fundsSpend(env){const t=await env.DB.prepare('SELECT COALESCE(SUM(cost),0) c FROM ai_use').first();return(t&&t.c)||0}
+async function fundsState(env){await aiUsed(env,'-');await aiCostEnsure(env);
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_funds (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, amount INTEGER NOT NULL, spent0 INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'add')").run();
+ const spend=await fundsSpend(env),rows=(await env.DB.prepare('SELECT ts,amount,spent0,kind FROM ai_funds ORDER BY id').all()).results||[];
+ const added=rows.reduce((a,r)=>a+r.amount,0),spent=rows.length?spend-rows[0].spent0:0,per={};
+ for(const k of ['best','complex','default']){const pr=aiPrice(env,aiModel(env,k));per[k]=(AI_PLAY_IN*pr[0]+AI_PLAY_OUT*pr[1])/1e6}
+ return{set:rows.length>0,left:rows.length?(added-spent)/1e6:null,added:added/1e6,spent:spent/1e6,perPlay:per,entries:rows.slice(-8).reverse().map(r=>({ts:r.ts,usd:r.amount/1e6,kind:r.kind}))}}
 const aiRoutes={
+ 'GET /aifunds':async(env,req)=>{if(!aiAdmin(req,env))return J(env,req,{error:'Password is wrong'},403);return J(env,req,await fundsState(env))},
+ 'POST /aifunds':async(env,req)=>{if(!aiAdmin(req,env))return J(env,req,{error:'Password is wrong'},403);
+  const b=await readJson(req),st=await fundsState(env),ok=x=>Number.isFinite(x)&&Math.abs(x)<=100000,add=b.add!=null?+b.add:null,set=b.set!=null?+b.set:null;
+  let amt,kind;if(add!=null&&ok(add)&&add!==0){amt=add;kind='add'}else if(set!=null&&ok(set)&&set>=0){amt=set-(st.set?st.left:0);kind='set'}else return J(env,req,{error:'Bad amount'},400);
+  await env.DB.prepare('INSERT INTO ai_funds (ts,amount,spent0,kind) VALUES (?,?,?,?)').bind(Date.now(),Math.round(amt*1e6),await fundsSpend(env),kind).run();
+  return J(env,req,await fundsState(env))},
  'GET /aistatus':async(env,req)=>{const p=await auth(env,req);const u=await aiUsed(env,p.p);await aiCostEnsure(env);const m=aiDay().slice(0,7),mo=await env.DB.prepare('SELECT COALESCE(SUM(cost),0) c, COALESCE(SUM(calls),0) n FROM ai_use WHERE program=? AND day LIKE ?').bind(p.p,m+'%').first()||{c:0,n:0},td=await env.DB.prepare('SELECT cost FROM ai_use WHERE program=? AND day=?').bind(p.p,aiDay()).first();
   return J(env,req,{ready:!!env.ANTHROPIC_API_KEY,imgMax:AI_IMG_MAX,cap:aiCap(env),used:u.calls,tokensIn:u.tin,tokensOut:u.tout,usdToday:((td&&td.cost)||0)/1e6,usdMonth:(mo.c||0)/1e6,callsMonth:mo.n||0})},
  /* Admin: what each program has cost. ?month=2026-12 (default this month). Password: the AI_USAGE_PASSWORD variable (default CTT; set it in the Worker settings to change it), or the admin key. Read-only: it cannot create programs or change passcodes. */
@@ -70,6 +86,7 @@ const aiRoutes={
   let r;try{r=await fetch((env.AI_BASE||'https://api.anthropic.com')+'/v1/messages',{method:'POST',headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
    body:JSON.stringify({model:aiModel(env,b.tier),max_tokens:Math.min(2000,parseInt(b.maxTokens||1000,10)||1000),messages:[{role:'user',content}]})})}catch(e){return J(env,req,{error:"Couldn't reach the AI service",code:'network'},502)}
   const j=await r.json().catch(()=>({}));
+  if(!r.ok&&/credit balance|purchase credits/i.test((j.error&&j.error.message)||''))return J(env,req,{error:'The AI account is out of credits',code:'no_credits'},402);
   if(!r.ok)return J(env,req,{error:(j.error&&j.error.message)||'AI request failed',code:r.status===429?'rate_limited':r.status===401?'bad_key':'error'},r.status===429?429:502);
   const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
   const us=j.usage||{};await aiCostEnsure(env);const pr=aiPrice(env,j.model||aiModel(env,b.tier)),cost=Math.round((us.input_tokens||0)*pr[0]+(us.output_tokens||0)*pr[1]);
