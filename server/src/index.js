@@ -38,13 +38,13 @@ async function clipPass(env,url){const p=await verify(env,url.searchParams.get('
    The browser sends a prompt and up to AI_IMG_MAX frames; the server calls the Anthropic API with the secret key and returns the reply.
    Signed-in programs only. A daily call cap per program protects the bill. Models are plain variables so they can change without code. */
 const AI_IMG_MAX=24, AI_BODY_MAX=14*1024*1024;
-const aiModel=(env,tier)=>tier==='complex'?(env.AI_MODEL_COMPLEX||'claude-opus-5-5'):(env.AI_MODEL_DEFAULT||'claude-sonnet-5-5');
+const aiModel=(env,tier)=>tier==='best'?(env.AI_MODEL_BEST||'claude-fable-5-2'):tier==='complex'?(env.AI_MODEL_COMPLEX||'claude-opus-5-5'):(env.AI_MODEL_DEFAULT||'claude-sonnet-5-5');
 const aiCap=env=>Math.max(1,parseInt(env.AI_DAILY_CALLS||'600',10)||600);
 const aiDay=()=>new Date().toISOString().slice(0,10);
 async function aiUsed(env,prog){await env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_use (program TEXT NOT NULL, day TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, tin INTEGER NOT NULL DEFAULT 0, tout INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (program, day))').run();
  return await env.DB.prepare('SELECT calls,tin,tout FROM ai_use WHERE program=? AND day=?').bind(prog,aiDay()).first()||{calls:0,tin:0,tout:0}}
 /* Dollars are kept in millionths of a dollar (tokens x dollars per million tokens), so nothing rounds. Prices per million tokens [in, out] by model family; AI_PRICES (JSON, e.g. {"opus":[4,20],"sonnet":[2,10]}) overrides them without a code change. */
-const AI_PRICE0={opus:[4,20],sonnet:[2,10],haiku:[1,5]};
+const AI_PRICE0={opus:[4,20],sonnet:[2,10],haiku:[1,5],fable:[8,40]};
 function aiPrice(env,model){let P=AI_PRICE0;try{if(env.AI_PRICES)P=Object.assign({},AI_PRICE0,JSON.parse(env.AI_PRICES))}catch(e){}const m=String(model||'').toLowerCase();for(const k in P)if(m.includes(k))return P[k];return P.sonnet}
 let aiCostCol=false;
 async function aiCostEnsure(env){if(aiCostCol)return;try{await env.DB.prepare('ALTER TABLE ai_use ADD COLUMN cost INTEGER NOT NULL DEFAULT 0').run()}catch(e){}aiCostCol=true}
