@@ -1263,8 +1263,17 @@ function bw(p){let w=p.best;if(!w||w.v!==1)w=p.best={v:1,slots:'rp',comb:0,sec:[
  if(!w.do)w.do=[1,2,3,4];if(!w.bo)w.bo=[0,1,2,3];if(!w.ro)w.ro=[0,1,2];if(!w.p10)w.p10=P10ROWS().map(l=>({id:uid('q'),label:l,s:['','']}));return w}
 function bf(w,bid){return w.f[bid]||(w.f[bid]={fr:[],cv:[],co:[],dd:{},rz:{}})}
 const BC={bid:null};
-function bcSeed(p,f){const sc=scoutFor(p);if(!sc||!sc.rows)return;const top=fn=>{const m={};sc.rows.forEach(x=>{const k=BU(fn(x));if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0])};
- if(!f.fr.length)top(x=>x.fr).forEach(k=>f.fr.push({k,s:[],n:''}));if(!f.cv.length)top(x=>x.cv).forEach(k=>f.cv.push({k,s:[],n:''}))}
+/* Fronts and coverages shown for a formation: the defense's top 3 against THAT formation in the scout (all formations: top 3 overall), plus any row you added or filled in.
+   Formations with fewer than 5 scouted plays fall back to the whole scout. */
+function bcSeed(p,f,b){const sc=scoutFor(p);if(!sc||!sc.rows)return null;const nf=b&&b.name?SCOUT.normFm(b.name):'',own=nf?sc.rows.filter(x=>x.fm===nf):[],use=nf&&own.length>=5?own:sc.rows,fb=!!nf&&own.length<5;
+ const top=fn=>{const m={};use.forEach(x=>{const k=BU(fn(x));if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,c])=>[k,Math.round(100*c/use.length)])};
+ const has=r=>(r.s||[]).some(Boolean)||r.n;
+ [['fr',top(x=>x.fr)],['cv',top(x=>x.cv)]].forEach(([t,tp])=>{
+  f[t]=f[t].filter(r=>r.man||has(r)||r.auto&&tp.some(q=>q[0]===r.k));   // old empty seeded rows and auto rows that dropped out of the top 3 go away
+  f[t].forEach(r=>{const q=tp.find(x=>x[0]===r.k);r.pc=q?q[1]:null});
+  const add=tp.filter(q=>!f[t].some(r=>r.k===q[0])).map(q=>({k:q[0],s:[],n:'',auto:1,pc:q[1]}));
+  const ranked=tp.map(q=>f[t].find(r=>r.k===q[0])||add.find(r=>r.k===q[0])).filter(Boolean);f[t]=[...ranked,...f[t].filter(r=>!ranked.includes(r))]});
+ return{n:use.length,fb,fm:nf}}
 function bcArr(w,f,path){const[t,a]=path.split(':');
  if(t==='fr'||t==='cv'||t==='co')return f[t][+a].s;if(t==='p10')return w.p10[+a].s;if(t==='dd')return f.dd[a]||(f.dd[a]=[]);if(t==='rz')return f.rz[a]||(f.rz[a]=[])}
 function bcCall(b,sl){const seq=seqKeys(),fm=sl.formation?'':String(b.name||'').trim().replace(/\s+(LT|RT|LEFT|RIGHT)$/i,'');
@@ -1275,28 +1284,35 @@ function bcPlays(p,b,type){const T=a=>{try{return new Set(terms(a).map(BU))}catc
   if(type&&!(type==='run'?(R.has(u)||!P.has(u)&&!O.has(u)):type==='pass'?(P.has(u)||!R.has(u)&&!O.has(u)):(O.has(u)||!R.has(u)&&!P.has(u))))return;
   const lab=bcCall(bl,sl),key=BU(lab);if(!lab||seen.has(key))return;seen.add(key);out.push({lab,row:r.label})})));return out}
 const bcSlots=(w,path,s,sl)=>sl.map(([lab,ty],i)=>{const v=s[i]||'',cl=ty||lab.toLowerCase();return`<div class="slc ${v?'':'e'} t-${/^(run|pass|rpo|jab|cross)$/.test(cl)?cl:'n'}" data-sl="${path}|${i}"><i>${esc(lab)}</i>${v?esc(v):'+ Pick a play'}</div>`}).join('');
+/* What the opponent's defense does on P&10 plays (the scout's "P & 10" column marked YES), overall and for the formation selected. */
+function bcTop(rows,fn,n){const m={};rows.forEach(x=>{const k=fn(x);if(k!==''&&k!=null)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n||3).map(([k,c])=>esc(k)+' '+Math.round(100*c/rows.length)+'%').join(' · ')||'none'}
+function bcP10Stats(p,b){const sc=scoutFor(p);if(!sc||!sc.rows)return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="note">No scout for this plan yet.</div></div>';
+ const rows=sc.rows.filter(x=>x.p10);if(!rows.length)return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="note">This scout has no P &amp; 10 = Y plays. If it was loaded before this feature, load the scout file again.</div></div>';
+ const line=(t,r)=>`<div class="hrow"><span class="hl" style="min-width:110px">${t} · n=${r.length}</span><span>Coverage ${bcTop(r,x=>x.cv)} <span class="mut">|</span> Front ${bcTop(r,x=>x.fr)} <span class="mut">|</span> Rush ${bcTop(r,x=>x.rs===''?'':x.rs+' rush')}</span></div>`;
+ const fr=b&&b.name?rows.filter(x=>x.fm===SCOUT.normFm(b.name)):[];
+ return`<div class="hint"><div class="k">Defense on P&amp;10 · ${esc(sc.name)}</div>${line('All formations',rows)}${b&&b.name?(fr.length?line(esc(b.name),fr):`<div class="note">No P&amp;10 plays from ${esc(b.name)} in this scout.</div>`):''}</div>`}
 function bcRender(){const p=plan(),el=$('bc'),fb0=el.querySelector('.fb'),sy=fb0?fb0.scrollTop:0;bcRender2(p,el);const fb1=el.querySelector('.fb');if(fb1)fb1.scrollTop=sy}
-function bcRender2(p,el){if(!p){el.classList.remove('show');return}const w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)||p.blocks[0];if(!b){el.innerHTML='<div class="fh"><b>Best calls</b><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div><div class="empty">Add a formation to the gameplan first.</div>';return}
- BC.bid=b.id;const f=bf(w,b.id);bcSeed(p,f);const sl=BMODE[w.slots]||BMODE.rp,sc=scoutFor(p);
+function bcRender2(p,el){if(!p){el.classList.remove('show');return}const w=bw(p),ALL=BC.bid==='all',b=ALL?{id:'all',name:'All formations'}:(p.blocks.find(x=>x.id===BC.bid)||p.blocks[0]);if(!b){el.innerHTML='<div class="fh"><b>Best calls</b><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div><div class="empty">Add a formation to the gameplan first.</div>';return}
+ if(!ALL)BC.bid=b.id;const f=bf(w,b.id);const sd=bcSeed(p,f,ALL?null:b);const sl=BMODE[w.slots]||BMODE.rp,sc=scoutFor(p);
  const tg=(k,v,t)=>`<button class="chip ${(k==='slots'?w.slots===v:w.comb===v)?'on':''}" data-bc="${k}" data-v="${v}">${t}</button>`;
- const rows=(t,title)=>f[t].map((r,i)=>`<div class="g4" data-grp="${t}" data-di="${i}"><div class="rn">${esc(r.k)}</div>${bcSlots(w,t+':'+i,r.s,sl)}<input class="nt" data-nt="${t}:${i}" value="${esc(r.n||'')}" placeholder="Top 2 pressures"></div>`).join('');
+ const rows=(t,title)=>f[t].map((r,i)=>`<div class="g4" data-grp="${t}" data-di="${i}"><div class="rn">${esc(r.k)}${r.pc!=null?` <span class="note" style="margin-left:6px;text-transform:none">${r.pc}%</span>`:''}</div>${bcSlots(w,t+':'+i,r.s,sl)}<input class="nt" data-nt="${t}:${i}" value="${esc(r.n||'')}" placeholder="Top 2 pressures"></div>`).join('');
  const addb=(t,l)=>`<button class="btn sm" data-bc="add" data-v="${t}">+ ${l}</button>`;
  const S={
  look:()=>`<div class="tg"><span class="lab">Looks</span>${tg('comb',0,'Separate')}${tg('comb',1,'Combined')}${addb('fr','Front')}${addb('cv','Coverage')}${w.comb?addb('co','Combo'):''}</div>
-  ${f.fr.length?'<div class="note">Fronts</div>'+rows('fr'):''}${f.cv.length?'<div class="note" style="margin-top:6px">Coverages</div>'+rows('cv'):''}
+  ${sd?`<div class="note">Top 3 fronts and coverages are what the defense runs ${sd.fm&&!sd.fb?'against '+esc(b.name)+' in the scout':sd.fb?'in the whole scout (only a few scouted plays against '+esc(b.name)+')':'in the whole scout'} · n=${sd.n} plays.</div>`:''}${f.fr.length?'<div class="note" style="margin-top:6px">Fronts</div>'+rows('fr'):''}${f.cv.length?'<div class="note" style="margin-top:6px">Coverages</div>'+rows('cv'):''}
   ${w.comb?'<div class="note" style="margin-top:6px">Combos (checked first by the Almanac)</div>'+(f.co.length?rows('co'):'<div class="note">None yet. Tap + Combo.</div>'):''}
   ${!f.fr.length&&!f.cv.length?'<div class="note">No scout for this plan yet, so add fronts and coverages yourself.</div>':''}`,
  dd:()=>{const bo=w.bo.map(i=>`<div class="gc" data-grp="ddc" data-di="${i}">${BDB[i]}</div>`).join('');
   return`<div class="gd"><div></div>${bo}${w.do.map(dn=>`<div class="rn">${dn}${['st','nd','rd','th'][dn-1]}</div>${dn===4?`<div style="grid-column:span 4" data-grp="cell" data-di="4|0">${bcSlots(w,'dd:4|0',f.dd['4|0']||[],sl)}</div>`:w.bo.map(bi=>`<div data-grp="cell" data-di="${dn}|${bi}">${bcSlots(w,'dd:'+dn+'|'+bi,f.dd[dn+'|'+bi]||[],sl)}</div>`).join('')}`).join('')}</div><div class="note">4th down covers every distance.</div>`},
  rz:()=>`<div class="g3">${w.ro.map(i=>`<div data-grp="rzc" data-di="${i}"><div class="gc">${BRZ[i]}</div>${bcSlots(w,'rz:'+i,f.rz[i]||[],sl)}</div>`).join('')}</div>`,
- p10:()=>`<div class="note">Opening play of the drive. Picks come from every formation in this plan.</div>${w.p10.map((r,i)=>`<div class="g4" style="grid-template-columns:150px 1fr 1fr 70px" data-grp="p10" data-di="${i}"><div class="rn"><input class="nt" data-pl="${i}" value="${esc(r.label)}" style="margin-left:2px"></div>${bcSlots(w,'p10:'+i,r.s,[['Jab',''],['Cross','']])}<button class="btn sm bad" data-bc="delp" data-v="${i}">✕</button></div>`).join('')}<button class="btn sm" data-bc="addp">+ Row</button>`};
+ p10:()=>`${bcP10Stats(p,ALL?null:b)}<div class="note">Opening play of the drive. Picks come from every formation in this plan.</div>${w.p10.map((r,i)=>`<div class="g4" style="grid-template-columns:150px 1fr 1fr 70px" data-grp="p10" data-di="${i}"><div class="rn"><input class="nt" data-pl="${i}" value="${esc(r.label)}" style="margin-left:2px"></div>${bcSlots(w,'p10:'+i,r.s,[['Jab',''],['Cross','']])}<button class="btn sm bad" data-bc="delp" data-v="${i}">✕</button></div>`).join('')}<button class="btn sm" data-bc="addp">+ Row</button>`};
  el.innerHTML=`<div class="fh"><b>Best calls</b><span class="note">${esc(p.name)}${sc?' · '+esc(sc.name):''}</span><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div>
  <div class="fb" style="display:block;max-width:1100px;margin:0 auto;width:100%">
- <div class="tg"><span class="lab">Formation</span>${p.blocks.map(x=>`<button class="chip ${x.id===b.id?'on':''}" data-bc="form" data-v="${x.id}">${esc(x.name||'Formation')}</button>`).join('')}</div>
+ <div class="tg"><span class="lab">Formation</span><button class="chip ${ALL?'on':''}" data-bc="form" data-v="all">All formations</button>${p.blocks.map(x=>`<button class="chip ${x.id===b.id&&!ALL?'on':''}" data-bc="form" data-v="${x.id}">${esc(x.name||'Formation')}</button>`).join('')}</div>
  <div class="tg"><span class="lab">Slots</span>${tg('slots','12','1 and 2')}${tg('slots','rp','Run and Pass')}${tg('slots','rpr','Run, Pass, RPO')}</div>
- <div class="note" style="margin-bottom:10px">Calls come only from the plays you gameplanned in the formation selected above. Each formation keeps its own set.</div>
+ <div class="note" style="margin-bottom:10px">Calls come only from the plays you gameplanned in the formation selected above. Each formation keeps its own set. All formations is a shared set that draws from every formation (the Almanac uses it when a formation has no call of its own).</div>
  ${w.sec.map(k=>`<div class="sec" data-grp="sec" data-di="${k}"><div class="sh"><span class="dh">⋮⋮</span>${BSEC[k]}</div>${S[k]()}</div>`).join('')}</div>`}
-function bcPick(path,i){const p=plan(),w=bw(p),b=p.blocks.find(x=>x.id===BC.bid),f=bf(w,BC.bid),p10=path.startsWith('p10'),sl=p10?[['Jab',''],['Cross','']]:(BMODE[w.slots]||BMODE.rp),type=sl[i][1],lab=sl[i][0],list=bcPlays(p,p10?null:b,type);
+function bcPick(path,i){const p=plan(),w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)||{name:'All formations'},f=bf(w,BC.bid),p10=path.startsWith('p10'),sl=p10?[['Jab',''],['Cross','']]:(BMODE[w.slots]||BMODE.rp),type=sl[i][1],lab=sl[i][0],list=bcPlays(p,p10||BC.bid==='all'?null:b,type);
  $('mbox').innerHTML=`<h3>Pick ${esc(lab)} · ${p10?'any formation':esc(b.name||'formation')}</h3><input type="text" id="pk_q" placeholder="Type to find a call, Enter picks the first match" autocomplete="off" autocapitalize="off" autocorrect="off" style="width:100%">${list.length?[...new Set(list.map(x=>x.row))].map(r=>`<div class="pkg"><div class="lab">${esc(r)}</div><div class="chips">${list.filter(x=>x.row===r).map(x=>`<button class="chip" data-pk="${esc(x.lab)}" data-l="${esc(x.lab.toLowerCase())}">${esc(x.lab)}</button>`).join('')}</div></div>`).join(''):''}${list.length?'':`<div class="note">No ${type||''} plays are gameplanned${p10?'':' in this formation'} yet. Add them in the grid first.</div>`}<div class="row"><button class="btn" id="pk_c">Clear</button><button class="btn" id="pk_x">Close</button></div>`;
  $('modal').classList.add('show');$('mbox').onkeydown=null;
  const q=$('pk_q'),fil=()=>{const t=q.value.toLowerCase().split(/\s+/).filter(Boolean);$('mbox').querySelectorAll('[data-pk]').forEach(c=>c.style.display=t.every(w=>c.dataset.l.includes(w))?'':'none');$('mbox').querySelectorAll('.pkg').forEach(g=>g.style.display=[...g.querySelectorAll('[data-pk]')].some(c=>c.style.display!=='none')?'':'none')};
@@ -1305,8 +1321,8 @@ function bcPick(path,i){const p=plan(),w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)
  $('pk_c').onclick=()=>{const a=bcArr(w,f,path);a[i]='';touch(p);$('modal').classList.remove('show');$('mbox').onclick=null;bcRender()};$('pk_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').onclick=null}}
 function bcAdd(t){const p=plan(),w=bw(p),f=bf(w,BC.bid);
  if(t==='co'){if(!f.fr.length||!f.cv.length)return toast('Add a front and a coverage first');
-  return dialog({title:'Add combo',fields:[{label:'Front (e.g. '+f.fr[0].k+')',val:f.fr[0].k},{label:'Coverage (e.g. '+f.cv[0].k+')',val:f.cv[0].k}],buttons:[{t:'Cancel'},{t:'Add',cls:'pri',fn:v=>{const a=BU(v[0]),c=BU(v[1]);if(!a||!c)return;if(!f.co.some(x=>x.k===a+'|'+c))f.co.push({k:a+'|'+c,s:[],n:''});touch(p);bcRender()}}]})}
- dialog({title:t==='fr'?'Add front':'Add coverage',fields:[{label:t==='fr'?'Front (as the scout names it)':'Coverage (as the scout names it)',val:''}],buttons:[{t:'Cancel'},{t:'Add',cls:'pri',fn:v=>{const k=BU(v[0]);if(!k)return;if(!f[t].some(x=>x.k===k))f[t].push({k,s:[],n:''});touch(p);bcRender()}}]})}
+  return dialog({title:'Add combo',fields:[{label:'Front (e.g. '+f.fr[0].k+')',val:f.fr[0].k},{label:'Coverage (e.g. '+f.cv[0].k+')',val:f.cv[0].k}],buttons:[{t:'Cancel'},{t:'Add',cls:'pri',fn:v=>{const a=BU(v[0]),c=BU(v[1]);if(!a||!c)return;if(!f.co.some(x=>x.k===a+'|'+c))f.co.push({k:a+'|'+c,s:[],n:'',man:1});touch(p);bcRender()}}]})}
+ dialog({title:t==='fr'?'Add front':'Add coverage',fields:[{label:t==='fr'?'Front (as the scout names it)':'Coverage (as the scout names it)',val:''}],buttons:[{t:'Cancel'},{t:'Add',cls:'pri',fn:v=>{const k=BU(v[0]);if(!k)return;if(!f[t].some(x=>x.k===k))f[t].push({k,s:[],n:'',man:1});touch(p);bcRender()}}]})}
 function bcMove(g,a,b){const p=plan(),w=bw(p),f=bf(w,BC.bid),mv=(arr,i,j)=>{if(i<0||j<0)return;const[x]=arr.splice(i,1);arr.splice(j,0,x)};
  if(g==='sec')mv(w.sec,w.sec.indexOf(a),w.sec.indexOf(b));else if(g==='fr'||g==='cv'||g==='co')mv(f[g],+a,+b);else if(g==='p10')mv(w.p10,+a,+b);
  else if(g==='ddr')mv(w.do,w.do.indexOf(+a),w.do.indexOf(+b));else if(g==='ddc')mv(w.bo,w.bo.indexOf(+a),w.bo.indexOf(+b));else if(g==='rzc')mv(w.ro,w.ro.indexOf(+a),w.ro.indexOf(+b));
