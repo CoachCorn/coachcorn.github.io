@@ -328,6 +328,8 @@ function qParseSit(txt){const forms=null;let s=' '+String(txt||'').toUpperCase()
   if(hit){o.form=hit[1];rest.length=0}}
  return{o,rest}}
 
+/* penalty name from typed words: exact, starts-with, or one typo away; anything else is kept as typed */
+function penName(t){const hit=PEN_TYPES.find(x=>x.toUpperCase()===t)||PEN_TYPES.find(x=>x.toUpperCase().startsWith(t))||closest(t,PEN_TYPES.map(x=>x.toUpperCase()));return hit?(PEN_TYPES.find(x=>x.toUpperCase()===String(hit).toUpperCase())||hit):t.charAt(0)+t.slice(1).toLowerCase()}
 function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
  const U=t=>t.toUpperCase(),isNum=t=>/^[+-]?\d{1,2}$/.test(t);
  const take=i=>{let g=null,neg=false,j=i+1;
@@ -340,7 +342,10 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
     Numbers after the result, in the order the play happened: pass = QB, receiver, yards (2 numbers = receiver, yards; 1 = yards);
     incomplete / INT = QB, receiver (no yards); run or fumble = ball carrier, yards; sack or scramble = QB, yards. "to" and filler words are optional. */
  const ri=toks.findIndex(t=>QRES[U(t)]);let gain=null,hadTD=false,post=[];out.gainTyped=false;
- if(ri>=0){dd.result=QRES[U(toks[ri])];out.bits.push(dd.result);post=toks.slice(ri+1);toks=toks.slice(0,ri)}
+ let penTok=null;
+ if(ri>=0){dd.result=QRES[U(toks[ri])];out.bits.push(dd.result);post=toks.slice(ri+1);toks=toks.slice(0,ri);
+  /* a penalty after a real result rides along: "complete 3 2 12 pen holding -10" (everything after pen is the penalty) */
+  if(dd.result!=='PEN'){const pi=post.findIndex(t=>/^(PEN|PENALTY)$/.test(U(t)));if(pi>=0){penTok=post.slice(pi+1);post=post.slice(0,pi)}}}
  {const ti=toks.findIndex(t=>/^(TD|TOUCHDOWN)$/.test(U(t)));if(ti>=0){hadTD=true;toks.splice(ti,1)}}
  if(ri<0){const m=toks.join(' ').match(/(?:^|\s)([+-]?\d{1,2})\s*(YDS?|YARDS?)(?=\s|$)/i);if(m){gain=parseInt(m[1],10);out.gainTyped=true;toks=toks.join(' ').replace(m[0],' ').split(/\s+/).filter(Boolean)}}
  const pw=[];
@@ -373,6 +378,12 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
     if(!hit)hit=closest(t,T);
     if(hit){dd.target=(A.lists.targets||[]).find(x=>String(x).toUpperCase()===hit);out.bits.push('route '+dd.target)}
     else if(!['RUSH','FUM'].includes(r)&&!MGR()){dd.target=t;out.newTarget=t;out.bits.push('route '+t+' (new)')}}}}
+ if(penTok){let ny=null,sd=0,neg=false;const w2=[];
+  for(const w of penTok){const u=U(w).replace(/^#/,'');if(u==='LOSS'||u==='MINUS'){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
+   if(/^[+-]?\d{1,2}$/.test(u)){ny=parseInt(u,10);continue}if(QFILL.has(u))continue;w2.push(u)}
+  dd.penOn=true;if(w2.length)dd.pen=penName(w2.join(' '));
+  if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:1);dd.penS=sg;dd.penM=Math.abs(ny)}else if(sd)dd.penS=sd;
+  out.bits.push('penalty '+(dd.pen||'')+(dd.penM!=null?' '+(dd.penS<0?'-':'+')+dd.penM:''))}
  const sr=qParseSit(toks.join(' ')),so=sr.o;
  if(so.dn!=null){dd.down=so.dn;dd.dist=so.di;out.bits.push(so.dn+' & '+so.di)}
  if(so.yd!=null){dd.f=so.side==='Own'?so.yd:100-so.yd;out.bits.push(so.side+' '+so.yd)}
@@ -410,6 +421,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  if(MQ)rest.length=0;
  out.unk=rest;out.hasResult=!!dd.result;return out}
 function qbRead(o){return(o.bits.length?'Understood: '+o.bits.join(' · '):'')+(o.unk.length?' | Not in your lists: '+o.unk.join(', ')+' (use + Other)':'')}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='penm'){const n=parseInt(e.target.value,10);d.penM=isNaN(n)?null:Math.abs(n);const pe=document.getElementById('qbpills');if(pe)pe.innerHTML=pillsHtml()}});
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('.qp[data-tip]');const t=document.getElementById('qbtip');if(t)t.textContent=q?q.dataset.tip:''});
 function qbPreview(){const c=JSON.parse(JSON.stringify(d)),o=quickO(QB,c),el=document.getElementById('qbread');if(el)el.textContent=qbRead(o);const pe=document.getElementById('qbpills');if(pe)pe.innerHTML=pillsHtml(c)}
 /* Checklist under the type bar: one pill per thing this play needs; green once the typing or the chips fill it */
@@ -423,13 +435,14 @@ function pillsHtml(c){if(!c){c=JSON.parse(JSON.stringify(d));quickO(QB,c)}const 
  if(!['INC','INT'].includes(r))h+=P(r&&c.gain!=null,(c.gain>0?'+':'')+c.gain+' yds','Yards','Yards come last: comp 3 2 4, or write it out: 3 complete 2 gain 4, loss 3, no gain.');
  if(c.ptype==='pass'||['COMP','INC','INT','SACK','SCRAM'].includes(r))h+=P(c.passer,'QB #'+c.passer,'Passer','The QB number: before the result (3 complete 2 4) or first after it (complete 3 2 4). QB 3 works.');
  if(!['SACK','SCRAM','PEN'].includes(r)){const pl=['RUSH','FUM'].includes(r)?'Ball carrier':r==='COMP'?'Receiver':'Player';h+=P(c.player,pl.replace('Ball carrier','Carrier')+' #'+c.player,pl,r==='RUSH'||r==='FUM'?'The ball carrier\'s number, then yards: rush 5 6.':'The receiver\'s number: complete 3 2 4 is QB 3 to #2 for 4.')}
+ if(c.penOn&&r!=='PEN')h+=P(c.pen||c.penM!=null,'Pen '+(c.pen||'')+(c.penM!=null?' '+(c.penS<0?'-':'+')+c.penM:''),'Penalty','After pen: the type and yards. - is on us, + is on them: pen holding -10.');
  if(!mg&&!nr.includes(r))h+=P(c.target,'Route '+(c.target||''),'Target','The route, typed last: 3 complete 2 gain 4 bubble. A new name is added to your list.');
  return h}
 /* The play as typed text, so a play opened from the log can be fixed in the type bar */
 function playText(p){const W=x=>x?String(x):'',res={COMP:'comp',INC:'inc',RUSH:'rush',SCRAM:'scramble',SACK:'sack',PEN:'pen',INT:'int',FUM:'fumble'}[p.result]||'';
  const post=[];if(['COMP','INC','INT','SACK','SCRAM'].includes(p.result)&&p.passer)post.push(p.passer);if(p.player&&!['SACK','SCRAM','PEN'].includes(p.result))post.push(p.player);if(p.target&&!['RUSH','FUM'].includes(p.result))post.push(p.target);
  if(p.result==='PEN'&&p.pen)post.push(p.pen);if(!['INC','INT'].includes(p.result))post.push(p.gain);
- return[p.down,p.dist,ylFmt(p.f),p.hash?p.hash+' hash':'',...(p.ftags||[]),W(p.motion),W(p.formation),...(p.tags||[]).filter(t=>!p.autoT||t!==p.autoT),W(p.owc||p.call),res,...post,p.td?'TD':''].filter(x=>x!==''&&x!=null).join(' ').toLowerCase()}
+ return[p.down,p.dist,ylFmt(p.f),p.hash?p.hash+' hash':'',...(p.ftags||[]),W(p.motion),W(p.formation),...(p.tags||[]).filter(t=>!p.autoT||t!==p.autoT),W(p.owc||p.call),res,...post,p.td?'TD':'',...(penAdd(p)?['pen',W(p.pen),p.penY!=null?p.penY:'']:[])].filter(x=>x!==''&&x!=null).join(' ').toLowerCase()}
 let QB0='';   // the text the type bar started with when a play was opened from the log
 /* Unknown words with a result still log: they become the call (or tags) and go into the lists for a coach to tidy later */
 function keepNew(words){const L=A.lists,g0=G(),add=(k,x)=>{L[k]=L[k]||[];if(!L[k].some(y=>String(y).toUpperCase()===x))L[k].push(x);g0.extra=g0.extra||{};const a=g0.extra[k]=g0.extra[k]||[];if(!a.includes(x))a.push(x)};
@@ -465,7 +478,7 @@ function nextEdit(){const pl=G().plays;for(let j=(edit==null?-1:edit)+1;j<pl.len
 function cancelEdit(){edit=null;QB='';QB0='';d=freshDraft(lastNext());FOCID='qbar';renderAll()}
 function logPlay(){if(!d.result){toast('Pick a result');return}
  const p=Object.assign({k:'p'},d);p.tags=[...(d.tags||[])];p.ftags=[...(d.ftags||[])];p.tag=p.tags.join(' ');p.ftag=p.ftags.join(' ');if(p.call)p.call=al(p.call);if(p.owc){owApply(p);p.tag=p.tags.join(' ');p.call=owLong(p.owc,p.hash);p.ptype=(OW[p.owc]||{t:p.ptype}).t}else p.owc=null;delete p.autoT;
- if(p.result!=='PEN')delete p.pen;
+ if(p.result==='PEN'||!p.penOn||(!p.pen&&p.penM==null)){if(p.result!=='PEN'&&p.penOn&&!p.pen&&p.penM==null)toast('Penalty has no type or yards, so it was left off');if(p.result!=='PEN')delete p.pen;delete p.penOn;delete p.penS;delete p.penM;delete p.penY}else{if(p.penM!=null)p.penY=(p.penS||1)*p.penM;else delete p.penY}
  /* a word that is both a formation and a play (Shuffle): with a result logged, the play ran too */
  {const U=x=>String(x||'').toUpperCase();if(!p.call&&!p.owc&&p.formation){const r=(A.lists.runs||[]).find(x=>U(x)===U(p.formation)),q=(A.lists.passes||[]).find(x=>U(x)===U(p.formation));if(r||q){p.call=r||q;p.ptype=r?'run':'pass'}}}
  {const U=x=>String(x||'').toUpperCase(),gl=(A.lists.glfs||[]).map(U);if(!p.glf&&p.formation&&gl.includes(U(p.formation)))p.glf=U(p.formation);
@@ -512,7 +525,7 @@ function renderEntry(){const L=A.lists,e=edit!==null,mg=MGR()&&!e;
  h+=C('s6','Run concepts','',`${csbox('run','Search run concepts')}<div class="chips scroll" id="cc_run">${conceptChips(runL)}${oth('runs')}</div>`);
  h+=C('s6','Pass concepts','',`${csbox('pass','Search pass concepts')}<div class="chips scroll" id="cc_pass">${conceptChips(passL)}${oth('passes')}</div>`);
  h+=C('s12','Target (route)','',`${sbox('tgsrch','Search routes — Enter picks',SQ.target)}<div class="chips scroll" id="tgchips">${tgtChipsHtml()}</div>`);}
- h+=C('s4','Result','',`<div class="chips">${RESULTS.map(r=>chip('result',r[0],r[1],d.result===r[0],['SACK','INT','FUM'].includes(r[0])?'neg':'res')).join('')}${chip('td','t','TD',d.td,'res')}</div>${d.result==='PEN'?`<div class="chips" style="margin-top:6px">${PEN_TYPES.map(x=>`<button class="chip ${d.pen===x?'on':''}" data-a="pen" data-v="${x}">${x}</button>`).join('')}</div>`:''}`);
+ h+=C('s4','Result','',`<div class="chips">${RESULTS.map(r=>chip('result',r[0],r[1],d.result===r[0],['SACK','INT','FUM'].includes(r[0])?'neg':'res')).join('')}${chip('td','t','TD',d.td,'res')}</div>${d.result&&d.result!=='PEN'?`<div class="chips" style="margin-top:6px"><button class="chip ${d.penOn?'on':''}" data-a="penon">+ Penalty on the play</button>${d.penOn?`<button class="chip ${d.penS<0?'on':''}" data-a="pens" data-v="-1">On us −</button><button class="chip ${d.penS>0?'on':''}" data-a="pens" data-v="1">On them +</button><input id="penm" type="text" inputmode="numeric" placeholder="yds" autocomplete="off" value="${d.penM==null?'':d.penM}" style="width:70px;padding:8px 10px;font-size:16px;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:8px">`:''}</div>${d.penOn?`<div class="chips" style="margin-top:6px">${PEN_TYPES.map(x=>`<button class="chip ${d.pen===x?'on':''}" data-a="pen" data-v="${x}">${x}</button>`).join('')}</div>`:''}`:''}${d.result==='PEN'?`<div class="chips" style="margin-top:6px">${PEN_TYPES.map(x=>`<button class="chip ${d.pen===x?'on':''}" data-a="pen" data-v="${x}">${x}</button>`).join('')}</div>`:''}`);
  h+=C('s5','Gain / loss','',`<div class="chips" style="align-items:center;justify-content:center"><div class="step"><button class="chip" data-a="gm">−</button><input id="gv" type="number" inputmode="numeric" min="-99" max="99" value="${d.gain}" style="width:62px;font-size:20px;font-weight:700;text-align:center;background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 0"><button class="chip" data-a="gp">+</button></div></div><div class="chips" style="margin-top:6px;justify-content:center">${[-5,0,2,4,6,8,10,15,20].map(n=>chip('gain',n,(n>0?'+':'')+n,d.gain===n)).join('')}</div>`);
  h+=C('s12','Player','',`${sbox('plsrch','Search number — Enter picks',SQ.player)}<div class="chips scroll" id="plchips">${plyChipsHtml()}</div>`);
  const lp=G().plays.filter(x=>x.k==='p').pop();h+=`<div class="s12 logrow">${lp&&!e?`<div class="last"><b>Last</b> ${lp.down}&amp;${lp.dist} ${lp.tag?lp.tag+' ':''}${lp.owc||lp.call||''} <b>${lp.gain>0?'+':''}${lp.gain}</b></div>`:''}<button class="btn pri logbtn" data-a="log">${e?'Save changes':'Log play'}</button>${e?'<button class="btn" data-a="cancel">Cancel</button><button class="btn bad" data-a="del">Delete play</button>':''}</div></div>`;
@@ -527,18 +540,21 @@ function summary(){const P=plays(),pen=P.filter(p=>p.result!=='PEN');const E=pen
  const dr=drivesOf(G().plays),DL=driveList(G().plays);
  let hit=DL.filter(is2fd).length;
  const pc=(a,b)=>b?Math.round(100*a/b)+'%':'–';
- return{n:pen.length,eff:pc(E,pen.length),exp:pc(X,pen.length),fd:hit+'/'+dr.length,dr}}
+ const PE=P.filter(x=>x.result==='PEN'||penAdd(x)),py=x=>x.result==='PEN'?(x.gain||0):(x.penY==null?0:x.penY);
+ return{pn:PE.length,pus:-PE.reduce((a,x)=>a+Math.min(0,py(x)),0),pth:PE.reduce((a,x)=>a+Math.max(0,py(x)),0),n:pen.length,eff:pc(E,pen.length),exp:pc(X,pen.length),fd:hit+'/'+dr.length,dr}}
 let LOGF='',OPEN=new Set(),KEEPSCROLL=false;   // log filter (eff / exp / fd), opened drives in the 2FDOS list
+/* a penalty that rides along with a result (a completion, then a hold): kept with the play, yards tallied separately */
+const penAdd=p=>p.result!=='PEN'&&!!(p.pen||p.penY!=null);
 function playRow(p,i){const E=eff(p),X=expl(p),r=RESULTS.find(x=>x[0]===p.result);
  return`<div class="play ${edit===i?'sel':''} ${!p.call&&!p.owc?'nocall':''}" data-i="${i}"><div><div class="dd">${p.down}&amp;${p.dist}</div><div class="yl">${ylFmt(p.f)}</div></div>
-  <div><div class="call">${p.tag?p.tag+' ':''}${p.owc||p.call||'<span class="mut">no call · tap to add</span>'}${E==='Y'?'<span class="badge b-e">EFF</span>':''}${X==='Y'?'<span class="badge b-x">EXP</span>':''}</div>
-  <div class="sub">${[p.ftag&&p.ftag,motionFull(p),p.shift&&'shift',p.hash&&p.hash+' hash',p.formation&&p.formation+(p.dir?' '+p.dir:''),p.fib&&'FIB '+p.fib,p.glf&&'GLF '+p.glf+(p.glfOut?' (shifted out)':''),p.target&&'→ '+p.target,p.jumbo&&'jumbo',p.rgs&&'RGS',p.shot&&'shot'].filter(Boolean).join(' · ')}</div></div>
-  <div><div class="gain ${p.gain>0?'pos':p.gain<0?'neg':''}">${p.gain>0?'+':''}${p.gain}</div><div class="sub" style="text-align:right">${p.td?'TD ':''}${r?r[1]:''}${p.result==='PEN'&&p.pen?' · '+esc2(p.pen):''}${p.passer?' QB#'+p.passer+' ':''}${p.player?' #'+p.player:''}</div></div></div>`}
+  <div><div class="call">${p.ftag?p.ftag+' ':''}${p.tag?p.tag+' ':''}${p.owc||p.call||'<span class="mut">no call · tap to add</span>'}${E==='Y'?'<span class="badge b-e">EFF</span>':''}${X==='Y'?'<span class="badge b-x">EXP</span>':''}</div>
+  <div class="sub">${[motionFull(p),p.shift&&'shift',p.hash&&p.hash+' hash',p.formation&&p.formation+(p.dir?' '+p.dir:''),p.fib&&'FIB '+p.fib,p.glf&&'GLF '+p.glf+(p.glfOut?' (shifted out)':''),p.target&&'→ '+p.target,p.jumbo&&'jumbo',p.rgs&&'RGS',p.shot&&'shot'].filter(Boolean).join(' · ')}</div></div>
+  <div><div class="gain ${p.gain>0?'pos':p.gain<0?'neg':''}">${p.gain>0?'+':''}${p.gain}</div><div class="sub" style="text-align:right">${p.td?'TD ':''}${r?r[1]:''}${p.result==='PEN'&&p.pen?' · '+esc2(p.pen):''}${penAdd(p)?', Penalty'+(p.pen?' · '+esc2(p.pen):'')+(p.penY!=null?' '+(p.penY>0?'+':'')+p.penY:''):''}${p.passer?' QB#'+p.passer+' ':''}${p.player?' #'+p.player:''}</div></div></div>`}
 function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),top=el.scrollTop,atEnd=el.scrollHeight-el.clientHeight-top<40;
  const nc=g.plays.findIndex(p=>p.k==='p'&&!p.call&&!p.owc),ncN=g.plays.filter(p=>p.k==='p'&&!p.call&&!p.owc).length;
  const T=(k,b,l)=>`<div class="tile ${k?'tbtn':''} ${LOGF&&LOGF===k?'on':''}" ${k?`data-lf="${k}"`:''}><b>${b}</b><span>${l}</span></div>`;
  let h=`<div class="dclose"><button class="btn" id="logclose">Close log</button></div>${ncN?`<div class="note nocallbar" data-goi="${nc}" style="margin:6px 0;padding:8px 10px;border:1px solid var(--warn,#f2b632);border-radius:10px;cursor:pointer"><b>${ncN} play${ncN===1?'':'s'} with no call yet.</b> Tap here (or the play) to add its formation, tags and call.</div>`:''}
- <div class="tiles">${T('',s.n,'Plays')}${goalTiles(T)}${T('fd',s.fd,'2FDOS drives')}</div>
+ <div class="tiles">${T('',s.n,'Plays')}${goalTiles(T)}${T('fd',s.fd,'2FDOS drives')}${T('',s.pn,'Pen -'+s.pus+' / +'+s.pth)}</div>
  ${LOGF?`<div class="note" style="margin:6px 0">${{eff:'Efficient plays only',exp:'Explosive plays only',fd:'2FDOS drives (2+ first downs or a score). Tap a drive to see its calls'}[LOGF]} · <a href="#" data-lf="">show all</a></div>`:''}`;
  if(LOGF==='fd'){let dn=0;const pl=g.plays;let cur=[],start=0;const flush=(end)=>{if(!cur.length)return;dn++;const D={plays:cur.map(x=>x[1]),end};if(is2fd(D)){const o=OPEN.has(dn),last=cur[cur.length-1][1];
     h+=`<div class="drive dtog" data-dn="${dn}" style="cursor:pointer"><span>${o?'▾':'▸'} Drive ${dn} · ${cur.length} plays · ${fdOf(D.plays)} first downs${D.plays.some(x=>x.td)?' · TD':end==='FG'?' · FG':''}</span><span>${ylFmt(cur[0][1].f)} → ${last.td?'TD':ylFmt(Math.min(99,last.f+last.gain))}</span></div>`;if(o)cur.forEach(([i,p])=>h+=playRow(p,i))}cur=[]};
@@ -593,7 +609,7 @@ document.getElementById('entry').addEventListener('click',ev=>{const b=ev.target
    if(c==='ftags'){if(!d.ftags.includes(x))d.ftags.push(x)}else if(c==='motions')d.motion=x;else if(c==='formations')d.formation=x;else if(c==='runs'||c==='passes'){d.call=x;d.owc=null;d.ptype=c==='runs'?'run':'pass'}else if(c==='owcs'){d.owc=x}else{if(!d.tags.includes(x))d.tags.push(x)}}save();renderEntry()});return}
  else if(a==='mgr'){try{localStorage.setItem('alm_mgr',MGR()?'0':'1')}catch(x){}renderEntry();return}
  else if(a==='nochip'){try{localStorage.setItem('alm_nochip',NOCHIP()?'0':'1')}catch(x){}FOCID='qbar';renderEntry();return}
- else if(a==='pen'){d.pen=d.pen===b.dataset.v?null:b.dataset.v;renderEntry();return}else if(a==='gpopen'){gpState={text:'',extra:{}};gpModal();return}else if(a==='gpnone'){G().noPlan=true;save();renderAll();return}
+ else if(a==='pen'){d.pen=d.pen===b.dataset.v?null:b.dataset.v;renderEntry();return}else if(a==='penon'){d.penOn=!d.penOn;if(!d.penOn){d.pen=null;d.penS=null;d.penM=null}renderEntry();return}else if(a==='pens'){d.penS=+b.dataset.v;renderEntry();return}else if(a==='gpopen'){gpState={text:'',extra:{}};gpModal();return}else if(a==='gpnone'){G().noPlan=true;save();renderAll();return}
  else if(a==='tother'){ask('Route targeted (commas add several)',X=>{const T=A.lists.targets=A.lists.targets||[];for(let x of X.split(',')){x=x.trim().toUpperCase();if(!x)continue;const f=T.find(y=>String(y).toUpperCase()===x);if(f)x=f;else T.push(x);d.target=x}save();renderEntry()});return}
  else if(a==='qother'){ask('Passer jersey number',x=>{d.passer=x;const P=A.lists.passers=A.lists.passers||[];if(!P.includes(x))P.push(x);save();renderEntry()});return}
  else if(a==='pother'){ask('Jersey number',x=>{d.player=x;renderEntry()});return}
@@ -899,7 +915,7 @@ const RLDIR=c=>{if(!c)return'';if(!OWNTAB()){const t=glRun(c),m=t&&String((t.mea
 function hudlRows(){const out=[HUDL_HEAD];let first=true;
  for(const p of G().plays){if(p.k==='x')continue;if(p.k==='h'||p.k==='d'||p.k==='q'){first=true;continue}
   const run=p.ptype==='run',form=p.formation?[p.formation+(p.dir?' '+(p.dir==='RT'?'Rt':'Lt'):''),...(p.ftag?[p.ftag]:p.jumbo?['JUMBO']:[])].join(' '):'';
-  out.push(['','O','',first?'Y':'',p.down,p.dist,p.gain,ylFmt(p.f),'',eff(p),p.result==='PEN'?'':(expl(p)==='Y'?'YES':'NO'),'',run?'Run':'Pass',(HUDL_RES[p.result]||'')+(p.td?' TD':''),form,'',motionFull(p),p.shift?'Y':'',p.call||'',p.tag||'',p.owc||'',p.target||'',p.player||'',p.passer||'',run?famOf(p.call):'',run?RLDIR(p.call):'',(OWNTAB()&&!run&&p.owc&&(OW[p.owc]||{}).pp)?'BLACK/BROWN':'']);
+  out.push(['','O','',first?'Y':'',p.down,p.dist,p.gain,ylFmt(p.f),'',eff(p),p.result==='PEN'?'':(expl(p)==='Y'?'YES':'NO'),'',run?'Run':'Pass',(HUDL_RES[p.result]||'')+(p.td?' TD':'')+(penAdd(p)?', Penalty':''),form,'',motionFull(p),p.shift?'Y':'',p.call||'',p.tag||'',p.owc||'',p.target||'',p.player||'',p.passer||'',run?famOf(p.call):'',run?RLDIR(p.call):'',(OWNTAB()&&!run&&p.owc&&(OW[p.owc]||{}).pp)?'BLACK/BROWN':'']);
   first=false}
  return window.HC?HC.apply(out):out}
 const hudlCsv=()=>hudlRows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
