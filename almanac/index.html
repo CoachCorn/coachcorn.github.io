@@ -352,7 +352,10 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
   /* a penalty after a real result rides along: "complete 3 2 12 pen holding -10" (everything after pen is the penalty) */
   if(dd.result!=='PEN'){const pi=post.findIndex(t=>/^(PEN|PENALTY)$/.test(U(t)));if(pi>=0){penTok=post.slice(pi+1);post=post.slice(0,pi)}}}
  {const ti=toks.findIndex(t=>/^(TD|TOUCHDOWN)$/.test(U(t)));if(ti>=0){hadTD=true;toks.splice(ti,1)}}
- if(ri<0){const m=toks.join(' ').match(/(?:^|\s)([+-]?\d{1,2})\s*(YDS?|YARDS?)(?=\s|$)/i);if(m){gain=parseInt(m[1],10);out.gainTyped=true;toks=toks.join(' ').replace(m[0],' ').split(/\s+/).filter(Boolean)}}
+ /* yards named before the result: "gain 4", "gain of -3", "gn 4", "4 yds" (after the result they are handled with the other numbers) */
+ {const j=toks.join(' '),m=j.match(/(?:^|\s)(?:GAIN|GAINED|GN)\s+(?:OF\s+)?([+-]?\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)([+-]?\d{1,2})\s*(?:YDS?|YARDS?)(?=\s|$)/i);
+  if(m){gain=parseInt(m[1],10);out.gainTyped=true;toks=j.replace(m[0],' ').split(/\s+/).filter(Boolean)}}
+ const preG=gain;
 /* "N to M" anywhere before the result = passer to receiver; takes them out of toks (and a leading QB word) */
  const qTo=tk=>{for(let i=0;i+2<tk.length;i++){if(/^#?\d{1,2}$/.test(tk[i])&&U(tk[i+1])==='TO'&&/^#?\d{1,2}$/.test(tk[i+2])){const r={qb:parseInt(tk[i].replace('#',''),10),pl:parseInt(tk[i+2].replace('#',''),10)};let st=i;if(i>0&&U(tk[i-1])==='QB')st=i-1;tk.splice(st,i+3-st);return r}}return null};
  const pw=[];
@@ -371,8 +374,13 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
   else if(r==='SACK'||r==='SCRAM'){if(nums.length>=2){qb=nums[0];gain=nums[1]}else if(nums.length===1)gain=nums[0]}
   else if(r==='PEN'){if(nums.length)gain=nums[nums.length-1]}
   else{if(nums.length>=2){pl=nums[nums.length-2];gain=nums[nums.length-1]}else if(nums.length===1)gain=nums[0]}
+  /* yards already typed before the result ("gain 4 rush 9"): the numbers after it are only people */
+  if(preG!=null&&byN==null){const L=nums.length;gain=preG;
+   if(r==='RUSH'||r==='FUM'){pl=L?nums[L-1]:null}
+   else if(r==='COMP'){qb=L>=2?nums[0]:null;pl=L>=2?nums[1]:(L===1?nums[0]:null)}
+   else if(r==='SACK'||r==='SCRAM'){qb=L?nums[0]:null}}
   /* "by 9" names the player: carrier on a run or fumble, target on a pass, QB on a sack or scramble. Numbers left over are the yards. */
-  if(byN!=null){qb=null;pl=null;gain=null;const L=nums.length;
+  if(byN!=null){qb=null;pl=null;gain=preG;const L=nums.length;
    if(r==='RUSH'||r==='FUM'){pl=byN;if(L)gain=nums[L-1]}
    else if(r==='SACK'||r==='SCRAM'){qb=byN;if(L)gain=nums[L-1]}
    else if(toN!=null&&['COMP','INC','INT'].includes(r)){qb=byN;pl=toN;if(r==='COMP'&&L)gain=nums[L-1]}
