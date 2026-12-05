@@ -304,7 +304,7 @@ const HASHW={L:'L',LT:'L',LEFT:'L',R:'R',RT:'R',RIGHT:'R',M:'M',MID:'M',MIDDLE:'
 const PEN_TYPES=['False start','Holding','Offsides','Encroachment','Pass interference','Delay of game','Illegal formation','Illegal motion','Illegal shift','Personal foul','Facemask','Unsportsmanlike','Ineligible downfield','Intentional grounding','Block in the back','Chop block'];
 const DEND={PUNT:'Punt',FG:'Field goal',MFG:'Missed FG',DOWNS:'Downs'};
 /* filler words in a typed play ("9 threw to number 2 on the bubble for a gain of 3") */
-const QFILL=new Set(['TO','THREW','THROWS','THROWN','THROW','ON','THE','A','AN','FOR','OF','GAIN','BY','NUMBER','NO','#','AT','YD','YDS','YARD','YARDS','AND','WITH']);
+const QFILL=new Set(['TO','THREW','THROWS','THROWN','THROW','ON','THE','A','AN','FOR','OF','GAIN','GAINED','GN','BY','NUMBER','NO','#','AT','YD','YDS','YARD','YARDS','AND','WITH']);
 /* closest match for a typo: one letter off for short words, two for long ones; only when exactly one word is that close */
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let pv=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,pv+(a[i-1]===b[j-1]?0:1));pv=t}}return m[b.length]}
 function closest(w,cands){if(w.length<4||/\d/.test(w))return null;const lim=w.length>=7?2:1;let best=null,bd=9,ties=0;for(const c of cands){if(c.length<3)continue;const x=lev(w,c);if(x<bd){bd=x;best=c;ties=0}else if(x===bd&&c!==best)ties++}return bd<=lim&&!ties?best:null}
@@ -369,6 +369,9 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
    else if(noY){pl=byN;if(L)qb=nums[0]}
    else if(r==='COMP'){pl=byN;if(L>=2){qb=nums[0];gain=nums[L-1]}else if(L===1)gain=nums[0]}
    else if(L)gain=nums[L-1]}
+  /* "3 to 2" before the result on a pass = QB 3 to receiver 2 ("satellite smoke houston 3 to 2 complete gn 0") */
+  if(byN==null&&qb==null&&pl==null&&['COMP','INC','INT'].includes(r)&&toks.length>=3){const n=toks.length,a=toks[n-3],m=toks[n-2],b=toks[n-1];
+   if(/^#?\d{1,2}$/.test(a)&&U(m)==='TO'&&/^#?\d{1,2}$/.test(b)){qb=parseInt(a.replace('#',''),10);pl=parseInt(b.replace('#',''),10);toks.splice(n-3,3);if(U(toks[toks.length-1]||'')==='QB')toks.pop()}}
   /* QB typed BEFORE the result word: "3 complete 2 gain 4 bubble" or "1 10 -28 Stack Kong 3 complete 2 4" or "QB 3 complete 2 4". It counts as the QB only when the numbers after the result are one short (no QB there) and the situation still reads without it, so "2 10 complete 3 12" stays down 2, 10 to go. */
   if(byN==null&&qb==null&&['COMP','INC','INT','SACK','SCRAM'].includes(r)&&((r==='COMP'&&nums.length===2)||(r!=='COMP'&&nums.length===1))&&toks.length){
    const k=toks.length-1,tk=toks[k],pv=U(toks[k-1]||'');
