@@ -95,7 +95,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
 @media(max-width:700px){.bc .g4{grid-template-columns:1fr 1fr}.bc .g4>.rn,.bc .g4>.nt{grid-column:1/-1}.bc .gd{grid-template-columns:50px repeat(4,1fr);font-size:11px}}
 .bc .slc.t-run{background:#17352a;border-color:#2fbf71}.bc .slc.t-pass{background:#172c4a;border-color:#3b9cff}.bc .slc.t-rpo{background:#2d2250;border-color:#9b7bff}.bc .slc.t-jab{background:#3a2f14;border-color:#f2b632}.bc .slc.t-cross{background:#172c4a;border-color:#3b9cff}.bc .slc.t-n{background:#223140;border-color:#4a5d72}.bc .t-run i{color:#4be08f}.bc .t-pass i,.bc .t-cross i{color:#6db4ff}.bc .t-rpo i{color:#c4a9ff}.bc .slc.e{background:none!important;border-color:var(--line)!important}
 .bc .sec[data-di=look]{border-left:4px solid var(--warn)}.bc .sec[data-di=dd]{border-left:4px solid var(--acc2)}.bc .sec[data-di=rz]{border-left:4px solid var(--bad)}.bc .sec[data-di=p10]{border-left:4px solid var(--ok)}
-.bc .g4:nth-child(odd){background:#ffffff08;border-radius:8px}.bc .slc{line-height:1.25}
+.bc .g4:nth-child(odd){background:#ffffff08;border-radius:8px}.bc .slc{line-height:1.25;text-transform:uppercase}
 #libprint{display:none}
 @media print{
  body.libp>*:not(#libprint){display:none!important}body.libp #libprint{display:block!important}
@@ -1276,8 +1276,8 @@ function bcSeed(p,f,b){const sc=scoutFor(p);if(!sc||!sc.rows)return null;const n
  return{n:use.length,fb,fm:nf}}
 function bcArr(w,f,path){const[t,a]=path.split(':');
  if(t==='fr'||t==='cv'||t==='co')return f[t][+a].s;if(t==='p10')return w.p10[+a].s;if(t==='dd')return f.dd[a]||(f.dd[a]=[]);if(t==='rz')return f.rz[a]||(f.rz[a]=[])}
-function bcCall(b,sl){const seq=seqKeys(),fm=sl.formation?'':String(b.name||'').trim().replace(/\s+(LT|RT|LEFT|RIGHT)$/i,'');
- return[...(b.ftags||[]).filter(x=>String(x).toUpperCase()!==String(sl.ftag||'').toUpperCase()),...(fm?[fm]:[]),...seq.map(k=>sl[k]).filter(Boolean)].join(' ')}
+function bcCall(b,sl){const seq=seqKeys(),fm=String(b.name||'').trim().replace(/\s+(LT|RT|LEFT|RIGHT)$/i,''),bt=(b.ftags||[]).filter(x=>String(x).toUpperCase()!==String(sl.ftag||'').toUpperCase());
+ return seq.flatMap(k=>k==='ftag'?[...bt,sl.ftag]:k==='formation'?[sl.formation||fm]:[sl[k]]).filter(Boolean).join(' ').replace(/\s+/g,' ').trim().toUpperCase()}
 /* The whole call, as gridded: formation tags, motion, formation, play tag, play. Grouped by grid row. */
 function bcPlays(p,b,type){const T=a=>{try{return new Set(terms(a).map(BU))}catch(e){return new Set()}},R=T(['run']),P=T(['pass']),O=T(['rpo1','rpo2','rpo3','rpobox']),seen=new Set(),out=[];
  (b?[b]:p.blocks).forEach(bl=>p.rows.forEach(r=>p.cols.forEach(c=>{const cell=(bl.cells||{})[r.id+'|'+c.id],sl=(cell&&cell.s)||{};if(!sl.concept)return;const u=BU(sl.concept);
