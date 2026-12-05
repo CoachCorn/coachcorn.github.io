@@ -93,6 +93,9 @@ td .cc.empty{color:#3e5163;font-size:20px}
 .bc .g4{display:grid;grid-template-columns:130px 1fr 1fr 1fr;gap:6px;align-items:start;margin-bottom:2px}.bc .gd{display:grid;grid-template-columns:70px repeat(4,1fr);gap:6px;align-items:start}.bc .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bc .gc{text-align:center;font-size:11px;text-transform:uppercase;color:var(--mut);letter-spacing:.05em}.bc .rn{font-weight:700;font-size:13px;text-transform:uppercase;padding-top:7px;display:flex;align-items:center}.bc input.nt{width:100%;padding:6px;font-size:13px}
 .bc .tg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.bc .tg .lab{margin:0}
 @media(max-width:700px){.bc .g4{grid-template-columns:1fr 1fr}.bc .g4>.rn,.bc .g4>.nt{grid-column:1/-1}.bc .gd{grid-template-columns:50px repeat(4,1fr);font-size:11px}}
+.bc .slc.t-run{background:#17352a;border-color:#2fbf71}.bc .slc.t-pass{background:#172c4a;border-color:#3b9cff}.bc .slc.t-rpo{background:#2d2250;border-color:#9b7bff}.bc .slc.t-jab{background:#3a2f14;border-color:#f2b632}.bc .slc.t-cross{background:#172c4a;border-color:#3b9cff}.bc .slc.t-n{background:#223140;border-color:#4a5d72}.bc .t-run i{color:#4be08f}.bc .t-pass i,.bc .t-cross i{color:#6db4ff}.bc .t-rpo i{color:#c4a9ff}.bc .slc.e{background:none!important;border-color:var(--line)!important}
+.bc .sec[data-di=look]{border-left:4px solid var(--warn)}.bc .sec[data-di=dd]{border-left:4px solid var(--acc2)}.bc .sec[data-di=rz]{border-left:4px solid var(--bad)}.bc .sec[data-di=p10]{border-left:4px solid var(--ok)}
+.bc .g4:nth-child(odd){background:#ffffff08;border-radius:8px}.bc .slc{line-height:1.25}
 #libprint{display:none}
 @media print{
  body.libp>*:not(#libprint){display:none!important}body.libp #libprint{display:block!important}
@@ -1264,13 +1267,16 @@ function bcSeed(p,f){const sc=scoutFor(p);if(!sc||!sc.rows)return;const top=fn=>
  if(!f.fr.length)top(x=>x.fr).forEach(k=>f.fr.push({k,s:[],n:''}));if(!f.cv.length)top(x=>x.cv).forEach(k=>f.cv.push({k,s:[],n:''}))}
 function bcArr(w,f,path){const[t,a]=path.split(':');
  if(t==='fr'||t==='cv'||t==='co')return f[t][+a].s;if(t==='p10')return w.p10[+a].s;if(t==='dd')return f.dd[a]||(f.dd[a]=[]);if(t==='rz')return f.rz[a]||(f.rz[a]=[])}
-function bcPlays(p,b,type){const set=new Map(),add=bl=>Object.values(bl.cells||{}).forEach(c=>{const s=(c&&c.s)||{},n=s.concept||'';if(n&&!set.has(BU(n)))set.set(BU(n),n)});
- b?add(b):p.blocks.forEach(add);let list=[...set.values()];
- if(type){const T=a=>{try{return new Set(terms(a).map(BU))}catch(e){return new Set()}},R=T(['run']),P=T(['pass']),O=T(['rpo1','rpo2','rpo3','rpobox']);
-  list=list.filter(n=>{const u=BU(n);return type==='run'?(R.has(u)||!P.has(u)&&!O.has(u)):type==='pass'?(P.has(u)||!R.has(u)&&!O.has(u)):(O.has(u)||!R.has(u)&&!P.has(u))})}
- return list.sort((a,b)=>a.localeCompare(b))}
-const bcSlots=(w,path,s,sl)=>sl.map(([lab],i)=>{const v=s[i]||'';return`<div class="slc ${v?'':'e'}" data-sl="${path}|${i}"><i>${esc(lab)}</i>${v?esc(v):'+ Pick a play'}</div>`}).join('');
-function bcRender(){const p=plan(),el=$('bc');if(!p){el.classList.remove('show');return}const w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)||p.blocks[0];if(!b){el.innerHTML='<div class="fh"><b>Best calls</b><span class="sp"></span><button class="btn" data-bc="close">Close</button></div><div class="empty">Add a formation to the gameplan first.</div>';return}
+function bcCall(b,sl){const seq=seqKeys(),fm=sl.formation?'':String(b.name||'').trim().replace(/\s+(LT|RT|LEFT|RIGHT)$/i,'');
+ return[...(b.ftags||[]).filter(x=>String(x).toUpperCase()!==String(sl.ftag||'').toUpperCase()),...(fm?[fm]:[]),...seq.map(k=>sl[k]).filter(Boolean)].join(' ')}
+/* The whole call, as gridded: formation tags, motion, formation, play tag, play. Grouped by grid row. */
+function bcPlays(p,b,type){const T=a=>{try{return new Set(terms(a).map(BU))}catch(e){return new Set()}},R=T(['run']),P=T(['pass']),O=T(['rpo1','rpo2','rpo3','rpobox']),seen=new Set(),out=[];
+ (b?[b]:p.blocks).forEach(bl=>p.rows.forEach(r=>p.cols.forEach(c=>{const cell=(bl.cells||{})[r.id+'|'+c.id],sl=(cell&&cell.s)||{};if(!sl.concept)return;const u=BU(sl.concept);
+  if(type&&!(type==='run'?(R.has(u)||!P.has(u)&&!O.has(u)):type==='pass'?(P.has(u)||!R.has(u)&&!O.has(u)):(O.has(u)||!R.has(u)&&!P.has(u))))return;
+  const lab=bcCall(bl,sl),key=BU(lab);if(!lab||seen.has(key))return;seen.add(key);out.push({lab,row:r.label})})));return out}
+const bcSlots=(w,path,s,sl)=>sl.map(([lab,ty],i)=>{const v=s[i]||'',cl=ty||lab.toLowerCase();return`<div class="slc ${v?'':'e'} t-${/^(run|pass|rpo|jab|cross)$/.test(cl)?cl:'n'}" data-sl="${path}|${i}"><i>${esc(lab)}</i>${v?esc(v):'+ Pick a play'}</div>`}).join('');
+function bcRender(){const p=plan(),el=$('bc'),fb0=el.querySelector('.fb'),sy=fb0?fb0.scrollTop:0;bcRender2(p,el);const fb1=el.querySelector('.fb');if(fb1)fb1.scrollTop=sy}
+function bcRender2(p,el){if(!p){el.classList.remove('show');return}const w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)||p.blocks[0];if(!b){el.innerHTML='<div class="fh"><b>Best calls</b><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div><div class="empty">Add a formation to the gameplan first.</div>';return}
  BC.bid=b.id;const f=bf(w,b.id);bcSeed(p,f);const sl=BMODE[w.slots]||BMODE.rp,sc=scoutFor(p);
  const tg=(k,v,t)=>`<button class="chip ${(k==='slots'?w.slots===v:w.comb===v)?'on':''}" data-bc="${k}" data-v="${v}">${t}</button>`;
  const rows=(t,title)=>f[t].map((r,i)=>`<div class="g4" data-grp="${t}" data-di="${i}"><div class="rn"><span class="dh">⋮⋮</span>${esc(r.k)}</div>${bcSlots(w,t+':'+i,r.s,sl)}<input class="nt" data-nt="${t}:${i}" value="${esc(r.n||'')}" placeholder="Top 2 pressures"></div>`).join('');
@@ -1284,14 +1290,14 @@ function bcRender(){const p=plan(),el=$('bc');if(!p){el.classList.remove('show')
   return`<div class="gd"><div></div>${bo}${w.do.map(dn=>`<div class="rn" data-grp="ddr" data-di="${dn}"><span class="dh">⋮⋮</span>${dn}${['st','nd','rd','th'][dn-1]}</div>${dn===4?`<div style="grid-column:span 4" data-grp="cell" data-di="4|0">${bcSlots(w,'dd:4|0',f.dd['4|0']||[],sl)}</div>`:w.bo.map(bi=>`<div data-grp="cell" data-di="${dn}|${bi}">${bcSlots(w,'dd:'+dn+'|'+bi,f.dd[dn+'|'+bi]||[],sl)}</div>`).join('')}`).join('')}</div><div class="note">4th down covers every distance. Drag a grip to move a row, a column, or swap two cells.</div>`},
  rz:()=>`<div class="g3">${w.ro.map(i=>`<div data-grp="rzc" data-di="${i}"><div class="gc"><span class="dh">⋮⋮</span>${BRZ[i]}</div>${bcSlots(w,'rz:'+i,f.rz[i]||[],sl)}</div>`).join('')}</div>`,
  p10:()=>`<div class="note">Opening play of the drive. Picks come from every formation in this plan.</div>${w.p10.map((r,i)=>`<div class="g4" style="grid-template-columns:150px 1fr 1fr 70px" data-grp="p10" data-di="${i}"><div class="rn"><span class="dh">⋮⋮</span><input class="nt" data-pl="${i}" value="${esc(r.label)}" style="margin-left:2px"></div>${bcSlots(w,'p10:'+i,r.s,[['Jab',''],['Cross','']])}<button class="btn sm bad" data-bc="delp" data-v="${i}">✕</button></div>`).join('')}<button class="btn sm" data-bc="addp">+ Row</button>`};
- el.innerHTML=`<div class="fh"><b>Best calls</b><span class="note">${esc(p.name)}${sc?' · '+esc(sc.name):''}</span><span class="sp"></span><button class="btn" data-bc="close">Close</button></div>
+ el.innerHTML=`<div class="fh"><b>Best calls</b><span class="note">${esc(p.name)}${sc?' · '+esc(sc.name):''}</span><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div>
  <div class="fb" style="display:block;max-width:1100px;margin:0 auto;width:100%">
  <div class="tg"><span class="lab">Formation</span>${p.blocks.map(x=>`<button class="chip ${x.id===b.id?'on':''}" data-bc="form" data-v="${x.id}">${esc(x.name||'Formation')}</button>`).join('')}</div>
  <div class="tg"><span class="lab">Slots</span>${tg('slots','12','1 and 2')}${tg('slots','rp','Run and Pass')}${tg('slots','rpr','Run, Pass, RPO')}</div>
  <div class="note" style="margin-bottom:10px">Calls come only from the plays you gameplanned in the formation selected above. Each formation keeps its own set.</div>
  ${w.sec.map(k=>`<div class="sec" data-grp="sec" data-di="${k}"><div class="sh"><span class="dh">⋮⋮</span>${BSEC[k]}</div>${S[k]()}</div>`).join('')}</div>`}
 function bcPick(path,i){const p=plan(),w=bw(p),b=p.blocks.find(x=>x.id===BC.bid),f=bf(w,BC.bid),p10=path.startsWith('p10'),sl=p10?[['Jab',''],['Cross','']]:(BMODE[w.slots]||BMODE.rp),type=sl[i][1],lab=sl[i][0],list=bcPlays(p,p10?null:b,type);
- $('mbox').innerHTML=`<h3>Pick ${esc(lab)} · ${p10?'any formation':esc(b.name||'formation')}</h3>${list.length?`<div class="chips">${list.map(n=>`<button class="chip" data-pk="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:`<div class="note">No ${type||''} plays are gameplanned${p10?'':' in this formation'} yet. Add them in the grid first.</div>`}<div class="row"><button class="btn" id="pk_c">Clear</button><button class="btn" id="pk_x">Close</button></div>`;
+ $('mbox').innerHTML=`<h3>Pick ${esc(lab)} · ${p10?'any formation':esc(b.name||'formation')}</h3>${list.length?[...new Set(list.map(x=>x.row))].map(r=>`<div class="lab">${esc(r)}</div><div class="chips">${list.filter(x=>x.row===r).map(x=>`<button class="chip" data-pk="${esc(x.lab)}">${esc(x.lab)}</button>`).join('')}</div>`).join(''):''}${list.length?'':`<div class="note">No ${type||''} plays are gameplanned${p10?'':' in this formation'} yet. Add them in the grid first.</div>`}<div class="row"><button class="btn" id="pk_c">Clear</button><button class="btn" id="pk_x">Close</button></div>`;
  $('modal').classList.add('show');$('mbox').onkeydown=null;
  $('mbox').onclick=e=>{const c=e.target.closest('[data-pk]');if(c){const a=bcArr(w,f,path);a[i]=c.dataset.pk;touch(p);$('modal').classList.remove('show');$('mbox').onclick=null;bcRender()}};
  $('pk_c').onclick=()=>{const a=bcArr(w,f,path);a[i]='';touch(p);$('modal').classList.remove('show');$('mbox').onclick=null;bcRender()};$('pk_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').onclick=null}}
@@ -1305,16 +1311,19 @@ function bcMove(g,a,b){const p=plan(),w=bw(p),f=bf(w,BC.bid),mv=(arr,i,j)=>{if(i
  else if(g==='cell'){const x=f.dd[a]||[],y=f.dd[b]||[];f.dd[a]=y;f.dd[b]=x}touch(p);bcRender()}
 let DG=null;
 $('bc').addEventListener('pointerdown',e=>{const h=e.target.closest('.dh');if(!h)return;const el=h.closest('[data-grp]');if(!el)return;e.preventDefault();DG={g:el.dataset.grp,i:el.dataset.di,el,over:null};el.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(_){}});
-$('bc').addEventListener('pointermove',e=>{if(!DG)return;const t=document.elementFromPoint(e.clientX,e.clientY),o=t&&t.closest('[data-grp="'+DG.g+'"]');document.querySelectorAll('.dtgt').forEach(x=>x.classList.remove('dtgt'));DG.over=o&&o!==DG.el?o:null;if(DG.over)DG.over.classList.add('dtgt')});
-const dgEnd=e=>{if(!DG)return;const d=DG;DG=null;d.el.classList.remove('dragging');document.querySelectorAll('.dtgt').forEach(x=>x.classList.remove('dtgt'));if(d.over&&e.type==='pointerup')bcMove(d.g,d.i,d.over.dataset.di)};
+$('bc').addEventListener('pointermove',e=>{if(!DG)return;DG.y=e.clientY;if(!DG.t)DG.t=setInterval(()=>{const fb=$('bc').querySelector('.fb');if(!fb||!DG)return;const y=DG.y,h=innerHeight;if(y<140)fb.scrollTop-=Math.min(24,(140-y)/4+4);else if(y>h-100)fb.scrollTop+=Math.min(24,(y-(h-100))/4+4)},16);const t=document.elementFromPoint(e.clientX,e.clientY),o=t&&t.closest('[data-grp="'+DG.g+'"]');document.querySelectorAll('.dtgt').forEach(x=>x.classList.remove('dtgt'));DG.over=o&&o!==DG.el?o:null;if(DG.over)DG.over.classList.add('dtgt')});
+const dgEnd=e=>{if(!DG)return;const d=DG;clearInterval(d.t);DG=null;d.el.classList.remove('dragging');document.querySelectorAll('.dtgt').forEach(x=>x.classList.remove('dtgt'));if(d.over&&e.type==='pointerup')bcMove(d.g,d.i,d.over.dataset.di)};
 $('bc').addEventListener('pointerup',dgEnd);$('bc').addEventListener('pointercancel',dgEnd);
 $('bc').addEventListener('click',e=>{const p=plan();if(!p)return;const w=bw(p),s=e.target.closest('[data-sl]'),c=e.target.closest('[data-bc]');
  if(s){const q=s.dataset.sl,k=q.lastIndexOf('|');return bcPick(q.slice(0,k),+q.slice(k+1))}
  if(!c)return;const a=c.dataset.bc,v=c.dataset.v;
- if(a==='close'){$('bc').classList.remove('show');render()}else if(a==='form'){BC.bid=v;bcRender()}else if(a==='slots'){w.slots=v;touch(p);bcRender()}else if(a==='comb'){w.comb=+v;touch(p);bcRender()}
+ if(a==='close')bcClose();else if(a==='form'){BC.bid=v;bcRender()}else if(a==='slots'){w.slots=v;touch(p);bcRender()}else if(a==='comb'){w.comb=+v;touch(p);bcRender()}
  else if(a==='add')bcAdd(v);else if(a==='addp'){w.p10.push({id:uid('q'),label:'New row',s:['','']});touch(p);bcRender()}else if(a==='delp'){w.p10.splice(+v,1);touch(p);bcRender()}});
 $('bc').addEventListener('change',e=>{const p=plan();if(!p)return;const w=bw(p),f=bf(w,BC.bid);if(e.target.dataset.nt){const[t,i]=e.target.dataset.nt.split(':');f[t][+i].n=e.target.value;touch(p)}else if(e.target.dataset.pl!=null){w.p10[+e.target.dataset.pl].label=e.target.value;touch(p)}});
-$('bcb').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');if(!p.blocks.length)return toast('Add a formation first');bw(p);if(!p.blocks.some(b=>b.id===BC.bid))BC.bid=p.blocks[0].id;$('bc').classList.add('show');bcRender()};
+function bcClose(pop){if(!$('bc').classList.contains('show'))return;$('bc').classList.remove('show');if(!pop&&history.state&&history.state.bc)history.back();render()}
+$('bcb').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');if(!p.blocks.length)return toast('Add a formation first');bw(p);if(!p.blocks.some(b=>b.id===BC.bid))BC.bid=p.blocks[0].id;$('bc').classList.add('show');try{history.pushState({bc:1},'')}catch(e){}bcRender()};
+addEventListener('popstate',()=>bcClose(true));
+addEventListener('keydown',e=>{if(e.key!=='Escape'||!$('bc').classList.contains('show'))return;if($('modal').classList.contains('show')){$('modal').classList.remove('show');$('mbox').onclick=null}else bcClose()});
 $('sendb').onclick=e=>{e.stopPropagation();$('sendm').classList.toggle('show')};addEventListener('click',e=>{if(!e.target.closest('.sendw'))$('sendm').classList.remove('show')});$('sendm').addEventListener('click',()=>$('sendm').classList.remove('show'));
 /* ---------- boot ---------- */
 function boot(){ST=readStore();try{cur=localStorage.getItem('gp_cur')||null}catch(e){}
