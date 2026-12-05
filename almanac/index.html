@@ -293,9 +293,12 @@ function eff(p){if(p.result==='PEN')return'';if(p.td)return'Y';const g=p.gain,n=
  if(p.down===1)return g>=(n>=10?4:n)?'Y':'N';if(p.down===2)return g>=n/2?'Y':'N';return g>=n?'Y':'N'}
 function expl(p){if(p.result==='PEN')return'';const t=p.ptype==='run'?A.lists.expRun:A.lists.expPass;return p.gain>=t?'Y':'N'}
 function runScheme(c){if(!c)return'';for(const k in RS)if(RS[k].includes(c.toUpperCase()))return k;return''}
+const penAdd=p=>p.result!=='PEN'&&!!(p.pen||p.penY!=null);
 function advance(p){let f=p.f,down=p.down,dist=p.dist,newDrive=false;
  if(p.result==='PEN'){f=Math.max(1,Math.min(99,f+p.gain));dist=Math.max(1,dist-p.gain);}
  else if(p.td||p.result==='INT'||p.result==='FUM'){newDrive=true;f=25;down=1;dist=10}
+ /* an accepted penalty on a play ("complete ... pen holding -10") replays the down: the ball moves the penalty yards, the play's own yards don't move it, the down doesn't advance (yards that reach the line = 1st and 10) */
+ else if(penAdd(p)){const y=p.penY||0;f=Math.max(1,Math.min(99,f+y));dist=dist-y;if(dist<=0){down=1;dist=f>=90?100-f:10}}
  else{f=Math.max(1,Math.min(99,f+p.gain));if(p.gain>=dist){down=1;dist=f>=90?100-f:10}else{down++;dist-=p.gain;if(down>4){newDrive=true;f=100-f;down=1;dist=10}}}
  return{nd:newDrive,next:{down,dist,f}}}
 /* ---------- Type the play: glossary words land in their slots; the situation and result come out of the text (same idea as the gameplan grid's call bar) ---------- */
@@ -582,7 +585,7 @@ function drivesOf(arr){const dr=[];let c=[];for(const p of arr){if(p.k==='x')con
 /* drives with how they ended: [{plays, end}] (end = the drive-end marker's code, if any) */
 function driveList(arr){const out=[];let c=[];for(const p of arr){if(p.k==='x')continue;if(p.k!=='p'){if(c.length)out.push({plays:c,end:p.k==='d'?p.end||'':''});c=[]}else c.push(p)}if(c.length)out.push({plays:c,end:''});return out}
 /* first downs in a drive: the next play is a 1st down (or, on the last play, the gain reached the line); penalties and touchdowns don't count */
-const fdOf=c=>{let fd=0;for(let i=0;i<c.length;i++){const p=c[i];if(p.result==='PEN'||p.td)continue;if(i<c.length-1?c[i+1].down===1:p.gain>=p.dist)fd++}return fd};
+const fdOf=c=>{let fd=0;for(let i=0;i<c.length;i++){const p=c[i];if(p.result==='PEN'||penAdd(p)||p.td)continue;if(i<c.length-1?c[i+1].down===1:p.gain>=p.dist)fd++}return fd};
 const is2fd=D=>fdOf(D.plays)>=2||D.plays.some(p=>p.td)||D.end==='FG';
 function summary(){const P=plays(),pen=P.filter(p=>p.result!=='PEN');const E=pen.filter(p=>eff(p)==='Y').length,X=pen.filter(p=>expl(p)==='Y').length;
  const dr=drivesOf(G().plays),DL=driveList(G().plays);
@@ -592,7 +595,7 @@ function summary(){const P=plays(),pen=P.filter(p=>p.result!=='PEN');const E=pen
  return{pn:PE.length,pus:-PE.reduce((a,x)=>a+Math.min(0,py(x)),0),pth:PE.reduce((a,x)=>a+Math.max(0,py(x)),0),n:pen.length,eff:pc(E,pen.length),exp:pc(X,pen.length),fd:hit+'/'+dr.length,dr}}
 let LOGF='',OPEN=new Set(),KEEPSCROLL=false;   // log filter (eff / exp / fd), opened drives in the 2FDOS list
 /* a penalty that rides along with a result (a completion, then a hold): kept with the play, yards tallied separately */
-const penAdd=p=>p.result!=='PEN'&&!!(p.pen||p.penY!=null);
+
 function playRow(p,i){const E=eff(p),X=expl(p),r=RESULTS.find(x=>x[0]===p.result);
  return`<div class="play ${edit===i?'sel':''} ${!p.call&&!p.owc?'nocall':''}" data-i="${i}"><div><div class="dd">${p.down}&amp;${p.dist}</div><div class="yl">${ylFmt(p.f)}</div></div>
   <div><div class="call">${p.ftag?p.ftag+' ':''}${p.tag?p.tag+' ':''}${p.owc||p.call||'<span class="mut">no call · tap to add</span>'}${E==='Y'?'<span class="badge b-e">EFF</span>':''}${X==='Y'?'<span class="badge b-x">EXP</span>':''}</div>
