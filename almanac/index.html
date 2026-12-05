@@ -354,6 +354,9 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
   /* a penalty after a real result rides along: "complete 3 2 12 pen holding -10" (everything after pen is the penalty) */
   if(dd.result!=='PEN'){const pi=post.findIndex(t=>/^(PEN|PENALTY)$/.test(U(t)));if(pi>=0){penTok=post.slice(pi+1);post=post.slice(0,pi)}}}
  {const ti=toks.findIndex(t=>/^(TD|TOUCHDOWN)$/.test(U(t)));if(ti>=0){hadTD=true;toks.splice(ti,1)}}
+ /* "by 9" / "by 3 to 2" before the result names the player the same way it does after it */
+ let preBy=null,preTo=null;{const k=toks.findIndex((t,i)=>U(t)==='BY'&&/^#?\d{1,2}$/.test(toks[i+1]||''));
+  if(k>=0){preBy=parseInt(toks[k+1].replace('#',''),10);let n=2;if(U(toks[k+2]||'')==='TO'&&/^#?\d{1,2}$/.test(toks[k+3]||'')){preTo=parseInt(toks[k+3].replace('#',''),10);n=4}toks.splice(k,n)}}
  /* yards named before the result: "gain 4", "gain of -3", "gn 4", "4 yds" (after the result they are handled with the other numbers) */
  {const j=toks.join(' '),m=j.match(/(?:^|\s)(?:GAIN|GAINED|GN)\s+(?:OF\s+)?([+-]?\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)([+-]?\d{1,2})\s*(?:YDS?|YARDS?)(?=\s|$)/i);
   if(m){gain=parseInt(m[1],10);out.gainTyped=true;toks=j.replace(m[0],' ').split(/\s+/).filter(Boolean)}}
@@ -361,7 +364,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
 /* "N to M" anywhere before the result = passer to receiver; takes them out of toks (and a leading QB word) */
  const qTo=tk=>{for(let i=0;i+2<tk.length;i++){if(/^#?\d{1,2}$/.test(tk[i])&&U(tk[i+1])==='TO'&&/^#?\d{1,2}$/.test(tk[i+2])){const r={qb:parseInt(tk[i].replace('#',''),10),pl:parseInt(tk[i+2].replace('#',''),10)};let st=i;if(i>0&&U(tk[i-1])==='QB')st=i-1;tk.splice(st,i+3-st);return r}}return null};
  const pw=[];
- if(ri>=0){let neg=false,byN=null,toN=null;const nums=[];
+ if(ri>=0){let neg=false,byN=preBy,toN=preTo;const nums=[];
   for(let k=0;k<post.length;k++){const u=U(post[k]).replace(/^#/,'');if(!u)continue;
    if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
    if(u==='NO'&&U(post[k+1]||'')==='GAIN'){nums.push(0);k++;continue}
@@ -415,7 +418,8 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
   if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:1);dd.penS=sg;dd.penM=Math.abs(ny)}else if(sd)dd.penS=sd;
   out.bits.push('penalty '+(dd.pen||'')+(dd.penM!=null?' '+(dd.penS<0?'-':'+')+dd.penM:''))}
  /* no result word: "3 to 2 ..." is still QB 3 to receiver 2, so it is a pass */
- if(ri<0){const q=qTo(toks);if(q){dd.passer=String(q.qb);dd.player=String(q.pl);dd.ptype='pass';out.bits.push('QB #'+q.qb,'to #'+q.pl)}}
+ if(ri<0){const q=qTo(toks);if(q){dd.passer=String(q.qb);dd.player=String(q.pl);dd.ptype='pass';out.bits.push('QB #'+q.qb,'to #'+q.pl)}
+  else if(preBy!=null){if(preTo!=null){dd.passer=String(preBy);dd.player=String(preTo);dd.ptype='pass';out.bits.push('QB #'+preBy,'to #'+preTo)}else{dd.player=String(preBy);out.bits.push('player #'+preBy)}}}
  const sr=qParseSit(toks.join(' ')),so=sr.o;
  if(so.dn!=null){dd.down=so.dn;dd.dist=so.di;out.bits.push(so.dn+' & '+so.di)}
  if(so.yd!=null){dd.f=so.side==='Own'?so.yd:100-so.yd;out.bits.push(so.side+' '+so.yd)}
@@ -678,6 +682,10 @@ addEventListener('keydown',ev=>{if(SELMK===null||edit!==null||document.getElemen
  const pl=G().plays,i=SELMK,m=pl[i];SELMK=null;if(!m||m.k==='p'){renderLog();return}
  MKUNDO.push({m,prev:i>0?pl[i-1]:null,n:pl.length-1});pl.splice(i,1);d=freshDraft(lastNext());save();renderAll();
  toast('Removed '+(m.k==='q'?'end of Q'+m.n:m.k==='h'?'halftime':m.k==='x'?'timeout / no play':m.end?'drive end ('+(DEND[m.end]||m.end)+')':'drive break')+'. Undo brings it back')});
+/* Cmd/Ctrl+Z = the Undo button. In a box that has text it stays the browser's own text undo; with the box empty, or focus anywhere else, it undoes the log */
+addEventListener('keydown',ev=>{if(!(ev.metaKey||ev.ctrlKey)||ev.shiftKey||ev.altKey||String(ev.key).toLowerCase()!=='z')return;if(document.getElementById('modal').classList.contains('show'))return;
+ const t=ev.target,field=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);if(field&&String(t.value||t.textContent||'').length)return;
+ ev.preventDefault();document.getElementById('undo').click()});
 /* hold − or + to keep counting */
 {let hT=null,hI=null,held=false;const stop=()=>{clearTimeout(hT);clearInterval(hI);hT=hI=null};
  document.getElementById('entry').addEventListener('pointerdown',ev=>{const b=ev.target.closest('button[data-a]');if(!b||!['gm','gp','ym','yp','dm','dp'].includes(b.dataset.a))return;const a=b.dataset.a;held=false;stop();
