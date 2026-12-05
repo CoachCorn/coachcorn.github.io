@@ -48,6 +48,7 @@ input[type=range]{width:100%;height:36px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .tile{background:#102030;border-radius:10px;padding:8px;text-align:center}
 .tile.tbtn{cursor:pointer;border:1px solid transparent}.tile.tbtn:hover{border-color:var(--line)}.tile.on{border-color:var(--acc,#4ea1ff);background:#13304a}
+.mk.sel{outline:2px solid var(--warn,#f2b632);outline-offset:2px;border-radius:10px}.mk{cursor:pointer}
 .dh{cursor:grab;touch-action:none;padding:2px 6px;margin-right:4px;border:1px solid var(--line);border-radius:6px;font-size:13px;user-select:none;-webkit-user-select:none}
 .mk.dragging{opacity:.35}.dropline{height:3px;background:var(--acc,#4ea1ff);border-radius:2px;margin:2px 0}
 .dend{font-size:12px;font-weight:800;color:var(--mut);text-align:right;margin:2px 0;letter-spacing:.04em;text-transform:uppercase}
@@ -299,6 +300,7 @@ function advance(p){let f=p.f,down=p.down,dist=p.dist,newDrive=false;
  return{nd:newDrive,next:{down,dist,f}}}
 /* ---------- Type the play: glossary words land in their slots; the situation and result come out of the text (same idea as the gameplan grid's call bar) ---------- */
 let QB='';
+let SELMK=null;const MKUNDO=[]; /* a drive / quarter / halftime marker picked in the log (click it, then Backspace or Delete removes it; Undo puts it back) */
 const QCL=(v,a,b)=>Math.min(b,Math.max(a,v));
 const HASHW={L:'L',LT:'L',LEFT:'L',R:'R',RT:'R',RIGHT:'R',M:'M',MID:'M',MIDDLE:'M'};
 const PEN_TYPES=['False start','Holding','Offsides','Encroachment','Pass interference','Delay of game','Illegal formation','Illegal motion','Illegal shift','Personal foul','Facemask','Unsportsmanlike','Ineligible downfield','Intentional grounding','Block in the back','Chop block'];
@@ -596,8 +598,8 @@ function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),
   pl.forEach((p,i)=>{if(p.k==='x')return;if(p.k!=='p'){flush(p.k==='d'?p.end||'':'');return}cur.push([i,p])});flush('');}
  else{let dn=1;h+=`<div class="drive"><span>Drive 1</span></div>`;
  g.plays.forEach((p,i)=>{const hd=`<span class="dh" title="Drag to move">⠿</span>`;
-  if(p.k==='q'){dn++;h+=`<div class="mk" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}if(p.k==='h'){dn++;h+=`<div class="mk" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}
-  if(p.k==='d'){dn++;h+=`<div class="mk" data-mi="${i}">`+(p.end?`<div class="dend">${esc2(DEND[p.end]||p.end)}</div>`:'')+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="mut">drag to move</span></div></div>`;return}if(p.k==='x'){h+=`<div class="mk" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`;return}
+  if(p.k==='q'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}if(p.k==='h'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}
+  if(p.k==='d'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+(p.end?`<div class="dend">${esc2(DEND[p.end]||p.end)}</div>`:'')+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="mut">drag to move</span></div></div>`;return}if(p.k==='x'){h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`;return}
   if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;h+=playRow(p,i)})}
  el.innerHTML=h;
  /* stay where you are: only jump to the bottom for a new play when you were already at the bottom; an opened play is scrolled into view */
@@ -663,10 +665,19 @@ document.getElementById('entry').addEventListener('change',ev=>{if(ev.target.id=
 document.getElementById('logp').addEventListener('click',ev=>{if(ev.target.closest('#logclose')){setLog(false);return}
  const lf=ev.target.closest('[data-lf]');if(lf){ev.preventDefault();const k=lf.dataset.lf;LOGF=LOGF===k?'':k;OPEN.clear();KEEPSCROLL=true;renderLog();return}
  const dt=ev.target.closest('.dtog');if(dt){const n=+dt.dataset.dn;OPEN.has(n)?OPEN.delete(n):OPEN.add(n);KEEPSCROLL=true;renderLog();return}
+ const mkE=ev.target.closest('[data-mi]');if(mkE&&!ev.target.closest('.dh')&&!LOGF){const i=+mkE.dataset.mi;SELMK=SELMK===i?null:i;KEEPSCROLL=true;renderLog();return}
+ SELMK=null;
  const gi=ev.target.closest('[data-goi]');if(gi){openEdit(+gi.dataset.goi);return}
  const r=ev.target.closest('.play');if(!r)return;openEdit(+r.dataset.i)});
 addEventListener('keydown',ev=>{if(edit===null||document.getElementById('modal').classList.contains('show'))return;const t=ev.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');if(typing)return;
  if(ev.key==='Enter'){ev.preventDefault();nextEdit()}else if(ev.key==='Escape'||ev.key==='Backspace'){ev.preventDefault();ev.stopPropagation();cancelEdit()}},true);
+/* Backspace / Delete on a picked drive marker removes it (the plays stay); Esc drops the pick */
+addEventListener('keydown',ev=>{if(SELMK===null||edit!==null||document.getElementById('modal').classList.contains('show'))return;const t=ev.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);if(typing)return;
+ if(ev.key==='Escape'){SELMK=null;KEEPSCROLL=true;renderLog();return}
+ if(ev.key!=='Backspace'&&ev.key!=='Delete')return;ev.preventDefault();
+ const pl=G().plays,i=SELMK,m=pl[i];SELMK=null;if(!m||m.k==='p'){renderLog();return}
+ MKUNDO.push({m,prev:i>0?pl[i-1]:null,n:pl.length-1});pl.splice(i,1);d=freshDraft(lastNext());save();renderAll();
+ toast('Removed '+(m.k==='q'?'end of Q'+m.n:m.k==='h'?'halftime':m.k==='x'?'timeout / no play':m.end?'drive end ('+(DEND[m.end]||m.end)+')':'drive break')+'. Undo brings it back')});
 /* hold − or + to keep counting */
 {let hT=null,hI=null,held=false;const stop=()=>{clearTimeout(hT);clearInterval(hI);hT=hI=null};
  document.getElementById('entry').addEventListener('pointerdown',ev=>{const b=ev.target.closest('button[data-a]');if(!b||!['gm','gp','ym','yp','dm','dp'].includes(b.dataset.a))return;const a=b.dataset.a;held=false;stop();
@@ -705,7 +716,9 @@ const HDRC=()=>{try{const v=localStorage.getItem('alm_hdrc');return v==null?inne
 function hdrSet(c){document.body.classList.toggle('hdrc',c);const b=document.getElementById('hdrtog');b.textContent=c?'▾ More':'▴ Less';b.setAttribute('aria-expanded',String(!c))}
 hdrSet(HDRC());document.getElementById('hdrtog').onclick=()=>{const c=!document.body.classList.contains('hdrc');try{localStorage.setItem('alm_hdrc',c?'1':'0')}catch(e){}hdrSet(c)};
 document.getElementById('half').onclick=()=>{if(G().plays.some(p=>p.k==='h')){toast('Halftime already marked');return}mark({k:'h'})};
-document.getElementById('undo').onclick=()=>{const pl=G().plays;if(pl.length){const x=pl.pop();tomb(G(),x);d=freshDraft(lastNext());edit=null;save();renderAll();toast('Undid '+(x.k==='q'?'quarter break':x.k==='h'?'halftime':x.k==='d'?(x.end?'drive end ('+DEND[x.end]+')':'drive marker'):x.k==='x'?'timeout / no play':'last play'))}else toast('Nothing to undo')};
+document.getElementById('undo').onclick=()=>{const pl=G().plays;if(MKUNDO.length&&MKUNDO[MKUNDO.length-1].n!==pl.length)MKUNDO.length=0;
+ if(MKUNDO.length){const u=MKUNDO.pop(),at=u.prev?pl.indexOf(u.prev):-1;if(u.prev&&at<0){toast('Nothing to undo');return}pl.splice(at+1,0,u.m);d=freshDraft(lastNext());edit=null;save();renderAll();toast('Put the marker back');return}
+ if(pl.length){const x=pl.pop();tomb(G(),x);d=freshDraft(lastNext());edit=null;save();renderAll();toast('Undid '+(x.k==='q'?'quarter break':x.k==='h'?'halftime':x.k==='d'?(x.end?'drive end ('+DEND[x.end]+')':'drive marker'):x.k==='x'?'timeout / no play':'last play'))}else toast('Nothing to undo')};
 const HEAD=['DOWN','DISTANCE','JUMBO Y/N','SHIFT','MOTION','PLAY TAG','RUN CALL','PASS CALL','RGS Y/N','SHOT Y/N','RESULT','PLAYER','YARD LINE','GAIN/LOSS','<50','CROSS 50','>50','BCKWD CROSS 50','GAIN/LOSS','EXPLOSIVE','EFFICIENT','RUN SCHEME','PASS SCHEME','FORMATION','DIRECTION','PLAY TYPE','FORMATION TAG','CONCEPT','TARGET','ONE WORD','GLF','PASSER'];
 function resText(p){const r=p.result;if(r==='PEN')return'PENALTY';if(r==='INC')return'INC';if(r==='INT')return'INT';if(r==='FUM')return'FUM';if(r==='SACK')return'SACK';if(p.td)return p.gain+' YD TD';return String(p.gain)}
 function rows(){const out=[HEAD];for(const p of G().plays){if(p.k==='x'){out.push(['NO PLAY']);continue}if(p.k==='q'){out.push(['NEW DRIVE']);continue}if(p.k==='h'){out.push(['HALFTIME']);continue}if(p.k==='d'){out.push(['NEW DRIVE']);continue}
