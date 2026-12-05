@@ -1302,7 +1302,7 @@ function bcP10Stats(p,b){const sc=scoutFor(p);if(!sc||!sc.rows)return'<div class
  const line=(t,r,ex)=>`<div class="pr"><div class="ph">${t}<span class="mut">${r.length} plays</span></div>${BC.pm==='succ'?bcStruggle(r,ex):cols(r)}</div>`;
  const fr=b&&b.name?rows.filter(x=>x.fm===SCOUT.normFm(b.name)):[];
  const tgl=`<div class="tgl"><button class="chip ${BC.pm==='freq'?'on':''}" data-bc="pm" data-v="freq">What they run</button><button class="chip ${BC.pm==='succ'?'on':''}" data-bc="pm" data-v="succ">Where they struggle</button></div>`;
- return`<div class="hint"><div class="k">Defense on P&amp;10 · ${esc(sc.name)}</div>${tgl}${line('All formations',rows,'<div>'+bcTbl(rows,x=>[x.fm],'Your formations','top',2,4)+'</div>')}${b&&b.name?(fr.length?line(esc(b.name),fr):`<div class="mut bn">No P&amp;10 plays from ${esc(b.name)} in this scout.</div>`):''}</div>`}
+ return`<div class="hint"><div class="k">Defense on P&amp;10 · ${esc(sc.name)}</div>${tgl}${line('All formations',rows,'<div>'+bcTbl(rows,x=>[x.fm],'Your formations','top',2,3)+'</div>')}${b&&b.name?(fr.length?line(esc(b.name),fr):`<div class="mut bn">No P&amp;10 plays from ${esc(b.name)} in this scout.</div>`):''}</div>`}
 /* Their pressures against this look from the scout's BLITZ column (named pressures like mike, shark), as a share of the plays against that look in this formation. No names in the scout: rush counts. */
 function bcPress(p,b,t,k){const sc=scoutFor(p);if(!sc||!sc.rows)return'';let rows=sc.rows;const nf=b&&b.name?SCOUT.normFm(b.name):'';if(nf){const own=rows.filter(x=>x.fm===nf);if(own.length>=5)rows=own}
  rows=rows.filter(x=>t==='fr'?BU(x.fr)===k:t==='cv'?BU(x.cv)===k:(BU(x.fr)+'|'+BU(x.cv))===k);if(!rows.length)return'<span class="mut">no scouted plays</span>';
