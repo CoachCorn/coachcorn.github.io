@@ -1287,7 +1287,9 @@ const bcSlots=(w,path,s,sl)=>sl.map(([lab,ty],i)=>{const v=s[i]||'',cl=ty||lab.t
 /* What the opponent's defense does on P&10 plays (the scout's "P & 10" column marked YES), overall and for the formation selected. */
 function bcTop(rows,fn,n){const m={};rows.forEach(x=>{const k=fn(x);if(k!==''&&k!=null)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n||3).map(([k,c])=>esc(k)+' '+Math.round(100*c/rows.length)+'%').join(' · ')||'none'}
 function bcP10Stats(p,b){const sc=scoutFor(p);if(!sc||!sc.rows)return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="note">No scout for this plan yet.</div></div>';
- const rows=sc.rows.filter(x=>x.p10);if(!rows.length)return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="note">This scout has no P &amp; 10 = Y plays. If it was loaded before this feature, load the scout file again.</div></div>';
+ const rows=sc.rows.filter(x=>x.p10);if(!rows.length){const n=sc.rows.length,old=sc.rows.every(x=>x.p10===undefined),nocol=!old&&sc.rows.every(x=>x.p10===null);
+  const why=old?'This saved scout was loaded before P&amp;10 existed. Load the scout file again (Scout button).':nocol?'No P &amp; 10 column was found in the scout header row.':'The P &amp; 10 column was found, but no row in it starts with Y.';
+  return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="note">'+why+'</div><div class="note mut">Reading: '+esc(sc.from||sc.name)+' · '+n+' defensive plays</div></div>'}
  const line=(t,r)=>`<div class="hrow"><span class="hl" style="min-width:110px">${t} · n=${r.length}</span><span>Coverage ${bcTop(r,x=>x.cv)} <span class="mut">|</span> Front ${bcTop(r,x=>x.fr)} <span class="mut">|</span> Rush ${bcTop(r,x=>x.rs===''?'':x.rs+' rush')}</span></div>`;
  const fr=b&&b.name?rows.filter(x=>x.fm===SCOUT.normFm(b.name)):[];
  return`<div class="hint"><div class="k">Defense on P&amp;10 · ${esc(sc.name)}</div>${line('All formations',rows)}${b&&b.name?(fr.length?line(esc(b.name),fr):`<div class="note">No P&amp;10 plays from ${esc(b.name)} in this scout.</div>`):''}</div>`}
