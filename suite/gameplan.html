@@ -35,6 +35,13 @@ main{padding:12px;max-width:1200px;margin:0 auto}
 .pdg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pdg label{font-size:10px;text-transform:uppercase;color:var(--mut);display:block}
 .pdg input{width:100%;padding:6px}
+.owc{border-top:1px solid var(--line)}.owt{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.owt b{font-size:19px;letter-spacing:.02em}
+.owg{display:grid;grid-template-columns:190px repeat(4,minmax(0,1fr));overflow-x:auto}.owg>div{border-top:1px solid var(--line);border-left:1px solid var(--line);min-width:0}.owg>.oh{text-align:center;padding:8px 6px;background:#141c27;border-top:0}.owg>.oh b{display:block;font-size:14px;text-transform:uppercase}.owg>.oh span{font-size:12px;color:var(--mut)}
+.owg>.orl{border-left:0;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}.orl b{font-size:18px;letter-spacing:.02em}.orl span{font-size:12px;opacity:.9}
+.owg>.oc{padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:center;align-items:center;justify-content:center;min-height:64px}
+.ow-w{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:4px 6px 4px 12px;border-radius:8px;border:1px solid var(--line);background:#222f3f;font-weight:800;text-transform:uppercase;font-size:15px}.ow-w button{border:0;background:transparent;color:var(--mut);min-width:28px;min-height:30px;cursor:pointer;font-size:14px}
+.ow-a{min-width:40px;min-height:40px;border-radius:8px;border:0;background:transparent;color:#4a5b70;font-size:22px;cursor:pointer}
+@media(max-width:700px){.owg{grid-template-columns:120px repeat(4,150px)}}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:560px}
 th,td{border:1px solid var(--line);padding:0;vertical-align:middle}
@@ -111,7 +118,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
  <select id="plan" style="max-width:220px"></select>
  <button class="btn" id="pmore">Plans</button>
  <span class="sp"></span>
- <button class="btn pri" id="addb">+ Formation</button><button class="btn" id="addc">+ Column</button><button class="btn" id="addr">+ Row</button>
+ <button class="btn pri" id="addb">+ Formation</button><button class="btn" id="addo" style="display:none">+ OWC block</button><button class="btn" id="addc">+ Column</button><button class="btn" id="addr">+ Row</button>
  <button class="btn" id="scout">Scout</button><button class="btn" id="bcb" style="border-color:var(--warn);color:var(--warn)">Best calls</button><button class="btn" id="grp" style="display:none">Group by personnel</button><button class="btn" id="lib">Formations</button><button class="btn" id="looks">Draw all looks</button><span class="sendw"><button class="btn" id="sendb">Send ▾</button><div class="sendm" id="sendm"><button class="btn" id="mr">Send to Mental Reps</button><button class="btn" id="alm">Send to Almanac</button><button class="btn" id="prn">Print / PDF</button></div></span>
 </header>
 <main id="main"></main>
@@ -265,7 +272,7 @@ function cellHTML(c,b){if(!c)return`<div class="cc empty">+</div>`;const s=c.s||
  let mi=it.findIndex(x=>x[0]==='concept');if(mi<0)mi=it.findIndex(x=>x[0]==='tag');if(mi<0)mi=it.findIndex(x=>x[0]==='formation');if(mi<0)mi=it.length-1;
  const bef=it.slice(0,Math.max(mi,0)).map(x=>x[1]),aft=it.slice(mi+1).map(x=>x[1]),main=mi>=0&&it[mi]?it[mi][1]:'';
  return`<div class="cc">${bef.length?`<span>${esc(bef.join(', '))}</span>`:''}<b>${esc(main)}</b>${aft.length?`<span>${esc(aft.join(', '))}</span>`:''}${c.n?`<span style="text-transform:none">${esc(c.n)}</span>`:''}</div>`}
-function render(){const p=plan();
+function render(){const p=plan();try{owBtn()}catch(e){}
  $('plan').innerHTML=ST.rows.map(x=>`<option value="${x.id}" ${p&&x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('');
  if(!p){$('main').innerHTML='<div class="empty">No gameplan yet.<br><br><button class="btn pri" id="mk0">Start a plan</button> '+(signedIn()?'':'<button class="btn" id="mk1">Start with the sample</button>')+'</div>';
   $('mk0').onclick=()=>newPlan(false);if($('mk1'))$('mk1').onclick=()=>newPlan(true);return}
@@ -281,10 +288,10 @@ function render(){const p=plan();
   <div class="ftr">${(b.ftags||[]).map((x,i)=>`<button class="chip sm" data-a="ftx" data-i="${i}" title="Tap to remove">${esc(x)} ✕</button>`).join('')}<button class="chip sm" data-a="ft">+ Formation tag</button></div>
   <div class="bm"><div class="thumb" data-a="draw">${svgOf(b.draw)}<span class="tag">Edit drawing</span></div>
    <div class="pd"><div class="k">Predicted defense</div>${pdHTML(b,sc)}${blockHint(b,sc)}<div style="margin-top:6px"><label class="note">Note</label><input data-pd="box" value="${esc((b.pd||{}).box)}" placeholder="Anything you want to remember (box count, a tell)" style="width:100%;padding:6px"></div></div></div>
-  <div class="tw"><table><colgroup><col style="width:92px">${p.cols.map(()=>'<col>').join('')}</colgroup>
+  ${b.owc?owcHTML(b,bi):`<div class="tw"><table><colgroup><col style="width:92px">${p.cols.map(()=>'<col>').join('')}</colgroup>
    <tr><th class="rl"></th>${p.cols.map((c,ci)=>`<th><div class="h" data-ch="${ci}">${pw(c.head)||'&nbsp;'}<span class="s">${pw(colSub(c))}</span></div></th>`).join('')}</tr>
    ${p.rows.map((r,ri)=>`<tr><td class="rl" data-rh="${ri}">${esc(r.label)}</td>${p.cols.map(c=>`<td class="c" data-cell="${r.id}|${c.id}">${cellHTML(b.cells[r.id+'|'+c.id],b)}</td>`).join('')}</tr>`).join('')}
-  </table></div></div>`}).join(''):'<div class="empty">No formations yet. Tap <b>+ Formation</b>.</div>');
+  </table></div>`}</div>`}).join(''):'<div class="empty">No formations yet. Tap <b>+ Formation</b>.</div>');
 }
 $('main').addEventListener('change',e=>{const p=plan(),bl=e.target.closest('.block');if(!p||!bl)return;const b=p.blocks[+bl.dataset.b];
  if(e.target.dataset.f==='name'){const old=fmParse(b.name),nw=fmParse(e.target.value),g=glossary();b.name=e.target.value;
@@ -1280,7 +1287,9 @@ function bcCall(b,sl){const seq=seqKeys(),fm=String(b.name||'').trim().replace(/
  return seq.flatMap(k=>k==='ftag'?[...bt,sl.ftag]:k==='formation'?[sl.formation||fm]:[sl[k]]).filter(Boolean).join(' ').replace(/\s+/g,' ').trim().toUpperCase()}
 /* The whole call, as gridded: formation tags, motion, formation, play tag, play. Grouped by grid row. */
 function bcPlays(p,b,type){const T=a=>{try{return new Set(terms(a).map(BU))}catch(e){return new Set()}},R=T(['run']),P=T(['pass']),O=T(['rpo1','rpo2','rpo3','rpobox']),seen=new Set(),out=[];
- (b?[b]:p.blocks).forEach(bl=>p.rows.forEach(r=>p.cols.forEach(c=>{const cell=(bl.cells||{})[r.id+'|'+c.id],sl=(cell&&cell.s)||{};if(!sl.concept)return;const u=BU(sl.concept);
+ const bls=b?p.blocks.filter(x=>x===b||(b.name&&SCOUT.normFm(x.name)===SCOUT.normFm(b.name))):p.blocks;
+ bls.forEach(bl=>owcCalls(bl).forEach(o=>{if(type&&(type==='rpo'||o.ty!==type))return;const key=BU(o.call);if(seen.has(key))return;seen.add(key);out.push({lab:o.call,row:(bl.owc.title||bl.owc.fam)+' OWCs'})}));
+ bls.forEach(bl=>p.rows.forEach(r=>p.cols.forEach(c=>{const cell=(bl.cells||{})[r.id+'|'+c.id],sl=(cell&&cell.s)||{};if(!sl.concept)return;const u=BU(sl.concept);
   if(type&&!(type==='run'?(R.has(u)||!P.has(u)&&!O.has(u)):type==='pass'?(P.has(u)||!R.has(u)&&!O.has(u)):(O.has(u)||!R.has(u)&&!P.has(u))))return;
   const lab=bcCall(bl,sl),key=BU(lab);if(!lab||seen.has(key))return;seen.add(key);out.push({lab,row:r.label})})));return out}
 const bcSlots=(w,path,s,sl)=>sl.map(([lab,ty],i)=>{const v=s[i]||'',cl=ty||lab.toLowerCase();return`<div class="slc ${v?'':'e'} t-${/^(run|pass|rpo|jab|cross)$/.test(cl)?cl:'n'}" data-sl="${path}|${i}"><i>${esc(lab)}</i>${v?esc(v):'+ Pick a play'}</div>`}).join('');
@@ -1325,7 +1334,7 @@ function bcRender2(p,el){if(!p){el.classList.remove('show');return}const w=bw(p)
  p10:()=>`${bcP10Stats(p,ALL?null:b)}<div class="note">Opening play of the drive. Picks come from every formation in this plan.</div>${w.p10.map((r,i)=>`<div class="g4" style="grid-template-columns:150px 1fr 1fr 70px" data-grp="p10" data-di="${i}"><div class="rn"><input class="nt" data-pl="${i}" value="${esc(r.label)}" style="margin-left:2px"></div>${bcSlots(w,'p10:'+i,r.s,[['Jab',''],['Cross','']])}<button class="btn sm bad" data-bc="delp" data-v="${i}">✕</button></div>`).join('')}<button class="btn sm" data-bc="addp">+ Row</button>`};
  el.innerHTML=`<div class="fh"><b>Best calls</b><span class="note">${esc(p.name)}${sc?' · '+esc(sc.name):''}</span><span class="sp"></span><button class="btn" data-bc="close">← Back</button></div>
  <div class="fb" style="display:block;max-width:1100px;margin:0 auto;width:100%">
- <div class="tg"><span class="lab">Formation</span><button class="chip ${ALL?'on':''}" data-bc="form" data-v="all">All formations</button>${p.blocks.map(x=>`<button class="chip ${x.id===b.id&&!ALL?'on':''}" data-bc="form" data-v="${x.id}">${esc(x.name||'Formation')}</button>`).join('')}</div>
+ <div class="tg"><span class="lab">Formation</span><button class="chip ${ALL?'on':''}" data-bc="form" data-v="all">All formations</button>${p.blocks.filter((x,i)=>p.blocks.findIndex(y=>SCOUT.normFm(y.name)===SCOUT.normFm(x.name))===i).map(x=>`<button class="chip ${(x.id===b.id||SCOUT.normFm(x.name)===SCOUT.normFm(b.name))&&!ALL?'on':''}" data-bc="form" data-v="${x.id}">${esc(x.name||'Formation')}</button>`).join('')}</div>
  <div class="tg"><span class="lab">Slots</span>${tg('slots','12','1 and 2')}${tg('slots','rp','Run and Pass')}${tg('slots','rpr','Run, Pass, RPO')}</div>
  <div class="note" style="margin-bottom:10px">Calls come only from the plays you gameplanned in the formation selected above. Each formation keeps its own set. All formations is a shared set that draws from every formation (the Almanac uses it when a formation has no call of its own).</div>
  ${w.sec.map(k=>`<div class="sec" data-grp="sec" data-di="${k}"><div class="sh"><span class="dh">⋮⋮</span>${BSEC[k]}</div>${S[k]()}<div class="secf"><button class="btn sm bad" data-bc="clr" data-v="${k}">Clear all</button></div></div>`).join('')}</div>`}
@@ -1364,6 +1373,42 @@ $('bcb').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');if
 addEventListener('popstate',()=>bcClose(true));
 addEventListener('keydown',e=>{if(e.key!=='Escape'||!$('bc').classList.contains('show'))return;e.preventDefault();e.stopPropagation();if($('modal').classList.contains('show')){$('modal').classList.remove('show');$('mbox').onclick=null}else bcClose()},true);
 $('sendb').onclick=e=>{e.stopPropagation();$('sendm').classList.toggle('show')};addEventListener('click',e=>{if(!e.target.closest('.sendw'))$('sendm').classList.remove('show')});$('sendm').addEventListener('click',()=>$('sendm').classList.remove('show'));
+
+/* ---------- OWC blocks: one words (base plays) with the adjustment, motion, tag and knock out words that attach to each ---------- */
+const OWC_COLS=[['adj','Formation adjustment','(pinch, tite)',['ftag','formation']],['mot','Motion','(shift / motion)',['motion']],['tag','Tag','(play tag)',['tag']],['ko','Knock out!','(shot)',['tag','run','pass','oneword']]];
+const OWC_TITLE={TRIPS:'TEXAS',CROWN:'CALIFORNIA',KONG:'OKLAHOMA'};
+/* school colors for Deer Creek's one words: [background, text]; any other word gets a neutral color */
+const OWC_COL={TEXAS:['#bf5700','#fff'],HOUSTON:['#c8102e','#fff'],AGGIES:['#6b0f0f','#fff'],MINERS:['#1620ee','#ff8a1f'],BRUINS:['#2774ae','#ffd100'],CAL:['#003262','#fdb515'],TROJANS:['#990000','#ffc72c'],STANFORD:['#8c1515','#fff'],SOONERS:['#841617','#fdf9d8'],STATE:['#ff7300','#111'],BRONCHOS:['#0b3c7a','#e0a45a'],TULSA:['#00205b','#fff']};
+const owU=x=>String(x==null?'':x).trim().toUpperCase();
+function owFams(){const g=glossary();if(!g)return[];const m=new Map();GL.active(g,'oneword').forEach(t=>{const f=t.ow&&t.ow.fam;if(f&&!m.has(owU(f)))m.set(owU(f),f)});return[...m.values()]}
+function owRows(b){const g=glossary();if(!g||!b.owc)return[];const rows=GL.active(g,'oneword').filter(t=>t.ow&&owU(t.ow.fam)===owU(b.owc.fam)),ord=(b.owc.order||[]).map(owU);
+ return rows.sort((a,c)=>{const i=ord.indexOf(owU(a.name)),j=ord.indexOf(owU(c.name));return(i<0?999:i)-(j<0?999:j)})}
+const owWords=(b,w,k)=>(((b.owc.c||{})[owU(w)]||{})[k])||[];
+function owcCalls(b){const out=[];if(!b||!b.owc)return out;owRows(b).forEach(t=>{const w=owU(t.name),ty=t.ow&&t.ow.t==='pass'?'pass':'run';out.push({call:w,w,k:'base',ty});OWC_COLS.forEach(([k])=>owWords(b,w,k).forEach(m=>out.push({call:owU(m)+' '+w,w,k,ty})))});return out}
+function owcHTML(b,bi){const rows=owRows(b);if(!rows.length)return'<div class="owc"><div class="empty">No one words with a formation family in your glossary yet. Set them in Glossary, One words.</div></div>';
+ return`<div class="owc"><div class="owt"><b>${esc(b.owc.title||b.owc.fam)} OWCs</b><span class="note">Words in a cell go in front of the base play: PINCH AGGIES</span></div><div class="owg"><div class="oh"></div>${OWC_COLS.map(c=>`<div class="oh"><b>${c[1]}</b><span>${c[2]}</span></div>`).join('')}
+ ${rows.map(t=>{const w=owU(t.name),col=OWC_COL[w]||['#3a4a5e','#fff'],h=t.ow&&t.ow.byHash&&t.ow.byHash.L&&t.ow.byHash.R&&owU(t.ow.byHash.L)!==owU(t.ow.byHash.R)?'L hash '+esc(t.ow.byHash.L)+' · R hash '+esc(t.ow.byHash.R):(t.ow&&t.ow.pair?esc(t.ow.pair.join(' / ')):'Same on both hashes');
+  return`<div class="orl" style="background:${col[0]};color:${col[1]}"><b>${esc(w)}</b><span>${h}</span></div>`+OWC_COLS.map(([k])=>`<div class="oc">${owWords(b,w,k).map((m,i)=>`<span class="ow-w">${esc(m)}<button data-ow="x" data-b="${bi}" data-w="${esc(w)}" data-k="${k}" data-i="${i}" title="Remove" aria-label="Remove ${esc(m)}">✕</button></span>`).join('')}<button class="ow-a" data-ow="a" data-b="${bi}" data-w="${esc(w)}" data-k="${k}" aria-label="Add a word">+</button></div>`).join('')}).join('')}</div></div>`}
+function owPicker(bi,w,k){const p=plan(),b=p.blocks[bi],g=glossary(),col=OWC_COLS.find(c=>c[0]===k);let q='';b.owc.c=b.owc.c||{};const slot=()=>{const o=b.owc.c[owU(w)]=b.owc.c[owU(w)]||{};return o[k]=o[k]||[]};
+ const all=()=>[...new Set(col[3].flatMap(ty=>GL.active(g,ty).map(t=>t.name)))].sort((a,c)=>a.localeCompare(c));
+ const add=v=>{v=owU(v);if(!v)return;const a=slot();if(!a.includes(v))a.push(v);touch(p);$('modal').classList.remove('show');$('mbox').style.width='';render()};
+ const list=()=>{const u=q.trim().toUpperCase(),rows=all().filter(n=>!u||n.toUpperCase().includes(u));return rows.length?rows.map(n=>`<button class="chip" data-pk="${esc(n)}">${esc(n)}</button>`).join(''):'<div class="note">Nothing in your glossary matches. Enter adds what you typed.</div>'};
+ $('mbox').style.width='min(560px,94vw)';
+ $('mbox').innerHTML=`<h3>${esc(owU(w))} · ${esc(col[1])}</h3><input id="ow_q" placeholder="Type a word and press Enter, or tap one" autocomplete="off" autocapitalize="characters" style="width:100%;padding:10px;margin-bottom:8px"><div class="chips" id="ow_l" style="max-height:44vh;overflow:auto">${list()}</div><div class="row"><button class="btn" id="ow_x">Cancel</button></div>`;
+ $('modal').classList.add('show');setTimeout(()=>{try{$('ow_q').focus()}catch(e){}},60);
+ $('ow_q').oninput=e=>{q=e.target.value;$('ow_l').innerHTML=list()};$('ow_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').style.width=''};
+ $('mbox').onclick=e=>{const c=e.target.closest('[data-pk]');if(c)add(c.dataset.pk)};
+ $('mbox').onkeydown=e=>{if(e.key==='Enter'&&q.trim()){e.preventDefault();add(q.trim())}}}
+function owcAdd(){const p=plan();if(!p)return newPlan(false);const g=glossary(),fams=owFams();if(!fams.length)return toast('No one words with a formation family in your glossary yet');
+ $('mbox').style.width='min(480px,94vw)';$('mbox').innerHTML=`<h3>Add an OWC block</h3><p class="note">Pick the formation family. The block lists that family's one words from your glossary.</p>${fams.map(f=>`<button class="btn" data-of="${esc(f)}" style="display:block;width:100%;margin-bottom:6px;text-align:left"><b style="text-transform:uppercase">${esc(f)}</b> <span class="note">${esc(PROGRAM==='deer-creek'&&OWC_TITLE[owU(f)]?OWC_TITLE[owU(f)]+' OWCs':'OWCs')}</span></button>`).join('')}<div class="row"><button class="btn" id="ow_x">Cancel</button></div>`;
+ $('modal').classList.add('show');$('ow_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').style.width=''};
+ $('mbox').onclick=e=>{const x=e.target.closest('[data-of]');if(!x)return;const fam=x.dataset.of,t=fmTerm(g,fam);$('modal').classList.remove('show');$('mbox').style.width='';
+  p.blocks.push({id:uid('b'),name:fam,pers:t&&t.draw&&t.draw.pers||'',ftags:t&&t.ftags?clone(t.ftags):[],pd:{box:'',front:'',cov:'',blitz:''},draw:(t&&stdDraw(t,''))||baseDraw(),cells:{},owc:{fam,title:PROGRAM==='deer-creek'&&OWC_TITLE[owU(fam)]||owU(fam),order:[],c:{}}});touch(p);render();setTimeout(()=>{const n=document.querySelectorAll('.block .nm');if(n.length)n[n.length-1].scrollIntoView({behavior:'smooth',block:'center'})},50)}}
+$('addo').onclick=owcAdd;
+$('main').addEventListener('click',e=>{const x=e.target.closest('[data-ow]');if(!x)return;const p=plan();if(!p)return;const b=p.blocks[+x.dataset.b];if(!b||!b.owc)return;
+ if(x.dataset.ow==='a')return owPicker(+x.dataset.b,x.dataset.w,x.dataset.k);
+ const a=((b.owc.c||{})[x.dataset.w]||{})[x.dataset.k];if(a){a.splice(+x.dataset.i,1);touch(p);render()}});
+function owBtn(){const b=$('addo');if(b)b.style.display=owFams().length?'':'none'}
 /* ---------- boot ---------- */
 function boot(){ST=readStore();try{cur=localStorage.getItem('gp_cur')||null}catch(e){}
  if(signedIn()&&ST.rows.some(p=>p.sample)){ST.rows=ST.rows.filter(p=>!p.sample);writeStore()}   // signed in: the demo plan goes away, the coaches' plans load from sync
