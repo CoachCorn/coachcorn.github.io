@@ -358,7 +358,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  const pw=[];
  if(ri>=0){let neg=false,byN=null,toN=null;const nums=[];
   for(let k=0;k<post.length;k++){const u=U(post[k]).replace(/^#/,'');if(!u)continue;
-   if(u==='LOSS'||u==='MINUS'){neg=true;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
+   if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
    if(u==='NO'&&U(post[k+1]||'')==='GAIN'){nums.push(0);k++;continue}
    if(u==='BY'&&/^#?\d{1,2}$/.test(U(post[k+1]||''))){byN=parseInt(U(post[k+1]).replace('#',''),10);k++;
     /* "by 3 to 2" = passer 3 to receiver 2 */
@@ -399,7 +399,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
     if(hit){dd.target=(A.lists.targets||[]).find(x=>String(x).toUpperCase()===hit);out.bits.push('route '+dd.target)}
     else if(!['RUSH','FUM'].includes(r)&&!MGR()){dd.target=t;out.newTarget=t;out.bits.push('route '+t+' (new)')}}}}
  if(penTok){let ny=null,sd=0,neg=false;const w2=[];
-  for(const w of penTok){const u=U(w).replace(/^#/,'');if(u==='LOSS'||u==='MINUS'){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
+  for(const w of penTok){const u=U(w).replace(/^#/,'');if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
    if(/^[+-]?\d{1,2}$/.test(u)){ny=parseInt(u,10);continue}if(QFILL.has(u))continue;w2.push(u)}
   dd.penOn=true;if(w2.length)dd.pen=penName(w2.join(' '));
   if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:1);dd.penS=sg;dd.penM=Math.abs(ny)}else if(sd)dd.penS=sd;
