@@ -59,7 +59,7 @@ function parseScout(g){const hi=findHeader(g,'oppD'),H={};(g[hi]||[]).forEach((c
   const f=yardF(get(r,'YARD LN')),zs=znNorm(get(r,'FIELD ZONE')),zc=zoneOf(f);if(zs&&zc){zoneChk++;if(zs!==zc)zoneMis++}
   const gn=parseFloat(get(r,'GN/LS'));
   const row={pn:pnum,dn,di,h:get(r,'HASH').toUpperCase(),f,fm:normFm(get(r,'OFF FORM')),ps:get(r,'PERSONNEL'),fr:get(r,'FRONT FAMILY').toUpperCase(),rs:get(r,'PRESSURE BROUGHT'),cv:get(r,'COVERAGE').toUpperCase(),
-   p10:/^Y/i.test(get(r,'P & 10'))?1:0,ef:get(r,'EFF').toUpperCase()==='Y'?1:0,ex:/^Y/i.test(get(r,'EXPLOSIVE?'))?1:0,gn:isNaN(gn)?null:gn,pt:get(r,'PLAY TYPE'),cn:get(r,'RUN CONCEPT FAMILY')||get(r,'CONCEPT FAMILY')};
+   p10:/^Y/i.test(get(r,'P & 10'))?1:0,bz:get(r,'BLITZ'),ef:get(r,'EFF').toUpperCase()==='Y'?1:0,ex:/^Y/i.test(get(r,'EXPLOSIVE?'))?1:0,gn:isNaN(gn)?null:gn,pt:get(r,'PLAY TYPE'),cn:get(r,'RUN CONCEPT FAMILY')||get(r,'CONCEPT FAMILY')};
   if(cur.first==null)cur.first=pnum;cur.lastPn=pnum;cur.rows.push(row)}
  blocks.forEach((b,i)=>{if(!b.name)b.name='Block '+(i+1)+' (plays '+b.first+'–'+b.lastPn+')'});
  return{blocks:blocks.filter(b=>b.rows.length),skipped,zoneMis,zoneChk}}
