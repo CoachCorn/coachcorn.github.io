@@ -835,10 +835,10 @@ function bcVals(p,get){const fm=d&&d.formation?normFm(d.formation):'',bl=p.block
  const fs=[...order.filter(b=>mine(b)).map(b=>p.best.f[b.id]),p.best.f.all,...order.filter(b=>!mine(b)).map(b=>p.best.f[b.id])];for(const f of fs){if(!f)continue;const a=get(f);if(a&&a.some(Boolean))return a}return null}
 function bestFor(L){const p=bcPlan();if(!p)return null;const w=p.best,fr=bcK(L.fr),cv=bcK(L.cv),row=(t,k)=>bcVals(p,f=>{const r=(f[t]||[]).find(x=>bcK(x.k)===k);return r&&r.s});
  let a=w.comb&&row('co',fr+'|'+cv),how='combo';if(!a){a=row('fr',fr);how='front '+L.fr}if(!a){a=row('cv',cv);how='coverage '+L.cv}return a?{a,lab:bcLab(w),how}:null}
-const bcLine=(a,lab)=>a.map((v,i)=>v?`<i class="mut" style="font-style:normal">${esc2(lab[i]||'')}</i> <b>${esc2(v)}</b>`:'').filter(Boolean).join(' · ');
+const bcLine=(a,lab)=>a.map((v,i)=>v?`<i class="mut" style="font-style:normal">${esc2(lab[i]||'')}</i> <b>${esc2(String(v).toUpperCase())}</b>`:'').filter(Boolean).join(' · ');
 function bestHtml(L,rank){const r=bestFor(L);if(!r)return`<div class="look best empty"><div class="lk1"><span class="mut">not set</span></div><div class="lk2">Best call</div></div>`;
- const bx=r.a.map((v,i)=>v?`<div class="look best bsb"><div class="lk1"><i class="mut" style="font-style:normal">${esc2(r.lab[i]||'')}</i> <b>${esc2(v)}</b></div></div>`:'').filter(Boolean).join('');
- return`<div class="bestw"><div class="bsl">${bx}</div><div class="lk2">Best call · ${esc2(r.how)}</div></div>`}
+ const bx=r.a.map((v,i)=>v?`<div class="look best bsb"><div class="lk1"><i class="mut" style="font-style:normal">${esc2(r.lab[i]||'')}</i> <b>${esc2(String(v).toUpperCase())}</b></div></div>`:'').filter(Boolean).join('');
+ return`<div class="bestw"><div class="bsl">${bx}</div></div>`}
 function bcP10Def(){const sc=scOf(G()),r=sc&&sc.rows?sc.rows.filter(x=>x.p10):[];if(!r.length)return'';const top=(fn)=>{const m={};r.forEach(x=>{const k=fn(x);if(k!==''&&k!=null)m[k]=(m[k]||0)+1});const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?esc2(e[0])+' '+Math.round(100*e[1]/r.length)+'%':''};return` · their P&amp;10 defense (n=${r.length}): ${[top(x=>x.cv),top(x=>x.rs===''?'':x.rs+' rush'),top(x=>x.fr)].filter(Boolean).join(' · ')}`}
 function bcSit(){const p=bcPlan();if(!p||!d||!d.down)return'';const w=p.best,lab=bcLab(w),box=(t,a)=>a&&a.some(Boolean)?`<div class="look best"><div class="lk1">${bcLine(a,lab)}</div><div class="lk2">${t}</div></div>`:'',out=[];
  const dist=d.dist==null?null:+d.dist,bi=dist==null?-1:dist<=3?0:dist<=7?1:dist<=10?2:3;
