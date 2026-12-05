@@ -1337,7 +1337,7 @@ function bcPick(path,i){const p=plan(),w=bw(p),b=p.blocks.find(x=>x.id===BC.bid)
  fil();
  const go=dir=>{$('modal').classList.remove('show');$('mbox').onclick=null;bcRender();const els=[...$('bc').querySelectorAll('[data-sl]')],ix=els.findIndex(x=>x.dataset.sl===path+'|'+i),n=els[ix+dir];if(n){n.scrollIntoView({block:'center'});const z=n.dataset.sl,c=z.lastIndexOf('|');bcPick(z.slice(0,c),+z.slice(c+1))}};
  q.oninput=fil;q.onkeydown=e=>{if(e.key!=='Enter'&&e.key!=='Tab')return;e.preventDefault();const has=q.value.trim(),c=[...$('mbox').querySelectorAll('[data-pk]')].find(x=>x.style.display!=='none');if(has&&!c)return toast('Nothing gameplanned matches that');if(has){const a=bcArr(w,f,path);a[i]=c.dataset.pk;touch(p)}go(e.shiftKey&&e.key==='Tab'?-1:1)};setTimeout(()=>q.focus(),50);
- $('mbox').onclick=e=>{const c=e.target.closest('[data-pk]');if(c){const a=bcArr(w,f,path);a[i]=c.dataset.pk;touch(p);$('modal').classList.remove('show');$('mbox').onclick=null;bcRender()}};
+ $('mbox').onclick=e=>{const c=e.target.closest('[data-pk]');if(c){const a=bcArr(w,f,path);a[i]=c.dataset.pk;touch(p);go(1)}};
  $('pk_c').onclick=()=>{const a=bcArr(w,f,path);a[i]='';touch(p);$('modal').classList.remove('show');$('mbox').onclick=null;bcRender()};$('pk_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').onclick=null}}
 function bcAdd(t){const p=plan(),w=bw(p),f=bf(w,BC.bid);
  if(t==='co'){if(!f.fr.length||!f.cv.length)return toast('Add a front and a coverage first');
