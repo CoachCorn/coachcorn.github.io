@@ -428,7 +428,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  /* a TD gain is the yards left to the goal line, and no gain can run past it */
  const toGo=dd.f!=null?100-dd.f:null,tdOk=hadTD&&toGo!=null&&dd.result!=='PEN'&&dd.result!=='INC'&&dd.result!=='INT'&&dd.result!=='SACK';
  if(tdOk&&gain!=null&&gain!==toGo)out.bits.push('TD from the '+(dd.f>=50?'opp '+toGo:'own '+dd.f)+' = +'+toGo+' (typed '+gain+' ignored)');
- if(tdOk)gain=toGo;else if(gain!=null&&toGo!=null&&gain>toGo&&dd.result!=='PEN')gain=toGo;
+ if(tdOk){gain=toGo;out.gainTyped=true}else if(gain!=null&&toGo!=null&&gain>toGo&&dd.result!=='PEN')gain=toGo;
  if(gain!=null){if(dd.result==='SACK'&&gain>0)gain=-gain;if(dd.result==='INC'||dd.result==='INT')gain=0;dd.gain=QCL(gain,-99,99);out.bits.push((dd.gain>0?'+':'')+dd.gain+' yds')}
  else if(hadTD&&toGo!=null&&tdOk){dd.gain=toGo;out.gainTyped=true}
  else if(dd.result==='INC'||dd.result==='INT'){dd.gain=0}
