@@ -75,7 +75,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;display:inline-block;margin:4px 6px 0 0}.sw.on{border-color:var(--acc2)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:10px;z-index:60;display:none;max-width:90vw;text-align:center}
 .empty{padding:30px;color:var(--mut);text-align:center}
-.hint{background:#111c28;border:1px solid var(--acc);border-radius:10px;padding:8px 10px;margin-bottom:12px}.bn{font-size:12px;margin-top:2px}.hint .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin-bottom:6px}
+.hint{background:#111c28;border:1px solid var(--acc);border-radius:10px;padding:8px 10px;margin-bottom:12px}.bn{font-size:12px;margin-top:2px}.pr{padding:8px 0;border-top:1px solid var(--line)}.pr:first-of-type{border-top:0}.ph{font-size:14px;font-weight:700;display:flex;gap:10px;align-items:baseline;margin-bottom:6px}.ph .mut{font-size:12px;font-weight:400}.pc{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:14px}.pt{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:3px}.pl{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}.pl b{color:var(--acc)}.hint .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin-bottom:6px}
 .hrow{display:flex;gap:8px;align-items:flex-start;padding:4px 0}.hl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);min-width:78px;padding-top:4px}.hcs{display:flex;flex-wrap:wrap;gap:6px}
 .hc{background:#18232f;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.hc b{text-transform:uppercase}.hc i{font-style:normal;font-weight:700}.hc i.g{color:var(--ok)}.hc i.r{color:var(--bad)}
 @media print{.hint,.bhint{display:none}}
@@ -1285,12 +1285,12 @@ function bcPlays(p,b,type){const T=a=>{try{return new Set(terms(a).map(BU))}catc
   const lab=bcCall(bl,sl),key=BU(lab);if(!lab||seen.has(key))return;seen.add(key);out.push({lab,row:r.label})})));return out}
 const bcSlots=(w,path,s,sl)=>sl.map(([lab,ty],i)=>{const v=s[i]||'',cl=ty||lab.toLowerCase();return`<div class="slc ${v?'':'e'} t-${/^(run|pass|rpo|jab|cross)$/.test(cl)?cl:'n'}" data-sl="${path}|${i}"><i>${esc(lab)}</i>${v?esc(v):'+ Pick a play'}</div>`}).join('');
 /* What the opponent's defense does on P&10 plays (the scout's "P & 10" column marked YES), overall and for the formation selected. */
-function bcTop(rows,fn,n){const m={};rows.forEach(x=>{const k=fn(x);if(k!==''&&k!=null)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n||3).map(([k,c])=>esc(k)+' '+Math.round(100*c/rows.length)+'%').join(' · ')||'none'}
+function bcTop(rows,fn,n){const m={};rows.forEach(x=>{const k=fn(x);if(k!==''&&k!=null)m[k]=(m[k]||0)+1});const t=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n||3);return t.length?t.map(([k,c])=>'<div class="pl"><span>'+esc(k)+'</span><b>'+Math.round(100*c/rows.length)+'%</b></div>').join(''):'<div class="pl mut">none</div>'}
 function bcP10Stats(p,b){const sc=scoutFor(p);if(!sc||!sc.rows)return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="mut bn">No scout for this plan yet.</div></div>';
  const rows=sc.rows.filter(x=>x.p10);if(!rows.length){const n=sc.rows.length,old=sc.rows.every(x=>x.p10===undefined),nocol=!old&&sc.rows.every(x=>x.p10===null);
   const why=old?'This saved scout was loaded before P&amp;10 existed. Load the scout file again (Scout button).':nocol?'No P &amp; 10 column was found in the scout header row.':'The P &amp; 10 column was found, but no row in it starts with Y.';
   return'<div class="hint"><div class="k">Defense on P&amp;10</div><div class="mut bn">'+why+'</div><div class="mut bn">Reading: '+esc(sc.from||sc.name)+' · '+n+' defensive plays</div></div>'}
- const line=(t,r)=>`<div class="hrow"><span class="hl" style="min-width:110px">${t} · n=${r.length}</span><span>Coverage ${bcTop(r,x=>x.cv)} <span class="mut">|</span> Front ${bcTop(r,x=>x.fr)} <span class="mut">|</span> Rush ${bcTop(r,x=>x.rs===''?'':x.rs+' rush')}</span></div>`;
+ const line=(t,r)=>`<div class="pr"><div class="ph">${t}<span class="mut">${r.length} plays</span></div><div class="pc"><div><div class="pt">Coverage</div>${bcTop(r,x=>x.cv)}</div><div><div class="pt">Front</div>${bcTop(r,x=>x.fr)}</div><div><div class="pt">Rush</div>${bcTop(r,x=>x.rs===''?'':x.rs+' rush')}</div></div></div>`;
  const fr=b&&b.name?rows.filter(x=>x.fm===SCOUT.normFm(b.name)):[];
  return`<div class="hint"><div class="k">Defense on P&amp;10 · ${esc(sc.name)}</div>${line('All formations',rows)}${b&&b.name?(fr.length?line(esc(b.name),fr):`<div class="mut bn">No P&amp;10 plays from ${esc(b.name)} in this scout.</div>`):''}</div>`}
 /* Their pressures against this look from the scout's BLITZ column (named pressures like mike, shark), as a share of the plays against that look in this formation. No names in the scout: rush counts. */
@@ -1351,7 +1351,7 @@ $('bc').addEventListener('change',e=>{const p=plan();if(!p)return;const w=bw(p),
 function bcClose(pop){if(!$('bc').classList.contains('show'))return;$('bc').classList.remove('show');if(!pop&&history.state&&history.state.bc)history.back();render()}
 $('bcb').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');if(!p.blocks.length)return toast('Add a formation first');bw(p);if(!p.blocks.some(b=>b.id===BC.bid))BC.bid=p.blocks[0].id;$('bc').classList.add('show');try{history.pushState({bc:1},'')}catch(e){}bcRender()};
 addEventListener('popstate',()=>bcClose(true));
-addEventListener('keydown',e=>{if(e.key!=='Escape'||!$('bc').classList.contains('show'))return;if($('modal').classList.contains('show')){$('modal').classList.remove('show');$('mbox').onclick=null}else bcClose()});
+addEventListener('keydown',e=>{if(e.key!=='Escape'||!$('bc').classList.contains('show'))return;e.preventDefault();e.stopPropagation();if($('modal').classList.contains('show')){$('modal').classList.remove('show');$('mbox').onclick=null}else bcClose()},true);
 $('sendb').onclick=e=>{e.stopPropagation();$('sendm').classList.toggle('show')};addEventListener('click',e=>{if(!e.target.closest('.sendw'))$('sendm').classList.remove('show')});$('sendm').addEventListener('click',()=>$('sendm').classList.remove('show'));
 /* ---------- boot ---------- */
 function boot(){ST=readStore();try{cur=localStorage.getItem('gp_cur')||null}catch(e){}
