@@ -48,7 +48,7 @@ function findHeader(g,slot){for(let i=0;i<Math.min(g.length,12);i++){if((g[i]||[
 function parseScout(g){const hi=findHeader(g,'oppD'),H={};(g[hi]||[]).forEach((c,i)=>{const k=window.HC?HC.canon(cellS(c),'oppD'):cellS(c).toUpperCase();if(k&&H[k]==null)H[k]=i});
  const need=['DN','DIST','OFF FORM','COVERAGE'],miss=need.filter(k=>H[k]==null);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
  const pn=H['PLAY #'],get=(r,k)=>H[k]==null?'':cellS(r[H[k]]);
- const p10c=(()=>{for(const k in H){const n=k.replace(/[^A-Z0-9]/g,'');if(n==='P10'||n==='PAND10'||n==='PLUS10'||n==='POSSESSIONAND10'||n==='POSS10'||n==='PP10')return H[k]}return null})();
+ const p10c=(()=>{for(const k in H){const n=k.replace(/[^A-Z0-9]/g,'');if(/^(P|POSS|POSSESSION|PP)(AND|PLUS)?10$/.test(n))return H[k]}return null})();
  const blocks=[];let cur=null,last=-1,skipped=0,zoneMis=0,zoneChk=0;
  const open=(name,lab)=>{cur={name,labeled:lab,rows:[],first:null,lastPn:null};blocks.push(cur);last=-1};
  for(let i=hi+1;i<g.length;i++){const r=g[i];if(!r)continue;const cells=r.map(cellS),first=cells[pn],others=cells.filter((x,j)=>j!==pn&&x!=='').length;
@@ -60,7 +60,7 @@ function parseScout(g){const hi=findHeader(g,'oppD'),H={};(g[hi]||[]).forEach((c
   const f=yardF(get(r,'YARD LN')),zs=znNorm(get(r,'FIELD ZONE')),zc=zoneOf(f);if(zs&&zc){zoneChk++;if(zs!==zc)zoneMis++}
   const gn=parseFloat(get(r,'GN/LS'));
   const row={pn:pnum,dn,di,h:get(r,'HASH').toUpperCase(),f,fm:normFm(get(r,'OFF FORM')),ps:get(r,'PERSONNEL'),fr:get(r,'FRONT FAMILY').toUpperCase(),rs:get(r,'PRESSURE BROUGHT'),cv:get(r,'COVERAGE').toUpperCase(),
-   p10:p10c!=null&&/^Y/i.test(cellS(r[p10c]))?1:0,bz:get(r,'BLITZ'),ef:get(r,'EFF').toUpperCase()==='Y'?1:0,ex:/^Y/i.test(get(r,'EXPLOSIVE?'))?1:0,gn:isNaN(gn)?null:gn,pt:get(r,'PLAY TYPE'),cn:get(r,'RUN CONCEPT FAMILY')||get(r,'CONCEPT FAMILY')};
+   p10:p10c==null?null:(/^(Y|1|TRUE|X)/i.test(cellS(r[p10c]))?1:0),bz:get(r,'BLITZ'),ef:get(r,'EFF').toUpperCase()==='Y'?1:0,ex:/^Y/i.test(get(r,'EXPLOSIVE?'))?1:0,gn:isNaN(gn)?null:gn,pt:get(r,'PLAY TYPE'),cn:get(r,'RUN CONCEPT FAMILY')||get(r,'CONCEPT FAMILY')};
   if(cur.first==null)cur.first=pnum;cur.lastPn=pnum;cur.rows.push(row)}
  blocks.forEach((b,i)=>{if(!b.name)b.name='Block '+(i+1)+' (plays '+b.first+'–'+b.lastPn+')'});
  return{blocks:blocks.filter(b=>b.rows.length),skipped,zoneMis,zoneChk}}
