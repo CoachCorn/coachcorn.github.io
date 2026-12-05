@@ -522,7 +522,8 @@ function logPlay(){if(!d.result){toast('Pick a result');return}
   QB='';QB0='';nextEdit();return}
  else{G().plays.push(p);const a=advance(p);if(a.nd)G().plays.push({k:'d'});d=freshDraft(Object.assign({},a.next,{hash:p.hash||null}))}
  save();renderAll()}
-function lastNext(){const pl=G().plays;for(let i=pl.length-1;i>=0;i--)if(pl[i].k==='p'){const a=advance(pl[i]);return Object.assign({},a.next,{hash:pl[i].hash||null})}return{down:1,dist:10,f:25}}
+function lastNext(){const pl=G().plays;for(let i=pl.length-1;i>=0;i--){if(pl[i].k==='d'){const lp=pl.slice(0,i).reverse().find(x=>x.k==='p');return{down:1,dist:10,f:25,hash:lp?lp.hash||null:null}}  /* a drive end (punt, FG, downs) means the next play starts a new drive */
+  if(pl[i].k==='p'){const a=advance(pl[i]);return Object.assign({},a.next,{hash:pl[i].hash||null})}}return{down:1,dist:10,f:25}}
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 const RN=x=>{const l=window.ROSTER&&ROSTER.last(x);return l?' '+esc2(l):''};
 const chip=(g,v,l,on,x='')=>`<button class="chip ${x} ${on?'on':''}" data-g="${g}" data-v="${String(v).replace(/"/g,'&quot;')}">${l??v}</button>`;
