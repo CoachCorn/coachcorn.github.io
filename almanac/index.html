@@ -303,7 +303,12 @@ let QB='';
 let SELMK=null;const MKUNDO=[]; /* a drive / quarter / halftime marker picked in the log (click it, then Backspace or Delete removes it; Undo puts it back) */
 const QCL=(v,a,b)=>Math.min(b,Math.max(a,v));
 const HASHW={L:'L',LT:'L',LEFT:'L',R:'R',RT:'R',RIGHT:'R',M:'M',MID:'M',MIDDLE:'M'};
-const PEN_TYPES=['False start','Holding','Offsides','Encroachment','Pass interference','Delay of game','Illegal formation','Illegal motion','Illegal shift','Personal foul','Facemask','Unsportsmanlike','Ineligible downfield','Intentional grounding','Block in the back','Chop block'];
+const PEN_TYPES=['False start','Holding','Offsides','Encroachment','Pass interference','Delay of game','Illegal formation','Illegal motion','Illegal shift','Personal foul','Facemask','Unsportsmanlike','Ineligible downfield','Intentional grounding','Block in the back','Chop block','Illegal substitution','Illegal use of hands','Targeting'];
+/* NFHS yards and the side that usually commits it: -1 offense only (on us), 1 defense only (on them), null either (starts as on us; "them", "+" or the chip flips it). Typed yards always win. */
+const PEN_DEF={'False start':[5,-1],'Holding':[10,null],'Offsides':[5,1],'Encroachment':[5,1],'Pass interference':[15,null],'Delay of game':[5,-1],'Illegal formation':[5,-1],'Illegal motion':[5,-1],'Illegal shift':[5,-1],'Personal foul':[15,null],'Facemask':[15,null],'Unsportsmanlike':[15,null],'Ineligible downfield':[5,-1],'Intentional grounding':[5,-1],'Block in the back':[10,null],'Chop block':[15,null],'Illegal substitution':[5,null],'Illegal use of hands':[10,null],'Targeting':[15,null]};
+const PEN_ALIAS={PROCEDURE:'False start',PROCEDURAL:'False start','ILLEGAL PROCEDURAL':'False start','ILLEGAL PROCEDURE':'False start',FS:'False start',HOLD:'Holding',OFFSIDE:'Offsides','OFF SIDES':'Offsides','NEUTRAL ZONE':'Encroachment','NEUTRAL ZONE INFRACTION':'Encroachment',NZI:'Encroachment',PI:'Pass interference',DPI:'Pass interference',OPI:'Pass interference',DOG:'Delay of game',DELAY:'Delay of game',PF:'Personal foul','FACE MASK':'Facemask',UNSPORTS:'Unsportsmanlike','UNSPORTSMANLIKE CONDUCT':'Unsportsmanlike',UC:'Unsportsmanlike','ILLEGAL FORMATION':'Illegal formation',IG:'Intentional grounding',GROUNDING:'Intentional grounding',INELIGIBLE:'Ineligible downfield','INELIGIBLE RECEIVER':'Ineligible downfield','INELIGIBLE RECEIVER DOWNFIELD':'Ineligible downfield',BIB:'Block in the back','BLOCK IN BACK':'Block in the back','ILLEGAL SUB':'Illegal substitution',SUBSTITUTION:'Illegal substitution','ILLEGAL HANDS':'Illegal use of hands','HANDS TO THE FACE':'Illegal use of hands',ROUGHING:'Personal foul','ROUGHING THE PASSER':'Personal foul'};
+const penFind=t=>{t=String(t||'').toUpperCase().trim();if(!t)return null;if(PEN_ALIAS[t])return PEN_ALIAS[t];const hit=PEN_TYPES.find(x=>x.toUpperCase()===t)||PEN_TYPES.find(x=>x.toUpperCase().startsWith(t))||closest(t,PEN_TYPES.map(x=>x.toUpperCase()));return hit?(PEN_TYPES.find(x=>x.toUpperCase()===String(hit).toUpperCase())||hit):null};
+const penSide=n=>{const df=PEN_DEF[n];return df?(df[1]==null?-1:df[1]):-1};
 const DEND={PUNT:'Punt',FG:'Field goal',MFG:'Missed FG',DOWNS:'Downs'};
 /* drive-end words, alone or at the end of a line ("4 3 -40 punt", "downs"); plurals and "4th down" wording count too */
 const EW={PUNT:'PUNT',PUNTS:'PUNT',PUNTED:'PUNT',FG:'FG','FIELD GOAL':'FG','MADE FG':'FG','FG GOOD':'FG','MISSED FG':'MFG','MISSED FIELD GOAL':'MFG','FG MISSED':'MFG','FG NO GOOD':'MFG','NO GOOD':'MFG',DOWNS:'DOWNS','TURNOVER ON DOWNS':'DOWNS','ON DOWNS':'DOWNS','FOURTH DOWN STOP':'DOWNS'};
@@ -336,7 +341,7 @@ function qParseSit(txt){const forms=null;let s=' '+String(txt||'').toUpperCase()
  return{o,rest}}
 
 /* penalty name from typed words: exact, starts-with, or one typo away; anything else is kept as typed */
-function penName(t){const hit=PEN_TYPES.find(x=>x.toUpperCase()===t)||PEN_TYPES.find(x=>x.toUpperCase().startsWith(t))||closest(t,PEN_TYPES.map(x=>x.toUpperCase()));return hit?(PEN_TYPES.find(x=>x.toUpperCase()===String(hit).toUpperCase())||hit):t.charAt(0)+t.slice(1).toLowerCase()}
+function penName(t){return penFind(t)||t.charAt(0)+t.slice(1).toLowerCase()}
 function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
  const U=t=>t.toUpperCase(),isNum=t=>/^[+-]?\d{1,2}$/.test(t);
  const take=i=>{let g=null,neg=false,j=i+1;
@@ -349,7 +354,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
     Numbers after the result, in the order the play happened: pass = QB, receiver, yards (2 numbers = receiver, yards; 1 = yards);
     incomplete / INT = QB, receiver (no yards); run or fumble = ball carrier, yards; sack or scramble = QB, yards. "to" and filler words are optional. */
  const ri=toks.findIndex(t=>QRES[U(t)]);let gain=null,hadTD=false,post=[];out.gainTyped=false;
- let penTok=null;
+ let penTok=null,penSd=0,penNeg=false,penPlus=false;
  if(ri>=0){dd.result=QRES[U(toks[ri])];out.bits.push(dd.result);post=toks.slice(ri+1);toks=toks.slice(0,ri);
   /* a penalty after a real result rides along: "complete 3 2 12 pen holding -10" (everything after pen is the penalty) */
   if(dd.result!=='PEN'){const pi=post.findIndex(t=>/^(PEN|PENALTY)$/.test(U(t)));if(pi>=0){penTok=post.slice(pi+1);post=post.slice(0,pi)}}}
@@ -366,12 +371,12 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  const pw=[];
  if(ri>=0){let neg=false,byN=preBy,toN=preTo;const nums=[];
   for(let k=0;k<post.length;k++){const u=U(post[k]).replace(/^#/,'');if(!u)continue;
-   if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
+   if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;penNeg=true;continue}if(dd.result==='PEN'&&(u==='US'||u==='THEM')){penSd=u==='US'?-1:1;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
    if(u==='NO'&&U(post[k+1]||'')==='GAIN'){nums.push(0);k++;continue}
    if(u==='BY'&&/^#?\d{1,2}$/.test(U(post[k+1]||''))){byN=parseInt(U(post[k+1]).replace('#',''),10);k++;
     /* "by 3 to 2" = passer 3 to receiver 2 */
     if(U(post[k+1]||'')==='TO'&&/^#?\d{1,2}$/.test(U(post[k+2]||''))){toN=parseInt(U(post[k+2]).replace('#',''),10);k+=2}continue}
-   if(/^[+-]?\d{1,2}$/.test(u)){nums.push(parseInt(u,10));continue}
+   if(/^[+-]?\d{1,2}$/.test(u)){if(u[0]==='+')penPlus=true;nums.push(parseInt(u,10));continue}
    if(QFILL.has(u))continue;pw.push(u)}
   const r=dd.result,A1=x=>String(x),noY=r==='INC'||r==='INT';let qb=null,pl=null;
   if(noY){if(nums.length>=2){qb=nums[0];pl=nums[1]}else if(nums.length===1)pl=nums[0]}
@@ -404,18 +409,20 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
   if(qb!=null){dd.passer=A1(qb);out.bits.push('QB #'+qb)}
   if(pl!=null){dd.player=A1(pl);out.bits.push((r==='RUSH'||r==='FUM'?'carrier #':'to #')+pl)}
   /* words after the result: the route (pass) or the penalty type */
-  if(pw.length){if(r==='PEN'){const t=pw.join(' '),hit=PEN_TYPES.find(x=>x.toUpperCase()===t)||PEN_TYPES.find(x=>x.toUpperCase().startsWith(t))||closest(t,PEN_TYPES.map(x=>x.toUpperCase()));
-     dd.pen=hit?(PEN_TYPES.find(x=>x.toUpperCase()===String(hit).toUpperCase())||hit):t.charAt(0)+t.slice(1).toLowerCase();out.bits.push('penalty '+dd.pen)}
+  if(pw.length){if(r==='PEN'){const t=pw.join(' ');dd.pen=penName(t);out.bits.push('penalty '+dd.pen)}
    else{const T=(A.lists.targets||[]).map(x=>String(x).toUpperCase()),t=pw.join(' ');let hit=T.find(x=>x===t);
     if(!hit){for(let n=pw.length;n>0&&!hit;n--)for(let i=0;i+n<=pw.length&&!hit;i++){const c=pw.slice(i,i+n).join(' ');if(T.includes(c))hit=c}}
     if(!hit)hit=closest(t,T);
     if(hit){dd.target=(A.lists.targets||[]).find(x=>String(x).toUpperCase()===hit);out.bits.push('route '+dd.target)}
     else if(!['RUSH','FUM'].includes(r)&&!MGR()){dd.target=t;out.newTarget=t;out.bits.push('route '+t+' (new)')}}}}
- if(penTok){let ny=null,sd=0,neg=false;const w2=[];
+ /* penalty with no yards typed: NFHS yards, on us unless the type is defense-only or "them" / + was typed */
+ if(dd.result==='PEN'&&dd.pen&&PEN_DEF[dd.pen]){const df=PEN_DEF[dd.pen];
+  if(gain==null){const sg=penNeg?-1:penSd||penSide(dd.pen);gain=sg*df[0];out.gainTyped=true;out.bits.push('NFHS '+df[0]+' yds')}else if(penSd)gain=penSd*Math.abs(gain);else if(gain>0&&!penNeg&&!penPlus)gain=penSide(dd.pen)*gain}
+ if(penTok){let ny=null,sd=0,neg=false,plusT=false;const w2=[];
   for(const w of penTok){const u=U(w).replace(/^#/,'');if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
-   if(/^[+-]?\d{1,2}$/.test(u)){ny=parseInt(u,10);continue}if(QFILL.has(u))continue;w2.push(u)}
+   if(/^[+-]?\d{1,2}$/.test(u)){if(u[0]==='+')plusT=true;ny=parseInt(u,10);continue}if(QFILL.has(u))continue;w2.push(u)}
   dd.penOn=true;if(w2.length)dd.pen=penName(w2.join(' '));
-  if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:1);dd.penS=sg;dd.penM=Math.abs(ny)}else if(sd)dd.penS=sd;
+  if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:(plusT?1:(dd.pen&&PEN_DEF[dd.pen]?penSide(dd.pen):1)));dd.penS=sg;dd.penM=Math.abs(ny)}else{const df=dd.pen&&PEN_DEF[dd.pen];if(df){dd.penM=df[0];dd.penS=neg?-1:sd||penSide(dd.pen);out.bits.push('NFHS '+df[0]+' yds')}else if(sd)dd.penS=sd}
   out.bits.push('penalty '+(dd.pen||'')+(dd.penM!=null?' '+(dd.penS<0?'-':'+')+dd.penM:''))}
  /* no result word: "3 to 2 ..." is still QB 3 to receiver 2, so it is a pass */
  if(ri<0){const q=qTo(toks);if(q){dd.passer=String(q.qb);dd.player=String(q.pl);dd.ptype='pass';out.bits.push('QB #'+q.qb,'to #'+q.pl)}
@@ -476,7 +483,7 @@ function pillsHtml(c){if(!c){c=JSON.parse(JSON.stringify(d));quickO(QB,c)}const 
  if(!['INC','INT'].includes(r))h+=P(r&&c.gain!=null,(c.gain>0?'+':'')+c.gain+' yds','Yards','Yards come last: comp 3 2 4, or write it out: 3 complete 2 gain 4, loss 3, no gain.');
  if(c.ptype==='pass'||['COMP','INC','INT','SACK','SCRAM'].includes(r))h+=P(c.passer,'QB #'+c.passer,'Passer','The QB number: before the result (3 complete 2 4) or first after it (complete 3 2 4). QB 3 works.');
  if(!['SACK','SCRAM','PEN'].includes(r)){const pl=['RUSH','FUM'].includes(r)?'Ball carrier':r==='COMP'?'Receiver':'Player';h+=P(c.player,pl.replace('Ball carrier','Carrier')+' #'+c.player,pl,r==='RUSH'||r==='FUM'?'The ball carrier\'s number, then yards: rush 5 6.':'The receiver\'s number: complete 3 2 4 is QB 3 to #2 for 4.')}
- if(c.penOn&&r!=='PEN')h+=P(c.pen||c.penM!=null,'Pen '+(c.pen||'')+(c.penM!=null?' '+(c.penS<0?'-':'+')+c.penM:''),'Penalty','After pen: the type and yards. - is on us, + is on them: pen holding -10.');
+ if(c.penOn&&r!=='PEN')h+=P(c.pen||c.penM!=null,'Pen '+(c.pen||'')+(c.penM!=null?' '+(c.penS<0?'-':'+')+c.penM:''),'Penalty','After pen: the type and yards. - is on us, + is on them: pen holding -10. Leave the yards off and it fills in the NFHS yards (holding 10, false start 5, personal foul 15).');
  if(!mg&&!nr.includes(r))h+=P(c.target,'Route '+(c.target||''),'Target','The route, typed last: 3 complete 2 gain 4 bubble. A new name is added to your list.');
  return h}
 /* The play as typed text, so a play opened from the log can be fixed in the type bar */
@@ -650,7 +657,7 @@ document.getElementById('entry').addEventListener('click',ev=>{const b=ev.target
    if(c==='ftags'){if(!d.ftags.includes(x))d.ftags.push(x)}else if(c==='motions')d.motion=x;else if(c==='formations')d.formation=x;else if(c==='runs'||c==='passes'){d.call=x;d.owc=null;d.ptype=c==='runs'?'run':'pass'}else if(c==='owcs'){d.owc=x}else{if(!d.tags.includes(x))d.tags.push(x)}}save();renderEntry()});return}
  else if(a==='mgr'){try{localStorage.setItem('alm_mgr',MGR()?'0':'1')}catch(x){}renderEntry();return}
  else if(a==='nochip'){try{localStorage.setItem('alm_nochip',NOCHIP()?'0':'1')}catch(x){}FOCID='qbar';renderEntry();return}
- else if(a==='pen'){d.pen=d.pen===b.dataset.v?null:b.dataset.v;renderEntry();return}else if(a==='penon'){d.penOn=!d.penOn;if(!d.penOn){d.pen=null;d.penS=null;d.penM=null}renderEntry();return}else if(a==='pens'){d.penS=+b.dataset.v;renderEntry();return}else if(a==='gpopen'){gpState={text:'',extra:{}};gpModal();return}else if(a==='gpnone'){G().noPlan=true;save();renderAll();return}
+ else if(a==='pen'){d.pen=d.pen===b.dataset.v?null:b.dataset.v;{const df=d.pen&&PEN_DEF[d.pen];if(df){if(d.result==='PEN'){if(!d.gain||Math.abs(d.gain)===(PEN_DEF[d._lp]||[0])[0])d.gain=penSide(d.pen)*df[0]}else if(d.penOn){if(d.penM==null||d.penM===(PEN_DEF[d._lp]||[0])[0])d.penM=df[0];if(d.penS==null)d.penS=penSide(d.pen)}}d._lp=d.pen}renderEntry();return}else if(a==='penon'){d.penOn=!d.penOn;if(!d.penOn){d.pen=null;d.penS=null;d.penM=null}renderEntry();return}else if(a==='pens'){d.penS=+b.dataset.v;renderEntry();return}else if(a==='gpopen'){gpState={text:'',extra:{}};gpModal();return}else if(a==='gpnone'){G().noPlan=true;save();renderAll();return}
  else if(a==='tother'){ask('Route targeted (commas add several)',X=>{const T=A.lists.targets=A.lists.targets||[];for(let x of X.split(',')){x=x.trim().toUpperCase();if(!x)continue;const f=T.find(y=>String(y).toUpperCase()===x);if(f)x=f;else T.push(x);d.target=x}save();renderEntry()});return}
  else if(a==='qother'){ask('Passer jersey number',x=>{d.passer=x;const P=A.lists.passers=A.lists.passers||[];if(!P.includes(x))P.push(x);save();renderEntry()});return}
  else if(a==='pother'){ask('Jersey number',x=>{d.player=x;renderEntry()});return}
