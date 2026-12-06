@@ -319,7 +319,7 @@ const dEndOf=raw=>{const R=String(raw||'').trim().toUpperCase().replace(/\s+/g,'
  /* the word(s) at the end of a longer line */
  const w=R.split(' ');if(w.some(x=>QRES[x]))return null;for(let n=Math.min(3,w.length-1);n>=1;n--){const t=w.slice(-n).join(' ');if(EW[t]&&!(w[w.length-n-1]==='FAKE'))return EW[t]}return null};
 /* filler words in a typed play ("9 threw to number 2 on the bubble for a gain of 3") */
-const QFILL=new Set(['TO','THREW','THROWS','THROWN','THROW','ON','THE','A','AN','FOR','OF','GAIN','GAINED','GN','BY','NUMBER','NO','#','AT','YD','YDS','YARD','YARDS','AND','WITH']);
+const QFILL=new Set(['TO','THREW','THROWS','THROWN','THROW','ON','THE','A','AN','FOR','OF','GAIN','GAINED','GN','LS','BY','NUMBER','NO','#','AT','YD','YDS','YARD','YARDS','AND','WITH']);
 /* closest match for a typo: one letter off for short words, two for long ones; only when exactly one word is that close */
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let pv=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,pv+(a[i-1]===b[j-1]?0:1));pv=t}}return m[b.length]}
 function closest(w,cands){if(w.length<4||/\d/.test(w))return null;const lim=w.length>=7?2:1;let best=null,bd=9,ties=0;for(const c of cands){if(c.length<3)continue;const x=lev(w,c);if(x<bd){bd=x;best=c;ties=0}else if(x===bd&&c!==best)ties++}return bd<=lim&&!ties?best:null}
@@ -348,7 +348,7 @@ function penName(t){return penFind(t)||t.charAt(0)+t.slice(1).toLowerCase()}
 function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
  const U=t=>t.toUpperCase(),isNum=t=>/^[+-]?\d{1,2}$/.test(t);
  const take=i=>{let g=null,neg=false,j=i+1;
-  while(j<toks.length&&['FOR','OF','LOSS','GAIN','BY'].includes(U(toks[j]))){if(U(toks[j])==='LOSS')neg=true;j++}
+  while(j<toks.length&&['FOR','OF','LOSS','LS','GAIN','GN','BY'].includes(U(toks[j]))){if(U(toks[j])==='LOSS'||U(toks[j])==='LS')neg=true;j++}
   if(j+1<toks.length&&U(toks[j])==='NO'&&U(toks[j+1])==='GAIN'){g=0;j+=2}
   else if(j<toks.length&&isNum(toks[j])){g=parseInt(toks[j],10);if(neg&&g>0)g=-g;j++}
   if(g!=null&&j<toks.length&&/^(YDS?|YARDS?)$/.test(U(toks[j])))j++;
@@ -372,15 +372,15 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  let preBy=null,preTo=null;{const k=toks.findIndex((t,i)=>U(t)==='BY'&&/^#?\d{1,2}$/.test(toks[i+1]||''));
   if(k>=0){preBy=parseInt(toks[k+1].replace('#',''),10);let n=2;if(U(toks[k+2]||'')==='TO'&&/^#?\d{1,2}$/.test(toks[k+3]||'')){preTo=parseInt(toks[k+3].replace('#',''),10);n=4}toks.splice(k,n)}}
  /* yards named before the result: "gain 4", "gain of -3", "gn 4", "4 yds" (after the result they are handled with the other numbers) */
- {const j=toks.join(' '),m=j.match(/(?:^|\s)(?:GAIN|GAINED|GN)\s+(?:OF\s+)?([+-]?\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)([+-]?\d{1,2})\s*(?:YDS?|YARDS?)(?=\s|$)/i);
-  if(m){gain=parseInt(m[1],10);out.gainTyped=true;toks=j.replace(m[0],' ').split(/\s+/).filter(Boolean)}}
+ {const j=toks.join(' '),m=j.match(/(?:^|\s)(?:GAIN|GAINED|GN)\s+(?:OF\s+)?([+-]?\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)(?:LS|LOSS)\s+(?:OF\s+)?(\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)([+-]?\d{1,2})\s*(?:YDS?|YARDS?)(?=\s|$)/i);
+  if(m){gain=parseInt(m[1],10);if(/(?:^|\s)(?:LS|LOSS)\s/i.test(m[0])&&gain>0)gain=-gain;out.gainTyped=true;toks=j.replace(m[0],' ').split(/\s+/).filter(Boolean)}}
  const preG=gain;
 /* "N to M" anywhere before the result = passer to receiver; takes them out of toks (and a leading QB word) */
  const qTo=tk=>{for(let i=0;i+2<tk.length;i++){if(/^#?\d{1,2}$/.test(tk[i])&&U(tk[i+1])==='TO'&&/^#?\d{1,2}$/.test(tk[i+2])){const r={qb:parseInt(tk[i].replace('#',''),10),pl:parseInt(tk[i+2].replace('#',''),10)};let st=i;if(i>0&&U(tk[i-1])==='QB')st=i-1;tk.splice(st,i+3-st);return r}}return null};
  const pw=[];
  if(ri>=0){let neg=false,byN=preBy,toN=preTo;const nums=[];
   for(let k=0;k<post.length;k++){const u=U(post[k]).replace(/^#/,'');if(!u)continue;
-   if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;penNeg=true;continue}if(dd.result==='PEN'&&(u==='US'||u==='THEM')){penSd=u==='US'?-1:1;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
+   if(/^(LOSS|LS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;penNeg=true;continue}if(dd.result==='PEN'&&(u==='US'||u==='THEM')){penSd=u==='US'?-1:1;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
    if(u==='NO'&&U(post[k+1]||'')==='GAIN'){nums.push(0);k++;continue}
    if(u==='BY'&&/^#?\d{1,2}$/.test(U(post[k+1]||''))){byN=parseInt(U(post[k+1]).replace('#',''),10);k++;
     /* "by 3 to 2" = passer 3 to receiver 2 */
@@ -428,7 +428,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  if(dd.result==='PEN'&&dd.pen&&PEN_DEF[dd.pen]){const df=PEN_DEF[dd.pen];
   if(gain==null){const sg=penNeg?-1:penSd||penSide(dd.pen);gain=sg*df[0];out.gainTyped=true;out.bits.push('NFHS '+df[0]+' yds')}else if(penSd)gain=penSd*Math.abs(gain);else if(gain>0&&!penNeg&&!penPlus)gain=penSide(dd.pen)*gain}
  if(penTok){let ny=null,sd=0,neg=false,plusT=false;const w2=[];
-  for(const w of penTok){const u=U(w).replace(/^#/,'');if(/^(LOSS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
+  for(const w of penTok){const u=U(w).replace(/^#/,'');if(/^(LOSS|LS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;continue}if(u==='US'){sd=-1;continue}if(u==='THEM'){sd=1;continue}
    if(/^[+-]?\d{1,2}$/.test(u)){if(u[0]==='+')plusT=true;ny=parseInt(u,10);continue}if(QFILL.has(u))continue;w2.push(u)}
   dd.penOn=true;if(w2.length)dd.pen=penName(w2.join(' '));
   if(ny!=null){if(neg&&ny>0)ny=-ny;const sg=sd||(ny<0?-1:(plusT?1:(dd.pen&&PEN_DEF[dd.pen]?penSide(dd.pen):1)));dd.penS=sg;dd.penM=Math.abs(ny)}else{const df=dd.pen&&PEN_DEF[dd.pen];if(df){dd.penM=df[0];dd.penS=neg?-1:sd||penSide(dd.pen);out.bits.push('NFHS '+df[0]+' yds')}else if(sd)dd.penS=sd}
