@@ -503,6 +503,7 @@ function keepNew(words){const L=A.lists,g0=G(),add=(k,x)=>{L[k]=L[k]||[];if(!L[k
 function qbEnter(){const raw=QB.trim(),R=raw.toUpperCase().replace(/\s+/g,' ');
  if(edit!==null&&raw===QB0.trim()){nextEdit();return}   // unchanged text: Enter moves to the next play
  if(/^(TIMEOUT|TIME OUT|TO|NO PLAY|NOPLAY|NO-PLAY)$/.test(R)){QB='';mark({k:'x'});return}
+ {const bk=/^(QTR|QUARTER|END QTR|END QUARTER|END OF QUARTER|END OF QTR|QUARTER BREAK)$/.test(R)?'qtr':/^(HALF|HALFTIME|HALF TIME|HT|END HALF|END OF HALF)$/.test(R)?'half':/^(NEW DRIVE|DRIVE|NEWDRIVE)$/.test(R)?'newdrive':'';if(bk&&edit===null){QB='';document.getElementById(bk).click();return}}
  {const de=dEndOf(raw);if(de){QB='';mark({k:'d',end:de});return}}
  if(edit!==null){const keep={jumbo:d.jumbo,shift:d.shift,rgs:d.rgs,shot:d.shot,glf:d.glf,fib:d.fib,mpos:d.mpos};d=Object.assign(freshDraft(null),keep,{passer:null})}
  const o=quickO(QB,d);FOCID='qbar';
