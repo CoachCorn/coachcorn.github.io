@@ -619,24 +619,25 @@ function playRow(p,i){const E=eff(p),X=expl(p),r=RESULTS.find(x=>x[0]===p.result
   <div><div class="call">${p.ftag?p.ftag+' ':''}${p.tag?p.tag+' ':''}${p.owc||p.call||'<span class="mut">no call · tap to add</span>'}${E==='Y'?'<span class="badge b-e">EFF</span>':''}${X==='Y'?'<span class="badge b-x">EXP</span>':''}</div>
   <div class="sub">${[motionFull(p),p.shift&&'shift',p.hash&&p.hash+' hash',p.formation&&p.formation+(p.dir?' '+p.dir:''),p.fib&&'FIB '+p.fib,p.glf&&'GLF '+p.glf+(p.glfOut?' (shifted out)':''),p.target&&'→ '+p.target,p.jumbo&&'jumbo',p.rgs&&'RGS',p.shot&&'shot'].filter(Boolean).join(' · ')}</div></div>
   <div><div class="gain ${p.gain>0?'pos':p.gain<0?'neg':''}">${p.gain>0?'+':''}${p.gain}</div><div class="sub" style="text-align:right">${p.td?'TD ':''}${r?r[1]:''}${p.result==='PEN'&&p.pen?' · '+esc2(p.pen):''}${penAdd(p)?', Penalty'+(p.pen?' · '+esc2(p.pen):'')+(p.penY!=null?' '+(p.penY>0?'+':'')+p.penY:''):''}${p.passer?' QB#'+p.passer+' ':''}${p.player?' #'+p.player:''}</div></div></div>`}
+const LOGDESC=()=>{try{return localStorage.getItem('alm_desc')==='1'}catch(e){return false}};
 function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),top=el.scrollTop,atEnd=el.scrollHeight-el.clientHeight-top<40;
  const nc=g.plays.findIndex(p=>p.k==='p'&&!p.call&&!p.owc),ncN=g.plays.filter(p=>p.k==='p'&&!p.call&&!p.owc).length;
  const T=(k,b,l)=>`<div class="tile ${k?'tbtn':''} ${LOGF&&LOGF===k?'on':''}" ${k?`data-lf="${k==='*'?'':k}"`:''}${k==='*'?' title="Show all plays"':''}><b>${b}</b><span>${l}</span></div>`;
- let h=`<div class="dclose"><button class="btn" id="logclose">Close log</button></div>${ncN?`<div class="note nocallbar" data-goi="${nc}" style="margin:6px 0;padding:8px 10px;border:1px solid var(--warn,#f2b632);border-radius:10px;cursor:pointer"><b>${ncN} play${ncN===1?'':'s'} with no call yet.</b> Tap here (or the play) to add its formation, tags and call.</div>`:''}
+ let h=`<div class="dclose"><button class="btn" id="logclose">Close log</button> <button class="btn" id="logsort" title="Order of drives and plays in the log">${LOGDESC()?'Newest first ↓':'Oldest first ↑'}</button></div>${ncN?`<div class="note nocallbar" data-goi="${nc}" style="margin:6px 0;padding:8px 10px;border:1px solid var(--warn,#f2b632);border-radius:10px;cursor:pointer"><b>${ncN} play${ncN===1?'':'s'} with no call yet.</b> Tap here (or the play) to add its formation, tags and call.</div>`:''}
  <div class="tiles">${T('*',s.n,'Plays')}${goalTiles(T)}${T('fd',s.fd,'2FDOS drives')}${T('',s.pn,'Pen -'+s.pus+' / +'+s.pth)}</div>
  ${LOGF?`<div class="note" style="margin:6px 0">${{eff:'Efficient plays only',exp:'Explosive plays only',fd:'2FDOS drives (2+ first downs or a score). Tap a drive to see its calls'}[LOGF]} · <a href="#" data-lf="">show all</a></div>`:''}`;
  if(LOGF==='fd'){let dn=0;const pl=g.plays;let cur=[],start=0;const flush=(end)=>{if(!cur.length)return;dn++;const D={plays:cur.map(x=>x[1]),end};if(is2fd(D)){const o=OPEN.has(dn),last=cur[cur.length-1][1];
     h+=`<div class="drive dtog" data-dn="${dn}" style="cursor:pointer"><span>${o?'▾':'▸'} Drive ${dn} · ${cur.length} plays · ${fdOf(D.plays)} first downs${D.plays.some(x=>x.td)?' · TD':end==='FG'?' · FG':''}</span><span>${ylFmt(cur[0][1].f)} → ${last.td?'TD':ylFmt(Math.min(99,last.f+last.gain))}</span></div>`;if(o)cur.forEach(([i,p])=>h+=playRow(p,i))}cur=[]};
   pl.forEach((p,i)=>{if(p.k==='x')return;if(p.k!=='p'){flush(p.k==='d'?p.end||'':'');return}cur.push([i,p])});flush('');}
- else{let dn=1;h+=`<div class="drive"><span>Drive 1</span></div>`;
+ else{let dn=1;const grp=[{head:`<div class="drive"><span>Drive 1</span></div>`,items:[]}],HD=x=>grp.push({head:x,items:[]}),IT=x=>grp[grp.length-1].items.push(x);
  g.plays.forEach((p,i)=>{const hd=`<span class="dh" title="Drag to move">⠿</span>`;
-  if(p.k==='q'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}if(p.k==='h'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}
-  if(p.k==='d'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="dendc">${p.end?esc2(DEND[p.end]||p.end):''}</span><span class="mut">drag to move</span></div></div>`;return}if(p.k==='x'){h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`;return}
-  if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;h+=playRow(p,i)})}
+  if(p.k==='q'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`);return}if(p.k==='h'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`);return}
+  if(p.k==='d'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="dendc">${p.end?esc2(DEND[p.end]||p.end):''}</span><span class="mut">drag to move</span></div></div>`);return}if(p.k==='x'){IT(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`);return}
+  if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;IT(playRow(p,i))});if(LOGDESC())grp.reverse();grp.forEach(x=>{h+=x.head+(LOGDESC()?x.items.slice().reverse():x.items).join('')})}
  el.innerHTML=h;
  /* stay where you are: only jump to the bottom for a new play when you were already at the bottom; an opened play is scrolled into view */
  if(edit!==null||KEEPSCROLL){el.scrollTop=top;const sel=el.querySelector('.play.sel');if(sel){const r=sel.getBoundingClientRect(),b=el.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)sel.scrollIntoView({block:'nearest'})}}
- else if(LOGF)el.scrollTop=top;else if(atEnd||!top)el.scrollTop=el.scrollHeight;else el.scrollTop=top;KEEPSCROLL=false}
+ else if(LOGF)el.scrollTop=top;else if(LOGDESC())el.scrollTop=top<40?0:top;else if(atEnd||!top)el.scrollTop=el.scrollHeight;else el.scrollTop=top;KEEPSCROLL=false}
 function renderHdr(){const sb=document.getElementById('scoutbtn');if(sb){const on=!!scOf();sb.textContent=on?'Scout ✓':'Scout';sb.classList.toggle('pri',on)}
 const gb=document.getElementById('gpbtn');if(gb){const on=G()&&G().plan&&Object.values(G().plan).some(a=>a&&a.length);gb.textContent=on?'Gameplan ✓':'Gameplan';gb.classList.toggle('pri',!!on)}
 document.getElementById('gsel').innerHTML=A.games.map(g=>`<option value="${g.id}" ${g.id===A.cur?'selected':''}>${g.opp}</option>`).join('')}
@@ -695,7 +696,7 @@ if(ev.target.id==='tsrch'){TQ=ev.target.value;document.getElementById('tchips').
 if(ev.target.id==='gv'){const x=parseInt(ev.target.value,10);if(!isNaN(x))d.gain=Math.max(-99,Math.min(99,x))}});
 document.getElementById('entry').addEventListener('change',ev=>{if(ev.target.id==='gv'){ev.target.value=d.gain}});
 document.getElementById('entry').addEventListener('change',ev=>{if(ev.target.id==='ylx'){const x=parseInt(ev.target.value,10);if(!isNaN(x)){const m=Math.max(1,Math.min(50,x));d.f=ylSide(d.f)==='own'?m:100-m}renderEntry();return}if(ev.target.id==='distx'){const v=parseInt(ev.target.value);if(v>0)d.dist=v;renderEntry();return}if(ev.target.id==='gs')renderEntry()});
-document.getElementById('logp').addEventListener('click',ev=>{if(ev.target.closest('#logclose')){setLog(false);return}
+document.getElementById('logp').addEventListener('click',ev=>{if(ev.target.closest('#logclose')){setLog(false);return}if(ev.target.closest('#logsort')){try{localStorage.setItem('alm_desc',LOGDESC()?'0':'1')}catch(x){}KEEPSCROLL=false;renderLog();const el0=document.getElementById('logp');el0.scrollTop=LOGDESC()?0:el0.scrollHeight;return}
  const lf=ev.target.closest('[data-lf]');if(lf){ev.preventDefault();const k=lf.dataset.lf;LOGF=LOGF===k?'':k;OPEN.clear();KEEPSCROLL=true;renderLog();return}
  const dt=ev.target.closest('.dtog');if(dt){const n=+dt.dataset.dn;OPEN.has(n)?OPEN.delete(n):OPEN.add(n);KEEPSCROLL=true;renderLog();return}
  const mkE=ev.target.closest('[data-mi]');if(mkE&&!ev.target.closest('.dh')&&!LOGF){const i=+mkE.dataset.mi;SELMK=SELMK===i?null:i;KEEPSCROLL=true;renderLog();return}
@@ -731,8 +732,8 @@ function stepA(a){if(a==='dm'){d.dist=Math.max(1,d.dist-1)}else if(a==='dp'){d.d
   D={from:+mk.dataset.mi,el:mk,to:null};mk.classList.add('dragging');try{h.setPointerCapture(ev.pointerId)}catch(e){}});
  log.addEventListener('pointermove',ev=>{if(!D)return;ev.preventDefault();const el=document.elementFromPoint(ev.clientX,ev.clientY),row=el&&el.closest('#logp .play,#logp [data-mi]');
   const r=log.getBoundingClientRect();if(ev.clientY<r.top+30)log.scrollTop-=12;else if(ev.clientY>r.bottom-30)log.scrollTop+=12;
-  if(!row||row===D.el)return;const i=+(row.dataset.i??row.dataset.mi),b=row.getBoundingClientRect(),after=ev.clientY>b.top+b.height/2;
-  D.to=after?i+1:i;clear();const ln=document.createElement('div');ln.className='dropline';after?row.after(ln):row.before(ln)});
+  if(!row||row===D.el)return;const i=+(row.dataset.i??row.dataset.mi),b=row.getBoundingClientRect(),below=ev.clientY>b.top+b.height/2,after=LOGDESC()?!below:below;
+  D.to=after?i+1:i;clear();const ln=document.createElement('div');ln.className='dropline';below?row.after(ln):row.before(ln)});
  const end=()=>{if(!D)return;const {from,to}=D;D.el.classList.remove('dragging');clear();D=null;if(to==null||to===from||to===from+1)return;
   const pl=G().plays,m=pl.splice(from,1)[0],at=to>from?to-1:to;pl.splice(at,0,m);reTs(pl,at);edit=null;d=freshDraft(lastNext());save();KEEPSCROLL=true;renderAll();toast('Moved')};
  log.addEventListener('pointerup',end);log.addEventListener('pointercancel',()=>{if(D){D.el.classList.remove('dragging');clear();D=null}})}
