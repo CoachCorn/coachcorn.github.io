@@ -57,7 +57,7 @@ input[type=range]{width:100%;height:36px}
 .qpills{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:8px;padding-bottom:2px;scrollbar-width:none}.qpills::-webkit-scrollbar{display:none}
 .qp{flex:0 0 auto;font-size:12px;font-weight:800;letter-spacing:.03em;padding:4px 10px;border-radius:999px;border:1px dashed var(--line);color:var(--mut);white-space:nowrap}.qp.ok{border:1px solid var(--ok);background:rgba(47,191,113,.16);color:var(--tx)}
 .tile b{display:block;font-size:20px}.tile span{font-size:11px;color:var(--mut)}
-.drive{font-size:12px;color:var(--mut);margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--line);display:flex;justify-content:space-between}
+.drive{font-size:12px;color:var(--mut);margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.drive>.dendc{text-align:center;padding:0 12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.drive>.mut{text-align:right;grid-column:3}
 .play{display:grid;grid-template-columns:62px 1fr auto;gap:6px;padding:7px 6px;border-radius:8px;align-items:center}
 .play:active,.play.sel{background:#223140}
 .play .dd{font-weight:700}.play .yl{font-size:11px;color:var(--mut)}
@@ -613,7 +613,7 @@ function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),
  else{let dn=1;h+=`<div class="drive"><span>Drive 1</span></div>`;
  g.plays.forEach((p,i)=>{const hd=`<span class="dh" title="Drag to move">⠿</span>`;
   if(p.k==='q'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}if(p.k==='h'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`;return}
-  if(p.k==='d'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+(p.end?`<div class="dend">${esc2(DEND[p.end]||p.end)}</div>`:'')+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="mut">drag to move</span></div></div>`;return}if(p.k==='x'){h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`;return}
+  if(p.k==='d'){dn++;h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="dendc">${p.end?esc2(DEND[p.end]||p.end):''}</span><span class="mut">drag to move</span></div></div>`;return}if(p.k==='x'){h+=`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`;return}
   if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;h+=playRow(p,i)})}
  el.innerHTML=h;
  /* stay where you are: only jump to the bottom for a new play when you were already at the bottom; an opened play is scrolled into view */
