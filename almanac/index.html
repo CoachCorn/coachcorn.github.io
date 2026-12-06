@@ -299,7 +299,7 @@ function advance(p){let f=p.f,down=p.down,dist=p.dist,newDrive=false;
  else if(p.td||p.result==='INT'||p.result==='FUM'||p.fum==='lost'){newDrive=true;f=25;down=1;dist=10}
  /* an accepted penalty on a play ("complete ... pen holding -10") replays the down: the ball moves the penalty yards, the play's own yards don't move it, the down doesn't advance (yards that reach the line = 1st and 10) */
  else if(penAdd(p)){const y=p.penY||0;f=Math.max(1,Math.min(99,f+y));dist=dist-y;if(dist<=0){down=1;dist=f>=90?100-f:10}}
- else{f=Math.max(1,Math.min(99,f+p.gain));if(p.gain>=dist){down=1;dist=f>=90?100-f:10}else{down++;dist-=p.gain;if(down>4){newDrive=true;f=100-f;down=1;dist=10}}}
+ else{const g=(p.fum==='kept'&&p.recF!=null)?p.recF-p.f:p.gain;f=Math.max(1,Math.min(99,f+g));if(g>=dist){down=1;dist=f>=90?100-f:10}else{down++;dist-=g;if(down>4){newDrive=true;f=100-f;down=1;dist=10}}}
  return{nd:newDrive,next:{down,dist,f}}}
 /* ---------- Type the play: glossary words land in their slots; the situation and result come out of the text (same idea as the gameplan grid's call bar) ---------- */
 let QB='';
@@ -357,10 +357,11 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
     Numbers after the result, in the order the play happened: pass = QB, receiver, yards (2 numbers = receiver, yards; 1 = yards);
     incomplete / INT = QB, receiver (no yards); run or fumble = ball carrier, yards; sack or scramble = QB, yards. "to" and filler words are optional. */
  /* a fumble next to a real result is a flag on the play (the completion / rush and its yards still count): "complete ... fumble", "fumble lost", "fumble recovered" */
- dd.fum=null;{const fi=toks.findIndex(t=>/^(FUM|FUMBLE|FUMBLED)$/.test(U(t)));
+ dd.fum=null;dd.recF=null;{const fi=toks.findIndex(t=>/^(FUM|FUMBLE|FUMBLED)$/.test(U(t)));
   if(fi>=0&&toks.some((t,i)=>i!==fi&&['COMP','RUSH','SCRAM','SACK'].includes(QRES[U(t)]))){const nx=U(toks[fi+1]||'').replace(/[.,]/g,'');let st=null,n=1;
    if(/^(LOST|TURNOVER)$/.test(nx)){st='lost';n=2}else if(/^(RECOVERED|RECOVER|KEPT|RETAINED|KEEP)$/.test(nx)){st='kept';n=2}
-   toks.splice(fi,n);dd.fum=st||'ask';out.bits.push('fumble'+(st?' '+st:' (will ask)'))}}
+   dd.recF=null;if(st==='kept'){let k=fi+2;if(U(toks[k]||'')==='AT')k++;const m=/^([+-])(\d{1,2})$/.exec(toks[k]||'');if(m&&+m[2]>=1&&+m[2]<=50){dd.recF=m[1]==='-'?+m[2]:100-(+m[2]);n=k+1-fi}}
+   toks.splice(fi,n);dd.fum=st||'ask';out.bits.push('fumble'+(st?' '+st:' (will ask)')+(dd.recF!=null?' at '+ylFmt(dd.recF):''))}}
  const ri=toks.findIndex(t=>QRES[U(t)]);let gain=null,hadTD=false,post=[];out.gainTyped=false;
  let penTok=null,penSd=0,penNeg=false,penPlus=false;
  if(ri>=0){dd.result=QRES[U(toks[ri])];out.bits.push(dd.result);post=toks.slice(ri+1);toks=toks.slice(0,ri);
@@ -504,7 +505,7 @@ function pillsHtml(c){if(!c){c=JSON.parse(JSON.stringify(d));quickO(QB,c)}const 
 function playText(p){const W=x=>x?String(x):'',res={COMP:'comp',INC:'inc',RUSH:'rush',SCRAM:'scramble',SACK:'sack',PEN:'pen',INT:'int',FUM:'fumble'}[p.result]||'';
  const post=[];if(['COMP','INC','INT','SACK','SCRAM'].includes(p.result)&&p.passer)post.push(p.passer);if(p.player&&!['SACK','SCRAM','PEN'].includes(p.result))post.push(p.player);if(p.target&&!['RUSH','FUM'].includes(p.result))post.push(p.target);
  if(p.result==='PEN'&&p.pen)post.push(p.pen);if(!['INC','INT'].includes(p.result))post.push(p.gain);
- return[p.down,p.dist,ylFmt(p.f),p.hash?p.hash+' hash':'',...(p.ftags||[]),W(p.motion),W(p.formation),...(p.tags||[]).filter(t=>!p.autoT||t!==p.autoT),W(p.owc||p.call),res,...post,p.td?'TD':'',...(p.fum&&p.result!=='FUM'?['fumble',p.fum==='lost'?'lost':'recovered']:[]),...(penAdd(p)?['pen',W(p.pen),p.penY!=null?p.penY:'']:[])].filter(x=>x!==''&&x!=null).join(' ').toLowerCase()}
+ return[p.down,p.dist,ylFmt(p.f),p.hash?p.hash+' hash':'',...(p.ftags||[]),W(p.motion),W(p.formation),...(p.tags||[]).filter(t=>!p.autoT||t!==p.autoT),W(p.owc||p.call),res,...post,p.td?'TD':'',...(p.fum&&p.result!=='FUM'?['fumble',p.fum==='lost'?'lost':'recovered',...(p.fum==='kept'&&p.recF!=null?['at',ylFmt(p.recF)]:[])]:[]),...(penAdd(p)?['pen',W(p.pen),p.penY!=null?p.penY:'']:[])].filter(x=>x!==''&&x!=null).join(' ').toLowerCase()}
 let QB0='';   // the text the type bar started with when a play was opened from the log
 /* Unknown words with a result still log: they become the call (or tags) and go into the lists for a coach to tidy later */
 function keepNew(words){const L=A.lists,g0=G(),add=(k,x)=>{L[k]=L[k]||[];if(!L[k].some(y=>String(y).toUpperCase()===x))L[k].push(x);g0.extra=g0.extra||{};const a=g0.extra[k]=g0.extra[k]||[];if(!a.includes(x))a.push(x)};
@@ -524,8 +525,9 @@ function qbEnter(){const raw=QB.trim(),R=raw.toUpperCase().replace(/\s+/g,' ');
  if(o.newTarget){const T=A.lists.targets=A.lists.targets||[];if(!T.some(y=>String(y).toUpperCase()===o.newTarget))T.push(o.newTarget)}
  if(d.passer){const P=A.lists.passers=A.lists.passers||[];if(!P.includes(d.passer))P.push(d.passer)}
  QB='';const go0=()=>{logPlay();if(note)toast('Logged. Added '+note.toLowerCase()+' to your lists')};
- const go=()=>{if(d.fum!=='ask'){go0();return}modal(`<h3 style="margin-top:0">Fumble: did the offense keep it?</h3><p class="note">Yes: the play counts as typed and the drive goes on. No: the play counts as typed, then the drive ends as a turnover.</p><p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="fumy">Yes, offense kept it</button><button class="btn bad" id="fumn">No, lost it (drive ends)</button><button class="btn" id="fumx">Cancel</button></p>`);
-  document.getElementById('fumy').onclick=()=>{modal_close();d.fum='kept';go0()};document.getElementById('fumn').onclick=()=>{modal_close();d.fum='lost';go0()};document.getElementById('fumx').onclick=()=>{modal_close();d.fum=null;renderEntry()}};
+ const spot=()=>{if(d.fum!=='kept'||d.recF!=null){go0();return}fumSpot(()=>{d.spotAsked=true;go0()})};
+ const go=()=>{if(d.fum==='kept'){spot();return}if(d.fum!=='ask'){go0();return}modal(`<h3 style="margin-top:0">Fumble: did the offense keep it?</h3><p class="note">Yes: the play counts as typed and the drive goes on. No: the play counts as typed, then the drive ends as a turnover.</p><p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="fumy">Yes, offense kept it</button><button class="btn bad" id="fumn">No, lost it (drive ends)</button><button class="btn" id="fumx">Cancel</button></p>`);
+  document.getElementById('fumy').onclick=()=>{modal_close();d.fum='kept';spot()};document.getElementById('fumn').onclick=()=>{modal_close();d.fum='lost';go0()};document.getElementById('fumx').onclick=()=>{modal_close();d.fum=null;renderEntry()}};
  if(!o.gainTyped&&!['INC','INT'].includes(d.result)){ask('Gain or loss on this play? (6, -3; blank = 0)',t=>{const n=parseInt(String(t).replace(/[^\d-]/g,''),10);d.gain=isNaN(n)?0:QCL(d.result==='SACK'&&n>0?-n:n,-99,99);go()},'',true);return}
  go()}
 /* Drive markers, timeouts, quarter and half breaks go after the play that is open, or at the end */
@@ -540,15 +542,17 @@ function openEdit(i){const p=G().plays[i];if(!p||p.k!=='p')return;edit=i;d=Objec
  QB=QB0=playText(p);FOCID='qbar';KEEPSCROLL=true;renderAll()}
 function nextEdit(){const pl=G().plays;for(let j=(edit==null?-1:edit)+1;j<pl.length;j++)if(pl[j].k==='p'){openEdit(j);return}cancelEdit()}
 function cancelEdit(){edit=null;QB='';QB0='';d=freshDraft(lastNext());FOCID='qbar';renderAll()}
+function fumSpot(cb){ask('Where did the offense get the ball back? Yard line: -35 is your own 35, +30 is the other team\'s 30. Blank = where the gain ended.',t=>{const m=/^\s*(?:(OWN|OPP)\s*)?([+-])?\s*(\d{1,2})\s*$/i.exec(String(t||''));if(m&&+m[3]>=1&&+m[3]<=99){const n=+m[3],opp=(m[1]&&m[1].toUpperCase()==='OPP')||m[2]==='+';d.recF=opp?100-n:n}else d.recF=null;cb()},'',true)}
 function logPlay(){if(!d.result){toast('Pick a result');return}
- const p=Object.assign({k:'p'},d);p.tags=[...(d.tags||[])];p.ftags=[...(d.ftags||[])];p.tag=p.tags.join(' ');p.ftag=p.ftags.join(' ');if(p.call)p.call=al(p.call);if(p.owc){owApply(p);p.tag=p.tags.join(' ');p.call=owLong(p.owc,p.hash);p.ptype=(OW[p.owc]||{t:p.ptype}).t}else p.owc=null;delete p.autoT;
+ if(d.fum==='kept'&&d.recF==null&&!d.spotAsked&&edit===null){fumSpot(()=>{d.spotAsked=true;logPlay()});return}
+ const p=Object.assign({k:'p'},d);if(p.fum!=='kept')delete p.recF;p.tags=[...(d.tags||[])];p.ftags=[...(d.ftags||[])];p.tag=p.tags.join(' ');p.ftag=p.ftags.join(' ');if(p.call)p.call=al(p.call);if(p.owc){owApply(p);p.tag=p.tags.join(' ');p.call=owLong(p.owc,p.hash);p.ptype=(OW[p.owc]||{t:p.ptype}).t}else p.owc=null;delete p.autoT;
  if(p.result==='PEN'||!p.penOn||(!p.pen&&p.penM==null)){if(p.result!=='PEN'&&p.penOn&&!p.pen&&p.penM==null)toast('Penalty has no type or yards, so it was left off');if(p.result!=='PEN')delete p.pen;delete p.penOn;delete p.penS;delete p.penM;delete p.penY}else{if(p.penM!=null)p.penY=(p.penS||1)*p.penM;else delete p.penY}
  /* a word that is both a formation and a play (Shuffle): with a result logged, the play ran too */
  {const U=x=>String(x||'').toUpperCase();if(!p.call&&!p.owc&&p.formation){const r=(A.lists.runs||[]).find(x=>U(x)===U(p.formation)),q=(A.lists.passes||[]).find(x=>U(x)===U(p.formation));if(r||q){p.call=r||q;p.ptype=r?'run':'pass'}}}
  {const U=x=>String(x||'').toUpperCase(),gl=(A.lists.glfs||[]).map(U);if(!p.glf&&p.formation&&gl.includes(U(p.formation)))p.glf=U(p.formation);
   if(p.glf){if(!p.formation)p.formation=p.glf.charAt(0)+p.glf.slice(1).toLowerCase();if(!p.call&&!p.owc){p.call=p.glf;p.ptype='pass'}p.glfOut=U(p.formation)!==p.glf}else{p.glf=null;p.glfOut=false}}
  if(edit!==null){const i=edit,old=G().plays[i];p.upd=Date.now();if(old&&old.pid)p.pid=old.pid;G().plays[i]=p;
-  const ch=!old||['gain','result','td','fum','down','dist','f'].some(k=>old[k]!==p[k]),n=ch?cascade(i):0;save();if(n)toast('Updated the next '+n+' play'+(n===1?'':'s')+' in this drive');
+  const ch=!old||['gain','result','td','fum','recF','down','dist','f'].some(k=>old[k]!==p[k]),n=ch?cascade(i):0;save();if(n)toast('Updated the next '+n+' play'+(n===1?'':'s')+' in this drive');
   QB='';QB0='';nextEdit();return}
  else{G().plays.push(p);const a=advance(p);if(a.nd)G().plays.push({k:'d'});d=freshDraft(Object.assign({},a.next,{hash:p.hash||null}))}
  save();renderAll()}
