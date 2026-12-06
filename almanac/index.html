@@ -470,11 +470,17 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  if(dd.result&&!dd.call&&!dd.owc){if(dd.result==='RUSH')dd.ptype='run';else if(['COMP','INC','SACK','INT'].includes(dd.result))dd.ptype='pass'}
  if(MQ)rest.length=0;
  out.unk=rest;out.hasResult=!!dd.result;return out}
+function qbCmd(raw){const R=(raw||'').trim().toUpperCase().replace(/\s+/g,' ');if(!R)return'';
+ if(/^(TIMEOUT|TIME OUT|TO|NO PLAY|NOPLAY|NO-PLAY)$/.test(R))return'Timeout / no play';
+ if(/^(QTR|QUARTER|END QTR|END QUARTER|END OF QUARTER|END OF QTR|QUARTER BREAK)$/.test(R))return'Quarter break';
+ if(/^(HALF|HALFTIME|HALF TIME|HT|END HALF|END OF HALF)$/.test(R))return'Halftime';
+ if(/^(NEW DRIVE|DRIVE|NEWDRIVE)$/.test(R))return'New drive';
+ try{const de=dEndOf(raw);if(de)return'Drive ends: '+(DEND[de]||de)}catch(e){}return''}
 function qbRead(o){return(o.bits.length?'Understood: '+o.bits.join(' · '):'')+(o.unk.length?' | Not in your lists: '+o.unk.join(', ')+' (use + Other)':'')}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='penm'){const n=parseInt(e.target.value,10);d.penM=isNaN(n)?null:Math.abs(n);const pe=document.getElementById('qbpills');if(pe)pe.innerHTML=pillsHtml()}});
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('.qp[data-tip]');const t=document.getElementById('qbtip');if(t)t.textContent=q?q.dataset.tip:''});
 function qbPreview(){const de=dEndOf(QB);if(de){const el0=document.getElementById('qbread');if(el0)el0.textContent='Understood: drive ends — '+DEND[de]+'. Enter logs it; the next play is 1st and 10.';const pe0=document.getElementById('qbpills');if(pe0)pe0.innerHTML='';return}
- const c=JSON.parse(JSON.stringify(d)),o=quickO(QB,c),el=document.getElementById('qbread');if(el)el.textContent=qbRead(o);const pe=document.getElementById('qbpills');if(pe)pe.innerHTML=pillsHtml(c)}
+ const c=JSON.parse(JSON.stringify(d)),o=quickO(QB,c),el=document.getElementById('qbread'),cm=edit===null?qbCmd(QB):'';if(el)el.textContent=cm?'Press Enter to mark: '+cm:qbRead(o);const pe=document.getElementById('qbpills');if(pe)pe.innerHTML=pillsHtml(c)}
 /* Checklist under the type bar: one pill per thing this play needs; green once the typing or the chips fill it */
 function pillsHtml(c){if(!c){c=JSON.parse(JSON.stringify(d));quickO(QB,c)}const mg=MGR()&&edit===null,r=c.result,P=(ok,txt,lab,tip)=>`<span class="qp ${ok?'ok':''}"${tip?` title="${esc2(tip)}" data-tip="${esc2(tip)}"`:''}>${esc2(ok?txt:lab)}</span>`,o=n=>n+(['th','st','nd','rd'][n]||'th');
  const RL={COMP:'Complete',INC:'Incomplete',RUSH:'Rush',SCRAM:'Scramble',SACK:'Sack',PEN:'Penalty',INT:'INT',FUM:'Fumble'};
