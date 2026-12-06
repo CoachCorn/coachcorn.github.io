@@ -38,7 +38,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
  <button class="btn pri" id="add">+ Add term</button><button class="btn" id="hdraw" style="background:linear-gradient(135deg,#4c2fb8,#7c5cff);color:#fff;border-color:transparent;font-weight:800">Draw plays &amp; tags</button><button class="btn" id="ibm">Import / Backup</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
  <label class="btn" id="impl" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
 <main>
- <input id="q" type="search" placeholder="Search names, aliases, meanings" style="width:100%;font-size:16px">
+ <input id="q" type="search" placeholder="Search names, abbreviations, meanings" style="width:100%;font-size:16px">
  <div class="chips" id="types" style="margin:8px 0"></div>
  <div id="list"></div>
 </main>
@@ -442,7 +442,7 @@ function edit(id){const t=id?GL.byId(G,id):null,tv=t?t.type:(S.type||'tag'),isTa
  <div class="lab">Type</div><select id="e_t" style="width:100%" ${t?'disabled':''}>${TYPES.map(([k,l])=>`<option value="${k}" ${k===tv?'selected':''}>${l}</option>`).join('')}</select>
  ${isTag?`<div id="e_uses" style="display:${tv==='tag'?'block':'none'}"><div class="lab">Used on (play tags only)</div><div class="chips"><label class="chip"><input type="checkbox" id="e_ur" ${!t||t.uses.includes('run')?'checked':''}> Run</label><label class="chip"><input type="checkbox" id="e_up" ${!t||t.uses.includes('pass')?'checked':''}> Pass</label></div>
   <div class="lab">Talks to, when no letter is called in front</div><select id="e_dfl" style="width:100%">${[['','(nobody: needs a letter)'],['slotwr','Slot WR'],['rightoutsidewr','Right outside WR'],['leftoutsidewr','Left outside WR'],['rightslotwr','Right slot WR'],['leftslotwr','Left slot WR'],['boundarywr','Boundary WR'],['fieldwr','Field WR']].map(([v,l])=>`<option value="${v}" ${t&&t.dflt===v?'selected':''}>${l}</option>`).join('')}</select><div class="note">Right and left are the right and left of the field as drawn. Write "the tagged WR" in the meaning for the player the tag talks to.</div></div>`:''}
- <div class="lab">Also called (aliases, commas)</div><input type="text" id="e_a" style="width:100%" value="${t?esc(t.aliases.join(', ')):''}">
+ <div class="lab">Abbreviations / also called (commas)</div><input type="text" id="e_a" style="width:100%" value="${t?esc(t.aliases.join(', ')):''}">
  <div class="lab">Sideline signal (optional)</div><input type="text" id="e_sig" style="width:100%" value="${t?esc(t.signal||''):''}" placeholder="what the coach shows on the sideline">
  ${t&&t.ow_parts?`<p class="note">Made of: ${esc(t.ow_parts.family)} · ${t.ow_parts.formation.pair?esc(t.ow_parts.formation.pair.join(' / '))+' to '+esc(t.ow_parts.formation.to):esc(t.ow_parts.formation.text||'')} · ${esc(t.ow_parts.call||'')}. Saved from your sheet; the Almanac does not read these parts yet.</p>`:''}
  ${(()=>{const w=(t&&t.ow)||{},h=w.byHash||(w.pair?{L:w.pair[0],R:w.pair[1]}:{});return`<div id="e_ow" style="display:${tv==='oneword'?'block':'none'};border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px"><b>One-word rules</b> <span class="note">used by the Almanac when this one word is tapped</span>
