@@ -377,7 +377,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
  const preG=gain;
 /* "N to M" anywhere before the result = passer to receiver; takes them out of toks (and a leading QB word) */
  const qTo=tk=>{for(let i=0;i+2<tk.length;i++){if(/^#?\d{1,2}$/.test(tk[i])&&U(tk[i+1])==='TO'&&/^#?\d{1,2}$/.test(tk[i+2])){const r={qb:parseInt(tk[i].replace('#',''),10),pl:parseInt(tk[i+2].replace('#',''),10)};let st=i;if(i>0&&U(tk[i-1])==='QB')st=i-1;tk.splice(st,i+3-st);return r}}return null};
- const pw=[];
+ const pw=[];let postQ=null;
  if(ri>=0){let neg=false,byN=preBy,toN=preTo;const nums=[];
   for(let k=0;k<post.length;k++){const u=U(post[k]).replace(/^#/,'');if(!u)continue;
    if(/^(LOSS|LS|LOSE|LOST|LOSING|MINUS|NEG|NEGATIVE)$/.test(u)){neg=true;penNeg=true;continue}if(dd.result==='PEN'&&(u==='US'||u==='THEM')){penSd=u==='US'?-1:1;continue}if(u==='TD'||u==='TOUCHDOWN'){hadTD=true;continue}
@@ -385,6 +385,8 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
    if(u==='BY'&&/^#?\d{1,2}$/.test(U(post[k+1]||''))){byN=parseInt(U(post[k+1]).replace('#',''),10);k++;
     /* "by 3 to 2" = passer 3 to receiver 2 */
     if(U(post[k+1]||'')==='TO'&&/^#?\d{1,2}$/.test(U(post[k+2]||''))){toN=parseInt(U(post[k+2]).replace('#',''),10);k+=2}continue}
+   /* "3 to 15" after the result on a pass = QB 3 to receiver 15 ("complete td 3 to 15 comeback") */
+   if(/^\d{1,2}$/.test(u)&&U(post[k+1]||'')==='TO'&&/^#?\d{1,2}$/.test(U(post[k+2]||''))&&['COMP','INC','INT'].includes(dd.result)){postQ={qb:parseInt(u,10),pl:parseInt(U(post[k+2]).replace('#',''),10)};k+=2;continue}
    if(/^[+-]?\d{1,2}$/.test(u)){if(u[0]==='+')penPlus=true;nums.push(parseInt(u,10));continue}
    if(QFILL.has(u))continue;pw.push(u)}
   const r=dd.result,A1=x=>String(x),noY=r==='INC'||r==='INT';let qb=null,pl=null;
@@ -406,6 +408,7 @@ function quickO(txt,dd){const out={bits:[],unk:[]};let toks=String(txt||'').repl
    else if(noY){pl=byN;if(L)qb=nums[0]}
    else if(r==='COMP'){pl=byN;if(L>=2){qb=nums[0];gain=nums[L-1]}else if(L===1)gain=nums[0]}
    else if(L)gain=nums[L-1]}
+  if(postQ&&byN==null){qb=postQ.qb;pl=postQ.pl;gain=nums.length?nums[nums.length-1]:preG}
   /* "3 to 2" before the result on a pass = QB 3 to receiver 2 ("satellite smoke houston 3 to 2 complete gn 0") */
   if(byN==null&&qb==null&&['COMP','INC','INT'].includes(r)){const q=qTo(toks);if(q){qb=q.qb;pl=q.pl}}
   /* QB typed BEFORE the result word: "3 complete 2 gain 4 bubble" or "1 10 -28 Stack Kong 3 complete 2 4" or "QB 3 complete 2 4". It counts as the QB only when the numbers after the result are one short (no QB there) and the situation still reads without it, so "2 10 complete 3 12" stays down 2, 10 to go. */
