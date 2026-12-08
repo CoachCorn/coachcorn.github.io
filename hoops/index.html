@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoops Shot Chart Beta</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hoops Beta">
+<meta name="claude:search" content="A basketball bench tracker for a sideways tablet. Tap the full court to chart a shot, tap a bench number to sub, tap a player box for free throws, fouls, rebounds, assists and subs, and keep the score, timeouts left, team fouls and possession arrow for both teams.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#15181d;--mute:#5d6570;--line:#cdd2da;--acc:#1d4ed8;--good:#137a3f;--bad:#b42318;--court:#fbf3e4}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--card:#191c22;--ink:#eceef2;--mute:#9aa2ae;--line:#353b46;--acc:#6b93ff;--good:#4ccb83;--bad:#ff7b6e;--court:#252119}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-height:42px}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 8px 0;height:44px}
+#tabs button{min-height:38px;padding:2px;font-weight:700}
+[hidden]{display:none!important}
+.view{max-width:900px;margin:auto;padding:8px;display:grid;gap:10px}
+.view section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.view h2{font-size:15px;margin:0 0 6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:5px}
+.card input{width:100%}
+</style>
+<nav id="tabs"><button data-tab="chart" aria-pressed="true">Shot Chart</button><button data-tab="scout" aria-pressed="false">Scouting</button><button disabled>Film Room</button><button data-tab="stats" aria-pressed="false">Stats</button></nav>
+<style>
+#game{height:calc(100vh - 44px);height:calc(100dvh - 44px);min-height:560px;display:grid;gap:6px;padding:8px;grid-template-columns:minmax(150px,1.15fr) minmax(0,3.8fr) minmax(150px,1.15fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top top" "strip strip strip" "us court them" "benchus subs benchthem"}
+.top{grid-area:top;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tol{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:2px 4px 4px;text-align:center;font-size:12px;min-width:0}
+.tol>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tol>div{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.top .tol button{min-height:40px;padding:1px;font-size:11px;line-height:1.1;border:2px solid var(--acc)}
+.top .tol button b{font-size:15px}
+.top button{min-height:48px;font-size:12px;padding:4px}.top b{display:block;font-size:18px}
+.strip{grid-area:strip;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.strip button{min-height:36px;padding:4px 10px}
+#score{font-size:19px;font-weight:700;margin:0 6px;max-width:100%}
+.top button{overflow-wrap:anywhere;line-height:1.2}
+#court{grid-area:court;width:100%;height:100%;min-height:0;touch-action:manipulation}
+#court .floorbg{fill:var(--court)}
+#court .l{fill:none;stroke:var(--mute);stroke-width:.25}
+#court text{fill:var(--mute);font-size:1.9px;font-weight:600;text-anchor:middle}
+.five{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;min-height:0}
+#f_us{grid-area:us}#f_them{grid-area:them}
+.five button{line-height:1.2;overflow:hidden;white-space:nowrap;padding:2px 4px;min-height:0;font-size:14px}
+.five button{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:left;border-radius:10px;padding:0}
+.five .hd{display:flex;align-items:baseline;gap:6px;padding:1px 9px;border-bottom:1px solid var(--line)}
+.five .no{font-size:19px;font-weight:800;line-height:1.1}
+.five .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--mute)}
+.five .pf{font-size:12px;font-weight:700;white-space:nowrap}
+.five .st{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;align-content:center;padding:2px 4px}
+.five .st b{display:block;font-size:16px;line-height:1.05}
+.five .st i{display:block;font-style:normal;font-size:9px;letter-spacing:.06em;color:var(--mute);line-height:1.1}
+.five .st em{display:block;font-style:normal;font-size:11px;font-weight:600;line-height:1.15;white-space:nowrap}
+.five .st{align-items:start}
+.five .tips3 .sc span{font-size:11.5px;font-weight:400;line-height:1.15}
+.five button:not(.solo) .st{padding:1px 4px 0}
+.five button:not(.solo) .st b,.five button:not(.solo) .st i{display:inline}
+.five button:not(.solo) .st i{margin-left:2px}
+.five .solo .st{flex:1}.five .solo .st b{font-size:22px}
+.five .sc{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1px 9px 3px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--acc) 7%,transparent);min-height:0}
+.five .sc span{display:block;font-size:13.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.five .warn{border:2px solid #d97706}.five .warn .pf{color:#d97706}
+.five .out{border:2px solid var(--bad)}.five .out .pf{color:var(--bad)}
+.bench{display:flex;flex-wrap:wrap;gap:5px;align-content:start;justify-content:center}
+#b_us{grid-area:benchus}#b_them{grid-area:benchthem}
+.bench{min-width:0}
+.bench button{width:44px;height:44px;border-radius:50%;padding:0;font-weight:700}
+#subs{grid-area:subs;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px}
+#game{grid-template-areas:"top top top" "strip strip strip" "us court them" "us bench them"}
+.benches{grid-area:bench;display:grid;grid-template-columns:1fr minmax(90px,.35fr) 1fr;gap:8px}
+#b_us,#b_them,#subs{grid-area:auto}
+@media (orientation:portrait){
+  #game{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-template-areas:"top top" "strip strip" "court court" "us them" "bench bench"}
+  #court{height:auto;aspect-ratio:85/54}
+  .five button{min-height:64px}
+  .top button{font-size:11px}
+}
+/* short screens, mostly laptops: tighten the boxes so scout tips fit */
+@media (orientation:landscape) and (max-height:740px){
+  .five{gap:4px}
+  .five .no{font-size:15px}.five .nm,.five .pf{font-size:11px}
+  .five button:not(.solo) .st{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px}
+  .five button:not(.solo) .st>span{white-space:nowrap}
+  .five button:not(.solo) .st b{font-size:13px}
+  .five button:not(.solo) .st em{display:inline;margin-left:3px;font-size:10px}
+  .five .sc{padding-top:0;padding-bottom:0}
+  .five .sc span,.five .tips3 .sc span{font-size:11.5px;line-height:1.15}
+  .five .solo .st b{font-size:17px}
+}
+</style>
+<div id="game">
+  <div class="top"><div class="tol" id="tol_us"></div><button id="fouls_us" disabled style="opacity:1"></button><button id="poss"></button><button id="fouls_them" disabled style="opacity:1"></button><div class="tol" id="tol_them"></div></div>
+  <div class="strip"><span id="quarters" class="row"></span><button id="score" title="Change team names"></button><button id="ends">⇄ Swap ends</button><button id="undo">Undo</button><button id="hide"></button></div>
+  <div class="five" id="f_us"></div>
+  <svg id="court" viewBox="-0.5 -0.5 85 54" role="img" aria-label="Full court. Tap where the shot was taken.">
+    <rect class="floorbg" x="0" y="0" width="84" height="50"/>
+    <g id="half"><rect class="l" x="0" y="19" width="19" height="12"/><circle class="l" cx="19" cy="25" r="6"/><path class="l" d="M0 5.25H5.25A19.75 19.75 0 0 1 5.25 44.75H0"/><path class="l" d="M4 22V28"/><circle class="l" cx="5.25" cy="25" r=".75"/></g>
+    <g transform="translate(84 0) scale(-1 1)"><rect class="l" x="0" y="19" width="19" height="12"/><circle class="l" cx="19" cy="25" r="6"/><path class="l" d="M0 5.25H5.25A19.75 19.75 0 0 1 5.25 44.75H0"/><path class="l" d="M4 22V28"/><circle class="l" cx="5.25" cy="25" r=".75"/></g>
+    <rect class="l" x="0" y="0" width="84" height="50"/><path class="l" d="M42 0V50"/><circle class="l" cx="42" cy="25" r="6"/>
+    <text id="endL" x="21" y="52.8"></text><text id="endR" x="63" y="52.8"></text>
+    <g id="marks"></g>
+  </svg>
+  <div class="five" id="f_them"></div>
+  <div class="benches"><div class="bench" id="b_us"></div><div id="subs"></div><div class="bench" id="b_them"></div></div>
+</div>
+
+<style>
+#sheet{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:12px;width:min(520px,94vw);max-height:92vh}
+#sheet::backdrop{background:#0008}
+#sheet h2{margin:0 0 8px;font-size:17px}
+.pick{display:grid;grid-template-columns:1fr 100px 100px;gap:6px;align-items:center;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#sheet button{min-height:52px;font-weight:600}
+.mk{border:2px solid var(--good)}.ms{border:2px solid var(--bad)}
+</style>
+<dialog id="sheet"></dialog>
+
+<style>
+
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+textarea{width:100%}
+</style>
+<div id="more" class="view" data-view="chart">
+<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are not tracked. Beta 1, Dec 8, 2026.</p>
+<section><h2>Under points, show</h2><select id="shoot" aria-label="Shooting display"><option value="both">Makes/shots and %</option><option value="makes">Makes/shots</option><option value="pct">Shooting %</option></select><p class="note">Field goals only. Free throws are not included.</p></section>
+<section><h2>Number of scouting tips</h2><select id="tips" aria-label="Number of scouting tips"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="note">How many of each player's notes show on the Shot Chart, starting from the first.</p></section>
+<section><h2>Your roster (number, space, name)</h2><div class="row" style="margin-bottom:6px"><label style="border:2px solid var(--acc);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer">Load roster file<input type="file" accept=".xlsx,.xls,.csv" data-load="us" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="note" id="msg_us" aria-live="polite">Excel or CSV with number and name columns.</span></div><textarea id="r_us" rows="7" aria-label="Your roster"></textarea>
+  <div class="row"><button id="saveR">Save roster</button><button id="reset">New game</button></div>
+  <p class="note">The first five listed start. New game clears the stats, opponent name and scout notes.</p></section>
+</div>
+<div class="view" data-view="scout" hidden>
+<section><h2>This week's opponent</h2><input id="oppName" style="width:100%" placeholder="Opponent name" aria-label="Opponent name"></section>
+<section><h2>Opponent roster (number, space, name)</h2><div class="row" style="margin-bottom:6px"><label style="border:2px solid var(--acc);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer">Load opponent roster file<input type="file" accept=".xlsx,.xls,.csv" data-load="them" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="note" id="msg_them" aria-live="polite">Excel or CSV with number and name columns.</span></div><textarea id="r_them" rows="6" aria-label="Opponent roster"></textarea><button id="saveOpp">Save opponent roster</button></section>
+<section><h2>Player notes</h2><div id="scoutEdit" class="cards"></div><p class="note">Up to three short lines each, most important first. The Shot Chart shows two unless you change it. The notes for #20 to #24 are made-up samples.</p></section>
+</div>
+<div class="view" data-view="stats" hidden>
+<section><h2>Box score</h2>
+  <div class="row"><select id="fq" aria-label="Filter by quarter"></select><select id="ft" aria-label="Box score team"></select><button id="copy">Copy box score</button></div>
+  <div class="scroll"><table><thead><tr><th>Player</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>OREB</th><th>DREB</th><th>AST</th><th>PF</th></tr></thead><tbody id="box"></tbody></table></div>
+  <textarea id="out" hidden rows="8" readonly></textarea>
+  <p class="note">The quarter filter also changes which shots show on the Shot Chart.</p></section>
+<section><h2>Play log</h2><div class="scroll"><table><tbody id="log"></tbody></table></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY='hoops_beta_v1',QS=['Q1','Q2','Q3','Q4','OT','OT2'];
+const sample='1 Player A\n2 Player B\n3 Player C\n4 Player D\n5 Player E\n10 Player F\n11 Player G\n12 Player H\n13 Player I\n14 Player J';
+const opp='20\n21\n22\n23\n24\n25\n30\n31\n32\n33';
+const NAMES={shot:'Shot',ft:'FT',foul:'Foul',oreb:'Off reb',dreb:'Def reb',ast:'Assist',to60:'60s timeout',to30:'30s timeout'};
+let S={rosters:{us:sample,them:opp},events:[],floor:{us:[],them:[]},q:'Q1',poss:'us',usRight:true};
+try{
+  const d=JSON.parse(localStorage.getItem(KEY));
+  if(d&&d.events){
+    if(d.rosters)S=d;else{ // first version of the beta
+      S.rosters.us=d.roster||sample;S.q=d.q||'Q1';
+      S.events=d.events.map(e=>({...e,t:'us',k:e.val===1?'ft':'shot'}));
+    }
+  }
+}catch(e){}
+let spot=null,shotTeam='us',benchPick=null;
+S.names=S.names||{us:'Deer Creek',them:''};
+const SAMPLE_SCOUT={20:["Don't leave open",'Force left','Pressure dribble'],21:['Box out every shot','No middle drives',''],22:['Sag off, poor shooter','Help off her',''],23:['Run her off the 3','Force left',''],24:['Front the post','Make her go left','']};
+S.scout=S.scout||JSON.parse(JSON.stringify(SAMPLE_SCOUT));
+// reads a roster sheet: header columns if present, otherwise number then name on each row
+function parseRoster(rows){
+  const isNum=v=>/^#?\s*\d{1,2}$/.test(v),clean=v=>v.replace(/^#\s*/,'');
+  const grid=rows.map(r=>r.map(c=>String(c??'').trim())),found=[];
+  const head=grid.findIndex(r=>r.some(c=>/^(#|no\.?|num(ber)?|jersey( ?(#|no\.?|number))?)$/i.test(c))&&r.some(c=>/name|player|first|last/i.test(c)));
+  if(head>=0){
+    const h=grid[head],nums=h.map((c,i)=>/^(#|no\.?|num(ber)?|jersey( ?(#|no\.?|number))?)$/i.test(c)?i:-1).filter(i=>i>=0);
+    nums.forEach((n,k)=>{
+      const lo=k?nums[k-1]+1:0,hi=nums[k+1]??h.length;
+      let cols=h.map((c,i)=>i).filter(i=>i>n&&i<hi&&/name|player|first|last/i.test(h[i]));
+      if(!cols.length)cols=h.map((c,i)=>i).filter(i=>i>=lo&&i<n&&/name|player|first|last/i.test(h[i]));
+      cols.sort((a,b)=>/last/i.test(h[a])-/last/i.test(h[b]));
+      grid.slice(head+1).forEach(r=>{if(isNum(r[n]||''))found.push([clean(r[n]),cols.map(i=>r[i]).filter(Boolean).join(' ')])});
+    });
+  }else grid.forEach(r=>{const i=r.findIndex(isNum);if(i>=0)found.push([clean(r[i]),r.slice(i+1).find(c=>/[a-z]/i.test(c))||''])});
+  const seen=new Set();
+  return found.filter(([n])=>!seen.has(n)&&seen.add(n)).map(([n,name])=>(n+' '+name).trim());
+}
+async function loadRoster(t,file){
+  const msg=$('msg_'+t);
+  try{
+    const csv=/\.csv$/i.test(file.name);
+    const wb=csv?XLSX.read(await file.text(),{type:'string',raw:true}):XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const lines=parseRoster(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));
+    if(!lines.length){msg.textContent='No jersey numbers found. The roster was not changed.';return}
+    S.rosters[t]=lines.join('\n');
+    if(!S.events.some(e=>e.t===t))S.floor[t]=[];
+    if(t==='them'&&JSON.stringify(S.scout)===JSON.stringify(SAMPLE_SCOUT))S.scout={};
+    $('r_'+t).value=S.rosters[t];save();render();scoutEditor();
+    msg.textContent='Loaded '+lines.length+' players. Check the list below.';
+  }catch(e){msg.textContent='Could not read that file. The roster was not changed.'}
+}
+document.addEventListener('change',ev=>{const t=ev.target.dataset.load,f=t&&ev.target.files[0];if(f){loadRoster(t,f);ev.target.value=''}});
+function scoutEditor(){
+  $('scoutEdit').innerHTML=players('them').map(p=>`<div class="card"><b>#${p.id} ${esc(p.name)}</b>${[0,1,2].map(i=>`<input maxlength="22" data-sid="${p.id}" data-si="${i}" value="${esc((S.scout[p.id]||[])[i]||'')}" placeholder="Note ${i+1}" aria-label="Number ${p.id} note ${i+1}">`).join('')}</div>`).join('');
+  $('oppName').value=S.names.them;
+}
+function namesSheet(){
+  open(`<h2>Who is playing?</h2><p><label>Your program<br><input id="n_us" style="width:100%" value="${esc(S.names.us)}"></label></p><p><label>Opponent<br><input id="n_them" style="width:100%" value="${esc(S.names.them)}" placeholder="This week's opponent"></label></p><div class="grid"><button data-names style="grid-column:1/-1">Save</button></div>`);
+}
+if(S.usRight===undefined)S.usRight=true;
+const other=t=>t==='us'?'them':'us';
+// teams change baskets at halftime; overtime keeps the second-half ends
+const attacksRight=t=>((t==='us')===S.usRight)!==(QS.indexOf(S.q)>=2);
+const onCourt=e=>attacksRight(e.t)?[84-e.y,e.x]:[e.y,50-e.x];
+const $=id=>document.getElementById(id),sheet=$('sheet');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const teamName=t=>(S.names[t]||'').trim()||(t==='us'?'Deer Creek':'Opponent');
+function players(t){
+  const list=S.rosters[t].split('\n').map(l=>l.trim().match(/^(\d+)\s*(.*)$/)).filter(Boolean).map(m=>({id:m[1],name:m[2]}));
+  S.events.forEach(e=>{if(e.t===t&&e.p&&!list.some(p=>p.id===e.p))list.push({id:e.p,name:'(off roster)'})});
+  return list;
+}
+function floor(t){
+  const all=players(t).map(p=>p.id),f=[...new Set(S.floor[t])].filter(i=>all.includes(i));
+  all.forEach(i=>{if(f.length<5&&!f.includes(i))f.push(i)});
+  return S.floor[t]=f;
+}
+const label=(t,id)=>{const p=players(t).find(p=>p.id===id);return '#'+id+(p&&p.name?' '+p.name:'')};
+const isThree=(x,y)=>Math.abs(x-25)>19.75||Math.hypot(x-25,y-5.25)>19.75;
+function stats(list){
+  const r={pts:0,fgm:0,fga:0,tm:0,ta:0,ftm:0,fta:0,oreb:0,dreb:0,ast:0,foul:0};
+  list.forEach(e=>{const m=e.made?1:0;
+    if(e.k==='shot'){r.fga++;r.fgm+=m;r.pts+=m*e.val;if(e.val===3){r.ta++;r.tm+=m}}
+    else if(e.k==='ft'){r.fta++;r.ftm+=m;r.pts+=m}
+    else if(e.k in r)r[e.k]++});
+  return r;
+}
+const of=(t,p)=>S.events.filter(e=>e.t===t&&(p===undefined||e.p===p));
+function teamFouls(t){ // reset each quarter; overtime carries the fourth
+  const late=QS.indexOf(S.q)>=3;
+  return of(t).filter(e=>e.k==='foul'&&(late?QS.indexOf(e.q)>=3:e.q===S.q)).length;
+}
+function timeouts(t){
+  const ot=Math.max(0,QS.indexOf(S.q)-3),n=k=>of(t).filter(e=>e.k===k).length;
+  return {full:3+ot-n('to60'),short:2-n('to30')};
+}
+function add(e){S.events.push({q:S.q,...e});save();render()}
+function open(html){sheet.innerHTML=html+'<button data-close style="width:100%">Cancel</button>';sheet.showModal()}
+function shotSheet(){
+  const t=shotTeam,three=isThree(spot.x,spot.y);
+  open(`<h2>${teamName(t)} ${three?'3':'2'}-pointer</h2>`+floor(t).map(id=>`<div class="pick"><span>${esc(label(t,id))}</span><button class="mk" data-shot="${id}" data-made="1">● Make</button><button class="ms" data-shot="${id}" data-made="">✕ Miss</button></div>`).join('')+`<div class="grid"><button data-other style="grid-column:1/-1">Wrong team? Switch to ${teamName(other(t))}</button></div>`);
+}
+function playerSheet(t,id){
+  const b=(k,txt,cls='',made='')=>`<button class="${cls}" data-ev="${k}" data-t="${t}" data-id="${id}" data-made="${made}">${txt}</button>`;
+  open(`<h2>${teamName(t)} ${esc(label(t,id))}</h2><div class="grid">${b('ft','FT make','mk','1')}${b('ft','FT miss','ms')}${b('foul','Foul')}${b('ast','Assist')}${b('oreb','Off rebound')}${b('dreb','Def rebound')}</div>`);
+}
+function tolSheet(t){
+  const r=timeouts(t);
+  open(`<h2>${teamName(t)} timeout</h2><div class="grid"><button data-to="to60" data-t="${t}" ${r.full>0?'':'disabled'}>60s (${r.full} left)</button><button data-to="to30" data-t="${t}" ${r.short>0?'':'disabled'}>30s (${r.short} left)</button></div>`);
+}
+function render(){
+  ['us','them'].forEach(t=>{
+    const r=timeouts(t),n=teamFouls(t),who=esc(teamName(t));
+    $('tol_'+t).innerHTML=`<span>${who} timeout</span><div>${[['to60','60',r.full],['to30','30',r.short]].map(([k,n,left])=>`<button data-to="${k}" data-t="${t}" ${left>0?'':'disabled'} aria-label="Log ${n} second timeout, ${left} left"><b>${n}s</b>${left} left</button>`).join('')}</div>`;
+    $('fouls_'+t).innerHTML=`${who} fouls<b>${n}</b>${n>=5?esc(teamName(other(t)))+' shoots 2':'&nbsp;'}`;
+    $('f_'+t).innerHTML=floor(t).map(id=>{const x=stats(of(t,id)),p=players(t).find(p=>p.id===id);
+      const notes=t==='them'&&!S.hideScout?(S.scout[id]||[]).filter(Boolean).slice(0,S.tips||2):[];
+      const mk=x.fgm+'/'+x.fga,pc=x.fga?Math.round(100*x.fgm/x.fga)+'%':'–';
+      const sh={makes:mk,pct:pc,both:x.fga?mk+' '+pc:mk}[S.shoot||'both'];
+      const st=[['PTS',x.pts,sh],['REB',x.oreb+x.dreb],['AST',x.ast]].map(([l,v,u])=>`<span><b>${v}</b><i>${l}</i>${u?`<em>${u}</em>`:''}</span>`).join('');
+      return `<button data-player="${id}" data-t="${t}" class="${notes.length>2?'tips3 ':''}${x.foul>=5?'out':x.foul===4?'warn':''}${notes.length?'':' solo'}"><span class="hd"><span class="no">${id}</span><span class="nm">${esc(p.name)}</span><span class="pf">${x.foul>=5?'FOULED OUT':x.foul+(x.foul===1?' FOUL':' FOULS')}</span></span><span class="st">${st}</span>${notes.length?`<span class="sc">${notes.map(n=>`<span>${esc(n)}</span>`).join('')}</span>`:''}</button>`}).join('');
+    $('b_'+t).innerHTML=players(t).filter(p=>!floor(t).includes(p.id)).map(p=>{const out=stats(of(t,p.id)).foul>=5,on=benchPick&&benchPick.t===t&&benchPick.id===p.id;
+      return `<button data-bench="${p.id}" data-t="${t}" aria-pressed="${!!on}" title="${esc(p.name)}" ${out?'disabled':''}>${p.id}</button>`}).join('');
+  });
+  $('poss').innerHTML=`Possession<b>${attacksRight(S.poss)?'▶':'◀'} ${esc(teamName(S.poss))}</b>tap to flip`;
+  $('score').textContent=`${teamName('us')} ${stats(of('us')).pts} – ${stats(of('them')).pts} ${teamName('them')}`;
+  $('subs').innerHTML=benchPick?`<b>#${benchPick.id} in</b>tap who comes out`:'<b>SUBS</b>tap a bench number';
+  const rt=attacksRight('us')?'us':'them';
+  $('endL').textContent='◀ '+teamName(other(rt));
+  $('endR').textContent=teamName(rt)+' ▶';
+  $('quarters').innerHTML=QS.map(q=>`<button data-q="${q}" aria-pressed="${q===S.q}">${q}</button>`).join('');
+  $('undo').disabled=!S.events.length;
+  $('hide').textContent=S.hideScout?'Show scout':'Hide scout';
+  const fq=$('fq').value;
+  $('fq').innerHTML='<option value="">Whole game</option>'+QS.map(q=>`<option>${q}</option>`).join('');$('fq').value=fq;
+  $('marks').innerHTML=S.events.filter(e=>e.k==='shot'&&(!fq||e.q===fq)).map(e=>{const [x,y]=onCourt(e);return e.made
+    ?`<circle cx="${x}" cy="${y}" r=".85" fill="var(--good)"/>`
+    :`<path d="M${x-.7} ${y-.7}l1.4 1.4m0-1.4l-1.4 1.4" stroke="var(--bad)" stroke-width=".4"/>`}).join('');
+  const ft=$('ft').value||'us';
+  $('ft').innerHTML=['us','them'].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join('');$('ft').value=ft;
+  $('box').innerHTML=boxRows().map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
+  $('log').innerHTML=S.events.map((e,i)=>`<tr><td>${e.q}</td><td>${esc(teamName(e.t))} ${e.p?'#'+e.p:''}</td><td>${e.k==='shot'?e.val+'PT':NAMES[e.k]}</td><td>${e.k==='shot'||e.k==='ft'?`<button data-flip="${i}">${e.made?'● Make':'✕ Miss'}</button>`:''}</td><td><button data-del="${i}">Delete</button></td></tr>`).reverse().join('')||'<tr><td>Nothing logged yet.</td></tr>';
+}
+function boxRows(){
+  const row=(n,s)=>[n,s.pts,s.fgm+'-'+s.fga,s.tm+'-'+s.ta,s.ftm+'-'+s.fta,s.oreb,s.dreb,s.ast,s.foul];
+  return [$('ft').value||'us'].flatMap(t=>{const f=of(t).filter(e=>!$('fq').value||e.q===$('fq').value);
+    return [...players(t).map(p=>row(label(t,p.id),stats(f.filter(e=>e.p===p.id)))),row('Total',stats(f))]});
+}
+$('court').addEventListener('click',ev=>{
+  const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform($('court').getScreenCTM().inverse());
+  if(p.x<-.5||p.x>84.5||p.y<-.5||p.y>50.5)return;
+  const X=Math.min(84,Math.max(0,p.x)),Y=Math.min(50,Math.max(0,p.y)),right=X>42;
+  shotTeam=attacksRight('us')===right?'us':'them';
+  spot={x:+(right?Y:50-Y).toFixed(2),y:+(right?84-X:X).toFixed(2)};shotSheet();
+});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if('close' in d)sheet.close();
+  else if('other' in d){ // a long heave: same spot on the floor, other team's basket
+    spot={x:+(50-spot.x).toFixed(2),y:+(84-spot.y).toFixed(2)};shotTeam=other(shotTeam);sheet.close();shotSheet()}
+  else if(d.shot){sheet.close();add({k:'shot',t:shotTeam,p:d.shot,val:isThree(spot.x,spot.y)?3:2,made:!!d.made,...spot})}
+  else if(d.ev){sheet.close();add({k:d.ev,t:d.t,p:d.id,made:!!d.made})}
+  else if('names' in d){S.names={us:$('n_us').value,them:$('n_them').value};$('oppName').value=S.names.them;sheet.close();save();render()}
+  else if(b.id==='score')namesSheet();
+  else if(d.to){sheet.close();add({k:d.to,t:d.t})}
+  else if(d.tol)tolSheet(d.tol);
+  else if(d.bench){benchPick=benchPick&&benchPick.id===d.bench&&benchPick.t===d.t?null:{t:d.t,id:d.bench};render()}
+  else if(d.player){
+    if(benchPick&&benchPick.t===d.t){const f=floor(d.t);f[f.indexOf(d.player)]=benchPick.id;benchPick=null;save();render()}
+    else{benchPick=null;render();playerSheet(d.t,d.player)}}
+  else if(d.q){S.q=d.q;save();render()}
+  else if(d.flip){S.events[d.flip].made=!S.events[d.flip].made;save();render()}
+  else if(d.del){S.events.splice(+d.del,1);save();render()}
+});
+$('hide').onclick=()=>{S.hideScout=!S.hideScout;save();render()};
+document.addEventListener('input',ev=>{const d=ev.target.dataset;if(!d.sid)return;
+  (S.scout[d.sid]=S.scout[d.sid]||['','',''])[d.si]=ev.target.value;save();render()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
+  $('game').hidden=t!=='chart';if(t==='scout')scoutEditor();window.scrollTo(0,0);
+});
+$('oppName').oninput=()=>{S.names.them=$('oppName').value;save();render()};
+$('saveOpp').onclick=()=>$('saveR').onclick();
+$('shoot').value=S.shoot||'both';$('shoot').onchange=()=>{S.shoot=$('shoot').value;save();render()};
+$('tips').value=S.tips||2;$('tips').onchange=()=>{S.tips=+$('tips').value;save();render()};
+$('ends').onclick=()=>{S.usRight=!S.usRight;save();render()};
+$('poss').onclick=()=>{S.poss=S.poss==='us'?'them':'us';save();render()};
+$('undo').onclick=()=>{S.events.pop();save();render()};
+$('fq').onchange=render;$('ft').onchange=render;
+$('copy').onclick=async()=>{
+  const text=['Player\tPTS\tFG\t3PT\tFT\tOREB\tDREB\tAST\tPF',...boxRows().map(r=>r.join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied'}
+  catch(e){$('out').hidden=false;$('out').value=text;$('out').select()}
+  setTimeout(()=>$('copy').textContent='Copy box score',1500);
+};
+$('saveR').onclick=()=>{S.rosters={us:$('r_us').value,them:$('r_them').value};save();render();scoutEditor();$('saveR').textContent='Saved';setTimeout(()=>$('saveR').textContent='Save roster',1500)};
+let armed;
+$('reset').onclick=()=>{
+  if(!armed){$('reset').textContent='Tap again to clear game';armed=setTimeout(()=>{armed=null;$('reset').textContent='New game'},3000);return}
+  clearTimeout(armed);armed=null;$('reset').textContent='New game';
+  Object.assign(S,{events:[],floor:{us:[],them:[]},q:'Q1',poss:'us'});benchPick=null;S.names.them='';S.scout={};scoutEditor();save();render();namesSheet();
+};
+$('r_us').value=S.rosters.us;$('r_them').value=S.rosters.them;render();scoutEditor();
+</script>
+</body>
+</html>
