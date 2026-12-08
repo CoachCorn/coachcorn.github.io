@@ -636,7 +636,7 @@ function renderLog(){const g=G(),s=summary(),el=document.getElementById('logp'),
  g.plays.forEach((p,i)=>{const hd=`<span class="dh" title="Drag to move">⠿</span>`;
   if(p.k==='q'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} END Q${p.n}</div><div class="drive"><span>Drive ${dn}</span></div></div>`);return}if(p.k==='h'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="half">${hd} HALFTIME</div><div class="drive"><span>Drive ${dn}</span></div></div>`);return}
   if(p.k==='d'){dn++;HD(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}">`+`<div class="drive"><span>${hd} Drive ${dn}</span><span class="dendc">${p.end?esc2(DEND[p.end]||p.end):''}</span><span class="mut">drag to move</span></div></div>`);return}if(p.k==='x'){IT(`<div class="mk${SELMK===i?' sel':''}" data-mi="${i}"><div class="drive"><span>${hd} Timeout / no play</span></div></div>`);return}
-  if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;IT(playRow(p,i))});if(LOGDESC())grp.reverse();grp.forEach(x=>{h+=x.head+(LOGDESC()?x.items.slice().reverse():x.items).join('')})}
+  if(LOGF==='eff'&&eff(p)!=='Y')return;if(LOGF==='exp'&&expl(p)!=='Y')return;IT(playRow(p,i))});if(LOGDESC())grp.reverse();grp.forEach(x=>{h+=LOGDESC()?x.items.slice().reverse().join('')+x.head:x.head+x.items.join('')})}
  el.innerHTML=h;
  /* stay where you are: only jump to the bottom for a new play when you were already at the bottom; an opened play is scrolled into view */
  if(edit!==null||KEEPSCROLL){el.scrollTop=top;const sel=el.querySelector('.play.sel');if(sel){const r=sel.getBoundingClientRect(),b=el.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)sel.scrollIntoView({block:'nearest'})}}
