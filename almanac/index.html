@@ -1158,6 +1158,9 @@ function openOSetup(){
  ${(()=>{const T=(A.trash||[]).filter(x=>Date.now()-x.at<7*864e5);return T.length?`<div class="lab" style="margin-top:12px">Recently deleted (kept 7 days)</div><div id="trlist">${T.slice().reverse().map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${E(x.g.opp||'Game')}</b><div class="note">${x.g.plays.filter(p=>p.k==='p').length} plays · deleted ${new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${x.remote?' on another device':''}</div></div><button class="btn" data-rest="${E(x.g.id)}">Restore</button></div>`).join('')}</div>`:''})()}
  <button class="btn bad" id="skeep" style="margin-top:8px;width:100%">Delete all games except ${E(G().opp)}</button>${SIGNED?'':'<button class="btn" id="sdemo" style="margin-top:8px;width:100%">Add demo game</button>'}`;
  modal(`<div class="sp-head"><h3>Offense Setup</h3><span style="flex:1"></span><button class="btn" id="scancel">Cancel</button><button class="btn pri" id="ssave">Save</button></div><div class="sp-body">
+ <div class="sp-card"><div class="lab">All tools</div>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:0"><input type="checkbox" id="s_notips" ${window.NOTIPS&&NOTIPS.get()?'checked':''}> Hide all tips (the hint lines in every tool, offense and defense)</label>
+ </div>
  <div class="sp-card"><div class="lab">Players</div><p class="note">Your program's own letters. Each slot keeps its place on the field; change the letter your program uses.</p>
   <div class="lab">Wide receivers</div>${letRows('pWR',DW,'WR','pw')}<div class="lab">Tight ends</div>${letRows('pTE',DT,'TE','pt')}<div class="lab">Backs</div>${letRows('pRB',DR,'RB','pr')}
   <div class="lab" style="margin-top:10px">Passers (QB jersey numbers, comma-separated)</div><textarea id="s_passers" rows="1">${E((L.passers||[]).join(', '))}</textarea>
@@ -1185,7 +1188,6 @@ function openOSetup(){
   <label class="sp-on" style="display:flex;gap:8px"><input type="checkbox" id="s_mgr" ${L.startMgr?'checked':''}> Start in Manager mode (down, distance, ball, hash, run or pass, result, yards, players only)</label>
   <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_noc" ${L.startNochip?'checked':''}> Start with chip boxes hidden (type bar and predicted call only)</label>
   <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_pred" ${L.predOff?'':'checked'}> Show the predicted call from the opponent scout</label>
-  <label class="sp-on" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="s_notips" ${window.NOTIPS&&NOTIPS.get()?'checked':''}> Hide all tips (the hint lines in every tool, offense and defense)</label>
   <div class="sp-row" style="margin-top:10px"><span class="sp-k">Hash</span>${sel('s_hash',L.hashDef==='none'?'none':'prev',[['prev','Start from the previous play'],['none','Start blank']])}</div>
   <div class="sp-row"><span class="sp-k">FIB</span>${sel('s_fib',L.fibDef==='Y'?'Y':L.fibDef==='none'?'none':'N',[['N','Start on N'],['Y','Start on Y'],['none','Start blank']])}</div></div>
  <div class="sp-card"><div class="lab">Gameplan</div>
