@@ -50,7 +50,7 @@ main{padding:12px;max-width:1500px;margin:0 auto}
 #mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(720px,100%)}
 #mbox h3{margin:0 0 6px;font-size:17px}
 #toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:40;display:none}
-</style><link rel="stylesheet" href="../shared/fonts.css"></head><body>
+</style><link rel="stylesheet" href="../shared/fonts.css"><script src="../shared/notips.js"></script></head><body>
 <header><h1>Defensive Gameplan</h1><select id="psel"></select><button class="btn" id="newplan">+ Plan</button>
  <span class="mut">Their scout</span><select id="ssel"></select><span style="flex:1"></span>
  <button class="btn" id="top3" title="Replace the formations with their three most-played">Auto-fill top 3</button><button class="btn pri" id="addf">+ Formation</button><button class="btn bad" id="delplan">Delete plan</button></header>
@@ -198,7 +198,7 @@ function cellModal(bid,row,colId){const p=P(),b=p.blocks.find(x=>x.id===bid),col
  const L=()=>{const l=DV.lists();return col.type==='front'?l.fr.map(x=>x[0]+'|'+x[1]):col.type==='pressure'?l.press:l.cov};
  const lab=v=>col.type==='front'?v.split('|')[0]+(v.split('|')[1]?' '+v.split('|')[1]:''):v;
  const sel=()=>b.cells[k]||(b.cells[k]=[]);
- modal(`<h3>${esc(nice(b.form))} · ${esc(rw.label)} · ${esc(col.label)}</h3><div class="note" style="margin-bottom:8px">Tap to add in order (1 is your first choice, up to 4). Tap one you picked to remove it. Type to search; Enter picks the match, or adds a new word to the glossary.</div>
+ modal(`<h3>${esc(nice(b.form))} · ${esc(rw.label)} · ${esc(col.label)}</h3><div class="note tip" style="margin-bottom:8px">Tap to add in order (1 is your first choice, up to 4). Tap one you picked to remove it. Type to search; Enter picks the match, or adds a new word to the glossary.</div>
   <div class="lab">Picked</div><div class="chips" id="mp" style="margin-bottom:10px"></div>
   <input type="search" id="mq" placeholder="Search" autocomplete="off" autocapitalize="characters" style="width:100%;margin-bottom:8px"><div class="chips" id="mc"></div>
   <div style="margin-top:12px;text-align:right"><button class="btn pri" data-m="close">Done</button></div>`,()=>{

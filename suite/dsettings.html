@@ -29,7 +29,7 @@ main{padding:10px 12px;max-width:900px;margin:0 auto}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .err{color:var(--bad);font-size:13px;margin-top:8px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
-</style><link rel="stylesheet" href="../shared/fonts.css"></head><body>
+</style><link rel="stylesheet" href="../shared/fonts.css"><script src="../shared/notips.js"></script></head><body>
 <header><h1>Defensive Setup</h1><span style="flex:1"></span><span class="mut" id="meta"></span><button class="btn pri" id="done" style="display:none">Done</button></header>
 <main>
  <div class="card">
@@ -55,6 +55,7 @@ main{padding:10px 12px;max-width:900px;margin:0 auto}
   <label class="opt"><input type="checkbox" id="a_noc"><span><b>Start with chips hidden</b><br><span class="note">Only the situation, the type bar and the predicted call show. The Hide chips button on the entry screen brings them back.</span></span></label>
   <label class="opt"><input type="checkbox" id="a_pred"><span><b>Show the predicted call</b><br><span class="note">From this game and the opponent scout.</span></span></label>
   <label class="opt"><input type="checkbox" id="a_scoutall"><span><b>Always show the whole-opponent scout</b><br><span class="note">Off: the scout shows only until this game has 3 plays from the formation you typed, then the predicted call from this game takes over.</span></span></label>
+  <label class="opt"><input type="checkbox" id="a_notips"><span><b>Hide all tips</b><br><span class="note">Hides the hint lines in every tool, offense and defense. Turn off to see them again.</span></span></label>
   <div class="opt"><span style="min-width:60px;font-weight:600">Hash</span><select id="a_hash" style="background:#0e1822;border:1px solid var(--line);border-radius:6px;padding:8px"><option value="prev">Start from the previous play</option><option value="none">Start blank</option></select></div>
  </div>
  <div class="note">Letters must be different from each other. Changing a letter or a name does not lose anything: the position keeps its place in the glossary.</div>
@@ -68,9 +69,9 @@ const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));re
 const PROGRAM=SIGNED?(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})():'demo';
 /* Almanac starting choices (this device): the defensive almanac reads dalm_prefs */
 (function(){const g=id=>document.getElementById(id),rd=()=>{try{return JSON.parse(localStorage.getItem('dalm_prefs'))||{}}catch(e){return{}}};
- const init=()=>{const p=rd();g('a_noc').checked=!!p.startNochip;g('a_pred').checked=!p.predOff;g('a_scoutall').checked=!!p.scoutAll;g('a_hash').value=p.hashDef==='none'?'none':'prev';
-  const sv=()=>{try{localStorage.setItem('dalm_prefs',JSON.stringify({startNochip:g('a_noc').checked?1:0,predOff:g('a_pred').checked?0:1,scoutAll:g('a_scoutall').checked?1:0,hashDef:g('a_hash').value}));localStorage.removeItem('dalm_nochip')}catch(e){}};
-  ['a_noc','a_pred','a_scoutall','a_hash'].forEach(i=>g(i).addEventListener('change',sv))};
+ const init=()=>{const p=rd();g('a_noc').checked=!!p.startNochip;g('a_pred').checked=!p.predOff;g('a_scoutall').checked=!!p.scoutAll;g('a_notips').checked=NOTIPS.get();g('a_hash').value=p.hashDef==='none'?'none':'prev';
+  const sv=()=>{NOTIPS.set(g('a_notips').checked);try{localStorage.setItem('dalm_prefs',JSON.stringify({startNochip:g('a_noc').checked?1:0,predOff:g('a_pred').checked?0:1,scoutAll:g('a_scoutall').checked?1:0,hashDef:g('a_hash').value}));localStorage.removeItem('dalm_nochip')}catch(e){}};
+  ['a_noc','a_pred','a_scoutall','a_notips','a_hash'].forEach(i=>g(i).addEventListener('change',sv))};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 if(!SIGNED)DefVocab.demoGlossary(PROGRAM);
 const DCP=SIGNED&&PROGRAM==='deer-creek';const DV=DefVocab(PROGRAM,DCP);
