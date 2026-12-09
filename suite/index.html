@@ -154,8 +154,8 @@ const signedIn=()=>{try{const x=JSON.parse(localStorage.getItem('suite_sync'));r
 /* Defense tools: real pages signed in and in the demo (the demo has its own made-up opponent, game and plan). */
 const DTOOLS=[
  {id:'dalmanac',name:'Defensive Almanac',desc:'Sideline log, predicted call',src:'dalmanac.html'},
- {id:'dscout',name:'Offense Scout',desc:'Their tendencies by formation, down and distance',src:'dscout.html'},
- {id:'dgameplan',name:'Gameplan',desc:'Their favorites by formation, our front, pressure, coverage',src:'dgameplan.html'},
+ {id:'dscout',name:'Offensive Scout',desc:'Their Tendencies',src:'dscout.html'},
+ {id:'dgameplan',name:'Gameplan',desc:'Weekly grid, drawings, calls',src:'dgameplan.html'},
  {id:'glossary',name:'Glossary',desc:'Fronts, coverages, pressures',src:'glossary.html'},
  {id:'stats',name:'Stats',desc:'Schedule and defensive stats',src:'stats.html'}];
 let SIDE='O';try{SIDE=localStorage.getItem('suite_side')||'O'}catch(e){}
