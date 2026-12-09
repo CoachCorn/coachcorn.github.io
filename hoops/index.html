@@ -83,7 +83,7 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
         <div class="gbtns"><button id="reset">New game</button><button data-go="games" id="hGames">All games</button></div></div>
     </div>
   </div>
-  <div class="foot"><span>This device only · not syncing</span><button data-go="settings">Settings</button><span>Beta 3 · Dec 8, 2026</span></div>
+  <div class="foot"><span>This device only · not syncing</span><button data-go="settings">Settings</button><span class="ver">V0.0.004</span></div>
 </main>
 <div id="bar" hidden><button class="homeb" data-go="home">⌂ Home</button><b id="barT"></b></div>
 <style>
@@ -157,10 +157,7 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
 .five .st em{display:block;font-style:normal;font-size:11px;font-weight:600;line-height:1.15;white-space:nowrap}
 .five .st{align-items:start}
 .five .tips3 .sc span{font-size:11.5px;font-weight:400;line-height:1.15}
-.five button:not(.solo) .st{padding:1px 4px 0}
-.five button:not(.solo) .st b,.five button:not(.solo) .st i{display:inline}
-.five button:not(.solo) .st i{margin-left:2px}
-.five .solo .st{flex:1}.five .solo .st b{font-size:22px}
+.five .solo .st{flex:1}
 .five .sc{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1px 9px 3px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--acc) 7%,transparent);min-height:0}
 .five .sc span{display:block;font-size:13.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .five .warn{border:2px solid #d97706}.five .warn .pf{color:#d97706}
@@ -190,13 +187,8 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
 @media (orientation:landscape) and (max-height:740px){
   .five{gap:4px}
   .five .no{font-size:15px}.five .nm,.five .pf{font-size:11px}
-  .five button:not(.solo) .st{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px}
-  .five button:not(.solo) .st>span{white-space:nowrap}
-  .five button:not(.solo) .st b{font-size:13px}
-  .five button:not(.solo) .st em{display:inline;margin-left:3px;font-size:10px}
   .five .sc{padding-top:0;padding-bottom:0}
   .five .sc span,.five .tips3 .sc span{font-size:11.5px;line-height:1.15}
-  .five .solo .st b{font-size:17px}
 }
 #reb{grid-area:court;place-self:end center;margin-bottom:4px;z-index:2;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(36px,46px);gap:5px;padding:8px;background:var(--card,Canvas);border:2px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);max-height:100%;overflow:auto}
 #reb[hidden]{display:none}
@@ -208,18 +200,29 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
 #reb.clock h3,#reb.clock small{grid-column:1/-1}
 #reb.clock .skip{grid-column:span 2}
 @media (max-height:740px){#reb{grid-auto-rows:minmax(30px,40px);gap:3px;padding:5px}}
-/* with one or two scout tips there is room for full-size opponent numbers */
-@media (orientation:landscape) and (min-height:660px){
-  .five button:not(.solo):not(.tips3) .st{display:grid;grid-template-columns:repeat(3,1fr);align-items:start;padding:2px 4px 1px}
-  .five button:not(.solo):not(.tips3) .st b{display:block;font-size:25px;line-height:1.02}
-  .five button:not(.solo):not(.tips3) .st i{display:block;margin:0;font-size:10px}
-  .five button:not(.solo):not(.tips3) .st em{display:block;margin:0;font-size:12px}
-  .five button:not(.solo):not(.tips3) .sc span{font-size:14px;line-height:1.2}
+/* both teams get the same stat sizes; scout tips sit under a line, tip 1 left and tip 2 right */
+.five button .st b{font-size:25px;line-height:1.02}
+.five button .st i{font-size:10px}
+.five button .st em{font-size:12px}
+.five button:not(.solo) .st{padding:2px 4px 1px}
+.five .sc{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;align-items:stretch;padding:0}
+.five .sc span,.five .tips3 .sc span{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow:hidden;min-width:0;min-height:0;padding:1px 5px;font-size:13.5px;font-weight:600;line-height:1.15}
+.five .sc span:only-child,.five .sc span:nth-child(3){grid-column:1/-1}
+.five .sc span:nth-child(2){border-left:1px solid var(--line)}
+.five .sc span:nth-child(3){border-top:1px solid var(--line)}
+@media (orientation:landscape) and (max-height:740px){
+  .five button .st b{font-size:19px}
+  .five button .st em{font-size:11px}
+  .five .sc span,.five .tips3 .sc span{font-size:11.5px;line-height:1.1;padding:0 3px}
 }
-@media (orientation:landscape) and (max-height:659px){
-  .five button:not(.solo):not(.tips3) .st b{font-size:19px}
-  .five button:not(.solo):not(.tips3) .st i{font-size:10px}
-  .five button:not(.solo):not(.tips3) .st em{font-size:11px}
+/* three tips on a short screen: stats go on one line to make room */
+@media (orientation:landscape) and (max-height:860px){
+  .five button.tips3 .st{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px}
+  .five button.tips3 .st>span{white-space:nowrap}
+  .five button.tips3 .st b,.five button.tips3 .st i{display:inline}
+  .five button.tips3 .st i{margin-left:2px}
+  .five button.tips3 .st b{font-size:15px}
+  .five button.tips3 .st em{display:inline;margin-left:3px;font-size:10px}
 }
 </style>
 <div id="game" hidden>
@@ -276,7 +279,7 @@ th:first-child,td:first-child{text-align:left}
 textarea{width:100%}
 </style>
 <div id="more" class="view" data-view="settings" hidden>
-<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are a beta. Beta 3, Dec 8, 2026.</p>
+<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are a beta. <span class="ver"></span></p>
 <section><h2>Under points, show</h2><select id="shoot" aria-label="Shooting display"><option value="both">Makes/shots and %</option><option value="makes">Makes/shots</option><option value="pct">Shooting %</option></select><p class="note">Field goals only. Free throws are not included.</p></section>
 <section><h2>Quarter length</h2><select id="qlen" aria-label="Quarter length"><option value="8">8 minutes</option><option value="7">7 minutes</option><option value="6">6 minutes</option></select><p class="note">Used for minutes played. Overtime is 4 minutes. Applies to this game and new ones.</p></section>
 <section><h2>Buzzer</h2><select id="buzz" aria-label="Buzzer sound"><option value="on">Sound on</option><option value="off">Sound off</option></select> <button id="buzzTry">Hear it</button><p class="note">Plays when the game clock reaches 0:00. Turn it off if it could be mistaken for the gym horn.</p></section>
@@ -813,6 +816,8 @@ document.addEventListener('click',ev=>{
 });
 $('reset').onclick=$('newG2').onclick=newGame;
 $('r_us').value=S.rosters.us;$('r_them').value=S.rosters.them;render();scoutEditor();
+/* version: change it once, in the home footer */
+document.querySelectorAll('.ver').forEach(e=>e.textContent=document.querySelector('.foot .ver').textContent);
 </script>
 </body>
 </html>
