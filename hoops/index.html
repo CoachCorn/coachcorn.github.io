@@ -24,31 +24,122 @@ button:disabled{opacity:.4}
 </head>
 <body>
 <style>
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 8px 0;height:44px}
-#tabs button{min-height:38px;padding:2px;font-weight:700}
 [hidden]{display:none!important}
+#home{min-height:100vh;min-height:100dvh;color:#eef3f8;background:radial-gradient(circle at 75% 0,#1b5a73,transparent 55%),#0b1a2b;padding:18px 20px}
+.hh .k{letter-spacing:.35em;font-size:13px;font-weight:800;color:#b9c7d6}
+.hh h1{margin:0;font-size:clamp(26px,4.4vw,52px);font-weight:900;line-height:1.05;text-transform:uppercase}
+.hh h1 em{font-style:normal;color:#f2b632}
+.hh p{margin:4px 0 8px;color:#9fb0c2;font-size:14px}
+.pill{display:inline-block;border:1px solid #f2b632;color:#f2b632;border-radius:99px;padding:2px 11px;font-size:11px;font-weight:800;margin-right:6px}
+.hg{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:26px;margin-top:18px;align-items:start}
+@media (max-width:700px){.hg{grid-template-columns:1fr}}
+.tiles{display:grid;gap:10px}
+#home .tile{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:13px;text-align:left;background:#142436;color:#eef3f8;border:1px solid #26394f;border-left:3px solid #f2b632;border-radius:14px;padding:12px 16px;min-height:76px}
+#home .tile b{display:block;font-size:19px;letter-spacing:.03em}#home .tile small{display:block;color:#9fb0c2;font-size:13px}
+#home .tile:disabled{opacity:.45;border-left-color:#4a5b70}
+.ic{width:52px;height:52px;border-radius:12px;background:#0f1d2e;display:grid;place-items:center}
+.ar{font-size:22px;color:#9fb0c2}
+.photo{border:2px dashed #3a5470;border-radius:14px;height:180px;display:grid;place-items:center;color:#7f93a9;font-size:14px;margin-bottom:12px}
+.panel{background:#0f1f31;border:1px solid #26394f;border-radius:14px;padding:14px 16px}
+.panel .lbl{font-size:11px;letter-spacing:.1em;color:#9fb0c2;text-transform:uppercase}
+.panel h2{margin:3px 0 10px;font-size:24px}
+.cardsx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.cardsx>div{border:1px solid #26394f;border-radius:10px;padding:8px 12px}
+.cardsx b{display:block;font-size:20px}.cardsx small{color:#9fb0c2}
+#home .panel button,#home .foot button{background:#142436;color:#eef3f8;border-color:#3a5470;font-weight:700}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;color:#9fb0c2;font-size:13px}
+.foot button{margin-left:auto}
+#bar,.ghead{display:flex;align-items:center;gap:12px;background:#0b1a2b;color:#eef3f8;padding:4px 8px;min-width:0}
+#bar b{font-size:20px}
+.ghead{grid-area:head;margin:-8px -8px 0;justify-content:space-between}
+.ghead .hr{display:flex;gap:8px}
+#setupB{min-height:38px;padding:4px 12px;font-size:13px}
+#headOff,#headOn,#setupB{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
+#headOff{min-height:38px;padding:4px 12px;font-size:13px}
+#game.nohead .ghead{display:none}
+button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800;background:var(--brand);color:#fff;border-color:var(--brand)}
+:root{--brand:#1d4ed8}
 .view{max-width:900px;margin:auto;padding:8px;display:grid;gap:10px}
 .view section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
 .view h2{font-size:15px;margin:0 0 6px}
+#full{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bad);color:#fff;text-align:center;padding:8px;font-weight:700}
+.gbtns{display:flex;gap:8px;flex-wrap:wrap}
+.gm{display:grid;grid-template-columns:70px 1fr auto auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.gm .d{color:var(--mute);font-size:13px}
+.gm.on b{color:var(--acc)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .card{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:5px}
 .card input{width:100%}
 </style>
-<nav id="tabs"><button data-tab="chart" aria-pressed="true">Shot Chart</button><button data-tab="scout" aria-pressed="false">Scouting</button><button disabled>Film Room</button><button data-tab="stats" aria-pressed="false">Stats</button></nav>
+<div id="full" role="alert" hidden>Not saving: this device's storage for the app is full. Delete an old game.</div>
+<main id="home">
+  <header class="hh"><div class="k">KDNCE</div><h1 id="hName"></h1><p id="hDate"></p><span class="pill">BASKETBALL</span><span class="pill">BETA</span></header>
+  <div class="hg">
+    <nav class="tiles"><button class="tile" data-go="chart"><span class="ic" style="color:#4aa3ff"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg></span><span><b>SHOT CHART</b><small>Live game, fouls, timeouts, subs</small></span><span class="ar">›</span></button><button class="tile" data-go="scout"><span class="ic" style="color:#a78bfa"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><span><b>SCOUTING</b><small>Opponent roster and player tips</small></span><span class="ar">›</span></button><button class="tile" disabled><span class="ic" style="color:#34d399"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/></svg></span><span><b>FILM ROOM</b><small>Coming later</small></span><span class="ar">›</span></button><button class="tile" data-go="stats"><span class="ic" style="color:#f87171"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/></svg></span><span><b>STATS</b><small>Box score and play log</small></span><span class="ar">›</span></button></nav>
+    <div>
+      <div class="photo">Team photos go here</div>
+      <div class="panel"><div class="lbl" id="hLbl">This game</div><h2 id="hOpp"></h2>
+        <div class="cardsx"><div><span class="lbl">Score and shooting</span><b id="hScore"></b><small id="hFg"></small></div><div><span class="lbl">Scout</span><b id="hScout"></b><small>players with tips</small></div></div>
+        <div class="gbtns"><button id="reset">New game</button><button data-go="games" id="hGames">All games</button></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>This device only · not syncing</span><button data-go="settings">Settings</button><span>Beta 2 · Dec 8, 2026</span></div>
+</main>
+<div id="bar" hidden><button class="homeb" data-go="home">⌂ Home</button><b id="barT"></b></div>
 <style>
-#game{height:calc(100vh - 44px);height:calc(100dvh - 44px);min-height:560px;display:grid;gap:6px;padding:8px;grid-template-columns:minmax(150px,1.15fr) minmax(0,3.8fr) minmax(150px,1.15fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top top" "strip strip strip" "us court them" "benchus subs benchthem"}
-.top{grid-area:top;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.tol{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:2px 4px 4px;text-align:center;font-size:12px;min-width:0}
-.tol>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tol>div{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.top .tol button{min-height:40px;padding:1px;font-size:11px;line-height:1.1;border:2px solid var(--acc)}
-.top .tol button b{font-size:15px}
-.top button{min-height:48px;font-size:12px;padding:4px}.top b{display:block;font-size:18px}
-.strip{grid-area:strip;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
-.strip button{min-height:36px;padding:4px 10px}
-#score{font-size:19px;font-weight:700;margin:0 6px;max-width:100%}
-.top button{overflow-wrap:anywhere;line-height:1.2}
-#court{grid-area:court;width:100%;height:100%;min-height:0;touch-action:manipulation}
+#game{height:100vh;height:100dvh;min-height:560px;display:grid;gap:6px;padding:8px;grid-template-columns:minmax(150px,1.15fr) minmax(0,3.8fr) minmax(150px,1.15fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head head" "us court them" "benchus subs benchthem"}
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end;width:min(860px,100%)}
+.strip button{min-height:36px;padding:4px 8px;white-space:nowrap}
+.strip .sl,.strip .sr{display:flex;gap:6px;padding-bottom:5px}.strip .sr{justify-content:flex-end}
+#clockTab{display:flex;gap:5px;align-items:center;background:#07090c;color:#fff;border:3px solid #39404c;border-bottom:0;border-radius:12px 12px 0 0;padding:4px 8px 3px;margin-bottom:-3px;position:relative;z-index:1}
+#clockTab button{background:transparent;color:inherit;border:1px solid #39404c}
+#per{font-weight:800;font-size:14px;letter-spacing:.1em;min-width:52px;text-transform:uppercase}
+#clock{display:flex;align-items:center;justify-content:center;gap:3px;min-width:112px}
+#clockTab svg{display:block;overflow:visible;transform:skewX(-5deg);height:24px}
+#clockTab svg path{stroke:#ff5a4d;stroke-width:2.2;stroke-linecap:round;fill:none}
+#clockTab svg path.off{stroke:#26100e}
+#clock .co{width:5px;height:24px;background:radial-gradient(circle at 50% 30%,#ff5a4d 2.2px,transparent 2.6px),radial-gradient(circle at 50% 70%,#ff5a4d 2.2px,transparent 2.6px)}
+#clock .go{font-size:10px;color:#9aa2ae;margin-left:2px;width:10px}
+#clockTab #clock[aria-pressed=true]{border-color:#ff5a4d}
+#clockSet{width:30px;color:#9aa2ae!important}
+#mid{grid-area:court;display:flex;flex-direction:column;min-width:0;min-height:0}
+#sb{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+#board{container-type:inline-size;display:grid;grid-template-columns:minmax(136px,.8fr) minmax(0,1fr) auto minmax(0,1fr) minmax(136px,.8fr);gap:0 6px;align-items:stretch;width:min(860px,100%);background:#07090c;color:#fff;border:3px solid #39404c;border-radius:12px;padding:5px 6px;box-shadow:inset 0 0 18px rgba(255,255,255,.06)}
+#board button{background:transparent;color:inherit;border:1px solid #39404c;min-height:0}
+/* team colours on the scoreboard; per-program branding can override these */
+#board{--us60:#fff;--us30:#4aa3ff;--them60:#ff5a4d;--them30:#ffd23f}
+#board .wing{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0}
+#board .wing.us{--d60:var(--us60);--d30:var(--us30)}
+#board .wing.them{--d60:var(--them60);--d30:var(--them30)}
+#board .tos{display:flex;flex-direction:column;align-items:center;gap:0}
+#board .tos>i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#9aa2ae}
+#board .tos{width:100%}#board .tos>div{display:flex;justify-content:center;width:100%;min-width:0}
+#board .tos button{display:flex;align-items:center;justify-content:center;flex:0 1 26px;min-width:0;height:38px;padding:0;border:0}
+#board .tos button span{width:15px;height:15px;border-radius:50%;border:2px solid var(--c);background:var(--c)}
+#board .tos button.used span{background:transparent;opacity:.28}
+#board .tos button:disabled{opacity:1}
+#board .tos .t60{--c:var(--d60)}#board .tos .t30{--c:var(--d30)}
+#board .fl{display:flex;align-items:center;gap:5px;height:22px}
+#board .fl i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.12em;color:#9aa2ae}
+#board .fl b{font-size:21px;color:#ffb52e;font-variant-numeric:tabular-nums;min-width:14px;text-align:center}
+#board .fl em{font-style:normal;font-size:8px;font-weight:800;letter-spacing:.06em;background:var(--bad);color:#fff;border-radius:4px;padding:2px 3px}
+#board .fl em:empty{display:none}
+#board .teamb.us .tn{color:var(--us60)}#board .teamb.them .tn{color:var(--them60)}
+#board .teamb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;padding:0;min-width:0}
+#board .tn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:clamp(11px,2cqw,17px)}
+#board .pts{display:flex;gap:5px}
+#board svg{display:block;overflow:visible;transform:skewX(-5deg)}
+#board svg path{stroke:#ffb52e;stroke-width:2.2;stroke-linecap:round;fill:none}
+#board svg path.off{stroke:#241d10}
+#board .pts svg{height:clamp(30px,6vh,56px)}
+#board #poss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:74px;padding:2px}
+#poss b{font-size:34px;line-height:1;color:#ffb52e}
+#poss i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;color:#9aa2ae}
+#toast{grid-area:court;align-self:end;justify-self:center;z-index:3;display:flex;align-items:center;gap:10px;background:#07090c;color:#fff;border:1px solid #39404c;border-radius:10px;padding:4px 6px 4px 12px;margin-bottom:8px;font-weight:700;font-size:13px}
+#toast[hidden]{display:none}
+#toast button{min-height:34px;background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (max-height:740px){#board{padding:2px 6px}#board .tos button{height:30px}#board .tos button span{width:13px;height:13px}#board .wing{gap:2px}#board .fl{height:17px}#board .fl b{font-size:16px}#board .pts svg{height:28px}#poss b{font-size:26px}.strip button{min-height:30px}#clockTab{padding:2px 8px 1px}#clockTab svg,#clock .co{height:19px}.strip .sl,.strip .sr{padding-bottom:3px}}
+#court{display:block;width:100%;height:auto;aspect-ratio:85/54;flex:0 1 auto;min-height:0;touch-action:manipulation}
 #court .floorbg{fill:var(--court)}
 #court .l{fill:none;stroke:var(--mute);stroke-width:.25}
 #court text{fill:var(--mute);font-size:1.9px;font-weight:600;text-anchor:middle}
@@ -79,14 +170,16 @@ button:disabled{opacity:.4}
 .bench{min-width:0}
 .bench button{width:44px;height:44px;border-radius:50%;padding:0;font-weight:700}
 #subs{grid-area:subs;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px}
-#game{grid-template-areas:"top top top" "strip strip strip" "us court them" "us bench them"}
+#game{grid-template-areas:"head head head" "us court them" "us bench them"}
 .benches{grid-area:bench;display:grid;grid-template-columns:1fr minmax(90px,.35fr) 1fr;gap:8px}
 #b_us,#b_them,#subs{grid-area:auto}
+#b_us.many button,#b_them.many button{width:34px!important;height:34px!important;min-width:0;min-height:0!important;padding:0;font-size:13px}
+#b_us.many,#b_them.many{gap:4px}
+.benches .add{border-style:dashed;color:var(--mute)}
 @media (orientation:portrait){
-  #game{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-template-areas:"top top" "strip strip" "court court" "us them" "bench bench"}
+  #game{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-template-areas:"head head" "court court" "us them" "bench bench"}
   #court{height:auto;aspect-ratio:85/54}
   .five button{min-height:64px}
-  .top button{font-size:11px}
 }
 /* short screens, mostly laptops: tighten the boxes so scout tips fit */
 @media (orientation:landscape) and (max-height:740px){
@@ -100,11 +193,32 @@ button:disabled{opacity:.4}
   .five .sc span,.five .tips3 .sc span{font-size:11.5px;line-height:1.15}
   .five .solo .st b{font-size:17px}
 }
+#reb{grid-area:court;place-self:end center;margin-bottom:4px;z-index:2;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(36px,46px);gap:5px;padding:8px;background:var(--card,Canvas);border:2px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);max-height:100%;overflow:auto}
+#reb[hidden]{display:none}
+#reb h3{grid-column:1/-1;margin:0;font-size:16px;text-align:center;align-self:center}
+#reb small{text-align:center;color:var(--mute);font-weight:600;font-size:11px;line-height:1.15;align-self:center;overflow:hidden}
+#reb button{padding:2px;font-weight:800;font-size:19px}
+#reb button.f{font-size:14px;font-weight:600}
+#reb.clock{grid-template-columns:repeat(3,1fr)}
+#reb.clock h3,#reb.clock small{grid-column:1/-1}
+#reb.clock .skip{grid-column:span 2}
+@media (max-height:740px){#reb{grid-auto-rows:minmax(30px,40px);gap:3px;padding:5px}}
 </style>
-<div id="game">
-  <div class="top"><div class="tol" id="tol_us"></div><button id="fouls_us" disabled style="opacity:1"></button><button id="poss"></button><button id="fouls_them" disabled style="opacity:1"></button><div class="tol" id="tol_them"></div></div>
-  <div class="strip"><span id="quarters" class="row"></span><button id="score" title="Change team names"></button><button id="ends">⇄ Swap ends</button><button id="undo">Undo</button><button id="hide"></button></div>
+<div id="game" hidden>
+  <div class="ghead"><button class="homeb" data-go="home">⌂ Home</button><span class="hr"><button id="setupB">Game setup</button><button id="headOff">Hide header ▴</button></span></div>
+  <div id="reb" hidden></div>
+  <div id="toast" role="status" hidden></div>
   <div class="five" id="f_us"></div>
+  <div id="mid"><div id="sb"><div class="strip"><div class="sl"><button id="ends">⇄ Swap ends</button><button id="hide"></button></div>
+    <div id="clockTab"><button id="per" title="Change quarter"></button><button id="clock"></button><button id="clockSet" aria-label="Set the clock">✎</button></div>
+    <div class="sr"><button id="undo">Undo</button><button id="headOn" hidden>▾ Header</button></div></div>
+  <div id="board">
+    <div class="wing us"><div id="tol_us" class="tos"></div><div id="fouls_us" class="fl"></div></div>
+    <button id="score" class="teamb us" title="Change team names"></button>
+    <button id="poss" title="Flip possession"></button>
+    <button id="score2" class="teamb them" title="Change team names"></button>
+    <div class="wing them"><div id="tol_them" class="tos"></div><div id="fouls_them" class="fl"></div></div>
+  </div></div>
   <svg id="court" viewBox="-0.5 -0.5 85 54" role="img" aria-label="Full court. Tap where the shot was taken.">
     <rect class="floorbg" x="0" y="0" width="84" height="50"/>
     <g id="half"><rect class="l" x="0" y="19" width="19" height="12"/><circle class="l" cx="19" cy="25" r="6"/><path class="l" d="M0 5.25H5.25A19.75 19.75 0 0 1 5.25 44.75H0"/><path class="l" d="M4 22V28"/><circle class="l" cx="5.25" cy="25" r=".75"/></g>
@@ -112,18 +226,26 @@ button:disabled{opacity:.4}
     <rect class="l" x="0" y="0" width="84" height="50"/><path class="l" d="M42 0V50"/><circle class="l" cx="42" cy="25" r="6"/>
     <text id="endL" x="21" y="52.8"></text><text id="endR" x="63" y="52.8"></text>
     <g id="marks"></g>
-  </svg>
+  </svg></div>
   <div class="five" id="f_them"></div>
   <div class="benches"><div class="bench" id="b_us"></div><div id="subs"></div><div class="bench" id="b_them"></div></div>
 </div>
 
 <style>
-#sheet{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:12px;width:min(520px,94vw);max-height:92vh}
+#sheet{overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:12px;width:min(520px,94vw);max-height:92vh}
 #sheet::backdrop{background:#0008}
 #sheet h2{margin:0 0 8px;font-size:17px}
+#sheet.wide{width:min(760px,96vw)}
+#sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#sheet .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+#sheet input,#sheet textarea{width:100%}
+#sheet textarea{height:104px;resize:vertical}
+#sheet .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+#sheet .chips button{min-width:44px;min-height:40px;padding:2px 6px}
 .pick{display:grid;grid-template-columns:1fr 100px 100px;gap:6px;align-items:center;margin-bottom:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-#sheet button{min-height:52px;font-weight:600}
+#sheet p{font-size:13px;color:var(--mute)}
+#sheet button{min-height:46px;font-weight:600}
 .mk{border:2px solid var(--good)}.ms{border:2px solid var(--bad)}
 </style>
 <dialog id="sheet"></dialog>
@@ -135,13 +257,18 @@ th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;white
 th:first-child,td:first-child{text-align:left}
 textarea{width:100%}
 </style>
-<div id="more" class="view" data-view="chart">
-<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are not tracked. Beta 1, Dec 8, 2026.</p>
+<div id="more" class="view" data-view="settings" hidden>
+<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are a beta. Beta 2, Dec 8, 2026.</p>
 <section><h2>Under points, show</h2><select id="shoot" aria-label="Shooting display"><option value="both">Makes/shots and %</option><option value="makes">Makes/shots</option><option value="pct">Shooting %</option></select><p class="note">Field goals only. Free throws are not included.</p></section>
+<section><h2>Quarter length</h2><select id="qlen" aria-label="Quarter length"><option value="8">8 minutes</option><option value="7">7 minutes</option><option value="6">6 minutes</option></select><p class="note">Used for minutes played. Overtime is 4 minutes. Applies to this game and new ones.</p></section>
 <section><h2>Number of scouting tips</h2><select id="tips" aria-label="Number of scouting tips"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="note">How many of each player's notes show on the Shot Chart, starting from the first.</p></section>
 <section><h2>Your roster (number, space, name)</h2><div class="row" style="margin-bottom:6px"><label style="border:2px solid var(--acc);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer">Load roster file<input type="file" accept=".xlsx,.xls,.csv" data-load="us" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="note" id="msg_us" aria-live="polite">Excel or CSV with number and name columns.</span></div><textarea id="r_us" rows="7" aria-label="Your roster"></textarea>
-  <div class="row"><button id="saveR">Save roster</button><button id="reset">New game</button></div>
-  <p class="note">The first five listed start. New game clears the stats, opponent name and scout notes.</p></section>
+  <div class="row"><button id="saveR">Save roster</button></div>
+  <p class="note">The first five listed start. New game, on the home screen, clears the stats, opponent name and scout notes.</p></section>
+</div>
+<div class="view" data-view="games" hidden>
+  <section><div class="row"><button id="newG2">New game</button></div><div id="gameList"></div>
+  <p class="note">Games are saved on this device only. Clearing the browser's data erases them. Open a game to see its shot chart, scouting and stats.</p></section>
 </div>
 <div class="view" data-view="scout" hidden>
 <section><h2>This week's opponent</h2><input id="oppName" style="width:100%" placeholder="Opponent name" aria-label="Opponent name"></section>
@@ -151,10 +278,12 @@ textarea{width:100%}
 <div class="view" data-view="stats" hidden>
 <section><h2>Box score</h2>
   <div class="row"><select id="fq" aria-label="Filter by quarter"></select><select id="ft" aria-label="Box score team"></select><button id="copy">Copy box score</button></div>
-  <div class="scroll"><table><thead><tr><th>Player</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>OREB</th><th>DREB</th><th>AST</th><th>PF</th></tr></thead><tbody id="box"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>OREB</th><th>DREB</th><th>AST</th><th>PF</th></tr></thead><tbody id="box"></tbody></table></div>
+  <p class="note" id="minNote"></p>
   <textarea id="out" hidden rows="8" readonly></textarea>
-  <p class="note">The quarter filter also changes which shots show on the Shot Chart.</p></section>
-<section><h2>Play log</h2><div class="scroll"><table><tbody id="log"></tbody></table></div></section>
+  <p class="note">The quarter filter applies to this box score only. The Shot Chart always shows the whole game.</p></section>
+<section><h2>Who started each quarter</h2><div class="scroll"><table><thead><tr><th>Qtr</th><th id="sq_us"></th><th id="sq_them"></th></tr></thead><tbody id="starters"></tbody></table></div></section>
+  <section><h2>Play log</h2><div class="scroll"><table><tbody id="log"></tbody></table></div></section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -173,6 +302,13 @@ try{
   }
 }catch(e){}
 let spot=null,shotTeam='us',benchPick=null;
+// saved games: the open game lives at the top of S, the others in S.games
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+S.games=S.games||[];S.gid=S.gid||newId();S.date=S.date||today();
+if(S.base===undefined)S.base=S.rosters.us;
+// minutes: who was on the floor when each quarter began, plus the clock at each sub
+S.subs=S.subs||[];S.start=S.start||{};S.final=!!S.final;S.qlen=S.qlen||8;S.qbase=S.qbase||S.qlen;
 S.names=S.names||{us:'Deer Creek',them:''};
 const SAMPLE_SCOUT={20:["Don't leave open",'Force left','Pressure dribble'],21:['Box out every shot','No middle drives',''],22:['Sag off, poor shooter','Help off her',''],23:['Run her off the 3','Force left',''],24:['Front the post','Make her go left','']};
 S.scout=S.scout||JSON.parse(JSON.stringify(SAMPLE_SCOUT));
@@ -201,7 +337,7 @@ async function loadRoster(t,file){
     const wb=csv?XLSX.read(await file.text(),{type:'string',raw:true}):XLSX.read(await file.arrayBuffer(),{type:'array'});
     const lines=parseRoster(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));
     if(!lines.length){msg.textContent='No jersey numbers found. The roster was not changed.';return}
-    S.rosters[t]=lines.join('\n');
+    S.rosters[t]=lines.join('\n');if(t==='us')S.base=S.rosters.us;S.hist=[];rebFor=null;
     if(!S.events.some(e=>e.t===t))S.floor[t]=[];
     if(t==='them'&&JSON.stringify(S.scout)===JSON.stringify(SAMPLE_SCOUT))S.scout={};
     $('r_'+t).value=S.rosters[t];save();render();scoutEditor();
@@ -213,8 +349,81 @@ function scoutEditor(){
   $('scoutEdit').innerHTML=players('them').map(p=>`<div class="card"><b>#${p.id} ${esc(p.name)}</b>${[0,1,2].map(i=>`<input maxlength="22" data-sid="${p.id}" data-si="${i}" value="${esc((S.scout[p.id]||[])[i]||'')}" placeholder="Note ${i+1}" aria-label="Number ${p.id} note ${i+1}">`).join('')}</div>`).join('');
   $('oppName').value=S.names.them;
 }
-function namesSheet(){
-  open(`<h2>Who is playing?</h2><p><label>Your program<br><input id="n_us" style="width:100%" value="${esc(S.names.us)}"></label></p><p><label>Opponent<br><input id="n_them" style="width:100%" value="${esc(S.names.them)}" placeholder="This week's opponent"></label></p><div class="grid"><button data-names style="grid-column:1/-1">Save</button></div>`);
+// rosters typed as "num name" per line; a run of bare numbers on one line is split up
+const rosterLines=text=>text.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).flatMap(x=>/^[#\d\s]+$/.test(x)?x.replace(/#/g,' ').trim().split(/\s+/):[x.replace(/^#\s*/,'')]).filter(x=>/^\d{1,2}(\s|$)/.test(x));
+const uniq=lines=>{const seen=new Set();return lines.filter(l=>{const n=l.match(/^\d+/)[0];return !seen.has(n)&&seen.add(n)})};
+let pick=null; // starting fives chosen in the setup window
+function setupSheet(){
+  const started=S.events.length||S.subs.length;
+  pick={us:[...floor('us')],them:S.rosters.them===opp?[]:[...floor('them')]}; // placeholder numbers are not real starters
+  const field=(id,label,val,extra='')=>`<p><label>${label}<br><input id="${id}" value="${esc(val)}" ${extra}></label></p>`;
+  const box=(t,label)=>`<div><p><label>${label}<br><textarea id="g_${t}" data-g="${t}" placeholder="One per line: 3 Smith&#10;or just numbers: 3, 5, 10">${esc(t==='them'&&S.rosters.them===opp?'':S.rosters[t])}</textarea></label></p>${started?'':`<p style="margin:0 0 4px">Starters <span id="n5_${t}"></span></p><div class="chips" id="st_${t}"></div>`}</div>`;
+  sheet.classList.add('wide');
+  open(`<h2>Game setup</h2><div class="three">${field('n_us','Your program',S.names.us)}${field('n_them','Opponent',S.names.them,'placeholder="This week\'s opponent"')}${field('n_date','Game date',S.date,'type="date"')}</div><div class="two">${box('us','Your players')}${box('them','Opponent players')}</div>${started?'<p>The game has started. Use subs on the bench to change who is on the floor.</p>':''}<div class="grid"><button data-names style="grid-column:1/-1">Save</button></div>`);
+  if(!started){chips('us');chips('them')}
+}
+const setupIds=t=>{const l=uniq(rosterLines($('g_'+t).value));return (l.length?l:S.rosters[t].split('\n')).map(x=>x.trim().match(/^\d+/)?.[0]).filter(Boolean)};
+function chips(t){
+  if(!$('st_'+t))return;
+  const ids=setupIds(t);
+  pick[t]=pick[t].filter(i=>ids.includes(i));
+  $('st_'+t).innerHTML=ids.map(i=>`<button data-starter="${i}" data-t="${t}" aria-pressed="${pick[t].includes(i)}">${i}</button>`).join('');
+  $('n5_'+t).textContent='('+pick[t].length+' of 5, everyone else is a reserve)';
+}
+document.addEventListener('input',ev=>{const t=ev.target.dataset.g;if(t){const ids=setupIds(t);pick[t]=pick[t].filter(i=>ids.includes(i));ids.forEach(i=>{if(pick[t].length<5&&!pick[t].includes(i))pick[t].push(i)});chips(t)}});
+function saveSetup(){
+  const started=S.events.length||S.subs.length;
+  S.names={us:$('n_us').value,them:$('n_them').value};S.date=$('n_date').value||S.date;
+  ['us','them'].forEach(t=>{
+    const lines=uniq(rosterLines($('g_'+t).value));
+    if(!lines.length)return;
+    const text=lines.join('\n');
+    if(text!==S.rosters[t]){S.rosters[t]=text;if(t==='us')S.base=text;else if(JSON.stringify(S.scout)===JSON.stringify(SAMPLE_SCOUT))S.scout={};S.hist=[]}
+  });
+  if(!started){S.floor={us:[...pick.us],them:[...pick.them]}}
+  carryOver();$('oppName').value=S.names.them;$('r_us').value=S.rosters.us;$('r_them').value=S.rosters.them;rebFor=benchPick=null;
+  save();render();scoutEditor();
+}
+// shown when moving to a quarter that has not begun: who is starting it
+function lineupSheet(){
+  pick={us:[...floor('us')],them:[...floor('them')]};
+  open(`<h2>Who starts ${S.q}?</h2><div class="two">${['us','them'].map(t=>`<div><p style="margin:0 0 4px">${esc(teamName(t))} <span id="n5_${t}"></span></p><div class="chips" id="st_${t}"></div></div>`).join('')}</div><div class="grid"><button data-lineup style="grid-column:1/-1">Start ${S.q}</button></div>`);
+  sheet.classList.add('wide');lineChips();
+}
+function lineChips(){
+  let ready=true;
+  ['us','them'].forEach(t=>{
+    const all=players(t);
+    $('st_'+t).innerHTML=all.map(p=>`<button data-line="${p.id}" data-t="${t}" aria-pressed="${pick[t].includes(p.id)}" title="${esc(p.name)}" ${stats(of(t,p.id)).foul>=5?'disabled':''}>${p.id}</button>`).join('');
+    $('n5_'+t).textContent='('+pick[t].length+' of 5)';
+    if(pick[t].length<Math.min(5,all.length))ready=false;
+  });
+  sheet.querySelector('[data-lineup]').disabled=!ready;
+}
+function startersTable(){
+  const five=(q,t)=>S.start[q]?startFive(q,t).map(i=>'#'+i).join('  '):'';
+  const rows=QS.filter(q=>S.start[q]);
+  return rows.length?rows.map(q=>`<tr><td>${q}</td><td>${esc(five(q,'us'))}</td><td>${esc(five(q,'them'))}</td></tr>`).join(''):'<tr><td colspan="3">Nothing logged yet.</td></tr>';
+}
+// the five on the floor when the quarter began, including any change made with the clock still full
+function startFive(q,t){
+  const five=[...S.start[q][t]];
+  S.subs.forEach(x=>{if(x.q===q&&x.t===t&&x.left!==null&&x.left>=quarterLen(q)){const i=five.indexOf(x.out);if(i>=0)five[i]=x.in}});
+  return five.sort((a,b)=>a-b);
+}
+function addSheet(t){
+  open(`<h2>Add a ${esc(teamName(t))} player</h2><div class="two"><p><label>Number<br><input id="a_num" inputmode="numeric" maxlength="2"></label></p><p><label>Name (optional)<br><input id="a_name"></label></p></div><p id="a_msg" role="status"></p><div class="grid"><button data-addsave="${t}" style="grid-column:1/-1">Add to bench</button></div>`);
+  $('a_num').focus();
+}
+function addPlayer(t){
+  const n=$('a_num').value.trim().replace(/^#/,''),name=$('a_name').value.trim();
+  if(!/^\d{1,2}$/.test(n))return $('a_msg').textContent='Enter a jersey number, 0 to 99.';
+  if(players(t).some(p=>p.id===n))return $('a_msg').textContent='#'+n+' is already on the roster.';
+  const line=(n+' '+name).trim();
+  floor(t); // fix who is on the floor before the list changes
+  S.rosters[t]=(S.rosters[t].trim()+'\n'+line).trim();
+  if(t==='us'&&!rosterLines(S.base).some(l=>l.match(/^\d+/)[0]===n))S.base=(S.base.trim()+'\n'+line).trim();
+  $('r_'+t).value=S.rosters[t];sheet.close();save();render();scoutEditor();
 }
 if(S.usRight===undefined)S.usRight=true;
 const other=t=>t==='us'?'them':'us';
@@ -223,7 +432,10 @@ const attacksRight=t=>((t==='us')===S.usRight)!==(QS.indexOf(S.q)>=2);
 const onCourt=e=>attacksRight(e.t)?[84-e.y,e.x]:[e.y,50-e.x];
 const $=id=>document.getElementById(id),sheet=$('sheet');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{
+  try{localStorage.setItem(KEY,JSON.stringify(S));$('full').hidden=true}
+  catch(e){try{S.hist=[];localStorage.setItem(KEY,JSON.stringify(S));$('full').hidden=true}catch(e2){$('full').hidden=false}}
+};
 const teamName=t=>(S.names[t]||'').trim()||(t==='us'?'Deer Creek':'Opponent');
 function players(t){
   const list=S.rosters[t].split('\n').map(l=>l.trim().match(/^(\d+)\s*(.*)$/)).filter(Boolean).map(m=>({id:m[1],name:m[2]}));
@@ -254,25 +466,106 @@ function timeouts(t){
   const ot=Math.max(0,QS.indexOf(S.q)-3),n=k=>of(t).filter(e=>e.k===k).length;
   return {full:3+ot-n('to60'),short:2-n('to30')};
 }
-function add(e){S.events.push({q:S.q,...e});save();render()}
-function open(html){sheet.innerHTML=html+'<button data-close style="width:100%">Cancel</button>';sheet.showModal()}
+let rebFor=null; // team that just missed
+function sizeReb(){const m=$('court').getScreenCTM();if(m)$('reb').style.width=Math.max(150,Math.min(300,m.a*32))+'px'}
+addEventListener('resize',()=>{if(!$('reb').hidden)sizeReb()});
+function snap(){S.hist=(S.hist||[]).slice(-29);S.hist.push(JSON.stringify({events:S.events,floor:S.floor,poss:S.poss,subs:S.subs,start:S.start,final:S.final}))}
+S.clocks=S.clocks||{};
+const clockOf=q=>S.clocks[q]||{left:quarterLen(q)*60,at:null,used:false};
+const secsLeft=(q=S.q)=>{const c=clockOf(q);return Math.max(0,c.at?c.left-(Date.now()-c.at)/1000:c.left)};
+const fmt=sec=>{const n=Math.ceil(sec-1e-6);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+function setClock(left,running){const c=clockOf(S.q);S.clocks[S.q]={left,at:running&&left>0?Date.now():null,used:c.used||running||left!==quarterLen(S.q)*60};save();drawClock()}
+const stopClock=()=>{if(clockOf(S.q).at)setClock(secsLeft(),false)};
+function drawClock(){
+  const c=clockOf(S.q),sec=secsLeft(),run=!!c.at&&sec>0,t=fmt(sec);
+  $('clock').innerHTML=[...t].map(ch=>ch===':'?'<span class="co"></span>':digit(+ch)).join('')+`<span class="go">${run?'❚❚':'▶'}</span>`;
+  $('clock').setAttribute('aria-pressed',run);$('clock').setAttribute('aria-label',`Game clock ${t}. Tap to ${run?'stop':'start'}`);
+}
+setInterval(()=>{const c=clockOf(S.q);if(!c.at)return;if(secsLeft()<=0)setClock(0,false);else drawClock()},200);
+function clockSheet(){
+  const b=(d,txt)=>`<button data-adj="${d}">${txt}</button>`;
+  open(`<h2>Set the clock: <span id="adjNow">${fmt(secsLeft())}</span></h2><div class="grid">${b(60,'+1:00')}${b(-60,'−1:00')}${b(10,'+0:10')}${b(-10,'−0:10')}${b(1,'+0:01')}${b(-1,'−0:01')}<button data-adj="reset" style="grid-column:1/-1">Reset to ${quarterLen(S.q)}:00</button></div>`);
+}
+function quarterSheet(){
+  open(`<h2>Quarter</h2><div class="grid">${QS.map(q=>`<button data-q="${q}" aria-pressed="${!S.final&&q===S.q}">${q}</button>`).join('')}<button data-final aria-pressed="${S.final}" style="grid-column:1/-1">Final</button></div>`);
+}
+let toastT;
+function toast(list){
+  clearTimeout(toastT);
+  $('toast').innerHTML=`<span>${esc(list.map(x=>`#${x.in} for #${x.out}`).join(', '))} at ${fmt(list[0].left*60)}</span><button data-retime>Change</button>`;
+  $('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,6000);
+}
+let lastAuto=[];
+function touch(){if(!S.start[S.q])S.start[S.q]={us:[...floor('us')],them:[...floor('them')]}}
+const quarterLen=q=>QS.indexOf(q)<4?S.qlen:4;
+const waiting=()=>S.subs.filter(x=>x.wait);
+const dropWaiting=()=>waiting().forEach(x=>x.wait=false);
+function sub(t,out,into){
+  const f=floor(t);snap();
+  // before anything is logged in a quarter, this is just setting who starts it
+  if(S.start[S.q]||clockOf(S.q).used){
+    touch();rebFor=null;
+    const left=+(secsLeft()/60).toFixed(3),auto=clockOf(S.q).used&&!waiting().length&&left<=lowestClock(S.q);
+    const x={q:S.q,t,out,in:into,left:auto?left:null,wait:!auto};S.subs.push(x);
+    if(auto){lastAuto=lastAuto.filter(y=>S.subs.includes(y)&&y.q===x.q&&y.left===left);lastAuto.push(x);toast(lastAuto)}
+  }
+  f[f.indexOf(out)]=into;
+}
+const lowestClock=q=>S.subs.reduce((m,x)=>x.q===q&&x.left!==null?Math.min(m,x.left):m,quarterLen(q));
+// minutes by player; a quarter counts in full once a later one starts or Final is tapped
+function minutes(t,only){
+  const res={},guess=new Set(),reached=Math.max(QS.indexOf(S.q),...Object.keys(S.start).map(q=>QS.indexOf(q)));
+  let counted=false,open=null;
+  QS.forEach((q,qi)=>{
+    if(!S.start[q]||(only&&q!==only))return;
+    counted=true;
+    const len=quarterLen(q),done=S.final||qi<reached,all=S.subs.filter(x=>x.q===q);
+    let prev=len;
+    const times=all.map((x,i)=>{
+      if(x.left!==null)return prev=x.left;
+      const later=all.slice(i+1).find(y=>y.left!==null),next=later?later.left:done?0:prev; // clock skipped: split the difference
+      return prev=Math.floor((prev+next)/2);
+    });
+    const end=done?0:Math.min(len,...times);
+    if(!done)open={q,end};
+    const on=new Map(S.start[q][t].map(id=>[id,len]));
+    const credit=(id,to)=>{res[id]=(res[id]||0)+Math.max(0,on.get(id)-to)};
+    all.forEach((x,i)=>{
+      if(x.t!==t)return;
+      if(x.left===null){guess.add(x.out);guess.add(x.in)}
+      if(on.has(x.out)){credit(x.out,times[i]);on.delete(x.out)}
+      on.set(x.in,times[i]);
+    });
+    on.forEach((v,id)=>credit(id,end));
+  });
+  return {res,guess,counted,open};
+}
+function add(...list){snap();touch();rebFor=null;list.forEach(e=>S.events.push({q:S.q,...e}));const z=list[list.length-1];if((z.k==='shot'||z.k==='ft')&&!z.made)rebFor=z.t;save();render()}
+function open(html){if(!html.startsWith('<h2>Game setup'))sheet.classList.remove('wide');sheet.innerHTML=html+'<button data-close style="width:100%">Cancel</button>';sheet.showModal()}
 function shotSheet(){
   const t=shotTeam,three=isThree(spot.x,spot.y);
   open(`<h2>${teamName(t)} ${three?'3':'2'}-pointer</h2>`+floor(t).map(id=>`<div class="pick"><span>${esc(label(t,id))}</span><button class="mk" data-shot="${id}" data-made="1">● Make</button><button class="ms" data-shot="${id}" data-made="">✕ Miss</button></div>`).join('')+`<div class="grid"><button data-other style="grid-column:1/-1">Wrong team? Switch to ${teamName(other(t))}</button></div>`);
 }
 function playerSheet(t,id){
   const b=(k,txt,cls='',made='')=>`<button class="${cls}" data-ev="${k}" data-t="${t}" data-id="${id}" data-made="${made}">${txt}</button>`;
-  open(`<h2>${teamName(t)} ${esc(label(t,id))}</h2><div class="grid">${b('ft','FT make','mk','1')}${b('ft','FT miss','ms')}${b('foul','Foul')}${b('ast','Assist')}${b('oreb','Off rebound')}${b('dreb','Def rebound')}</div>`);
+  const two=[['11','● ●  Made both','mk'],['10','● ✕  Made, missed',''],['01','✕ ●  Missed, made',''],['00','✕ ✕  Missed both','ms']].map(([v,txt,c])=>`<button class="${c}" data-fts="${v}" data-t="${t}" data-id="${id}">${txt}</button>`).join('');
+  open(`<h2>${teamName(t)} ${esc(label(t,id))}</h2><p style="margin:0 0 4px">Two free throws</p><div class="grid">${two}</div><p style="margin:0 0 4px">One free throw</p><div class="grid">${b('ft','FT make','mk','1')}${b('ft','FT miss','ms')}</div><p style="margin:0 0 4px">Other</p><div class="grid">${b('foul','Foul')}${b('ast','Assist')}${b('oreb','Off rebound')}${b('dreb','Def rebound')}</div>`);
 }
 function tolSheet(t){
   const r=timeouts(t);
   open(`<h2>${teamName(t)} timeout</h2><div class="grid"><button data-to="to60" data-t="${t}" ${r.full>0?'':'disabled'}>60s (${r.full} left)</button><button data-to="to30" data-t="${t}" ${r.short>0?'':'disabled'}>30s (${r.short} left)</button></div>`);
 }
+// scoreboard digits: seven segments, a (top) through g (middle)
+const SEGS=['M3 1H7','M9 3V7','M9 11V15','M3 17H7','M1 11V15','M1 3V7','M3 9H7'];
+const LIT=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+const digit=n=>`<svg viewBox="0 0 10 18" aria-hidden="true">${SEGS.map((d,i)=>`<path d="${d}" class="${LIT[n].includes('abcdefg'[i])?'on':'off'}"/>`).sort((a,b)=>a.includes('"on"')-b.includes('"on"')).join('')}</svg>`;
 function render(){
+  renderHome();gameList();
   ['us','them'].forEach(t=>{
-    const r=timeouts(t),n=teamFouls(t),who=esc(teamName(t));
-    $('tol_'+t).innerHTML=`<span>${who} timeout</span><div>${[['to60','60',r.full],['to30','30',r.short]].map(([k,n,left])=>`<button data-to="${k}" data-t="${t}" ${left>0?'':'disabled'} aria-label="Log ${n} second timeout, ${left} left"><b>${n}s</b>${left} left</button>`).join('')}</div>`;
-    $('fouls_'+t).innerHTML=`${who} fouls<b>${n}</b>${n>=5?esc(teamName(other(t)))+' shoots 2':'&nbsp;'}`;
+    const r=timeouts(t),n=teamFouls(t),ot=Math.max(0,QS.indexOf(S.q)-3);
+    // five dots: 60s then 30s. A filled dot is still available; tapping it uses that kind
+    $('tol_'+t).innerHTML='<i>TOL</i><div>'+[['to60','60',r.full,3+ot],['to30','30',r.short,2]].map(([k,len,left,all])=>Array.from({length:Math.max(all,left)},(_,i)=>`<button class="t${len}${i<left?'':' used'}" data-to="${k}" data-t="${t}" ${i<left?'':'disabled'} aria-label="${i<left?'Log':'Used'} ${esc(teamName(t))} ${len} second timeout"><span></span></button>`).join('')).join('')+'</div>';
+    $('fouls_'+t).innerHTML=`<i>FOULS</i><b>${n}</b><em title="${esc(teamName(other(t)))} shoots 2">${n>=5?'BONUS':''}</em>`;
     $('f_'+t).innerHTML=floor(t).map(id=>{const x=stats(of(t,id)),p=players(t).find(p=>p.id===id);
       const notes=t==='them'&&!S.hideScout?(S.scout[id]||[]).filter(Boolean).slice(0,S.tips||2):[];
       const mk=x.fgm+'/'+x.fga,pc=x.fga?Math.round(100*x.fgm/x.fga)+'%':'–';
@@ -280,16 +573,33 @@ function render(){
       const st=[['PTS',x.pts,sh],['REB',x.oreb+x.dreb],['AST',x.ast]].map(([l,v,u])=>`<span><b>${v}</b><i>${l}</i>${u?`<em>${u}</em>`:''}</span>`).join('');
       return `<button data-player="${id}" data-t="${t}" class="${notes.length>2?'tips3 ':''}${x.foul>=5?'out':x.foul===4?'warn':''}${notes.length?'':' solo'}"><span class="hd"><span class="no">${id}</span><span class="nm">${esc(p.name)}</span><span class="pf">${x.foul>=5?'FOULED OUT':x.foul+(x.foul===1?' FOUL':' FOULS')}</span></span><span class="st">${st}</span>${notes.length?`<span class="sc">${notes.map(n=>`<span>${esc(n)}</span>`).join('')}</span>`:''}</button>`}).join('');
     $('b_'+t).innerHTML=players(t).filter(p=>!floor(t).includes(p.id)).map(p=>{const out=stats(of(t,p.id)).foul>=5,on=benchPick&&benchPick.t===t&&benchPick.id===p.id;
-      return `<button data-bench="${p.id}" data-t="${t}" aria-pressed="${!!on}" title="${esc(p.name)}" ${out?'disabled':''}>${p.id}</button>`}).join('');
+      return `<button data-bench="${p.id}" data-t="${t}" aria-pressed="${!!on}" title="${esc(p.name)}" ${out?'disabled':''}>${p.id}</button>`}).join('')+`<button class="add" data-add="${t}" aria-label="Add a ${esc(teamName(t))} player">+</button>`;
+    $('b_'+t).classList.toggle('many',players(t).length>11);
   });
-  $('poss').innerHTML=`Possession<b>${attacksRight(S.poss)?'▶':'◀'} ${esc(teamName(S.poss))}</b>tap to flip`;
-  $('score').textContent=`${teamName('us')} ${stats(of('us')).pts} – ${stats(of('them')).pts} ${teamName('them')}`;
+  $('poss').innerHTML=`<b>${S.poss==='us'?'◀':'▶'}</b><i>POSS</i>`;
+  $('poss').setAttribute('aria-label',`Possession ${teamName(S.poss)}. Tap to flip`);
+  $('per').textContent=S.final?'Final':S.q;
+  drawClock();
+  [['score','us'],['score2','them']].forEach(([id,t])=>{
+    $(id).innerHTML=`<span class="tn">${esc(teamName(t))}</span><span class="pts">${[...String(stats(of(t)).pts)].map(digit).join('')}</span>`;
+    $(id).setAttribute('aria-label',`${teamName(t)} ${stats(of(t)).pts}. Change team names and date`)});
   $('subs').innerHTML=benchPick?`<b>#${benchPick.id} in</b>tap who comes out`:'<b>SUBS</b>tap a bench number';
   const rt=attacksRight('us')?'us':'them';
   $('endL').textContent='◀ '+teamName(other(rt));
   $('endR').textContent=teamName(rt)+' ▶';
-  $('quarters').innerHTML=QS.map(q=>`<button data-q="${q}" aria-pressed="${q===S.q}">${q}</button>`).join('');
-  $('undo').disabled=!S.events.length;
+  $('undo').disabled=!(S.hist&&S.hist.length);
+  const wait=waiting();
+  $('reb').hidden=!rebFor&&!wait.length;$('reb').classList.toggle('clock',!rebFor&&!!wait.length);
+  if(rebFor){const cols=['us','them'].map(t=>({t,ids:floor(t)}));
+    const head=cols.map(({t})=>`<small>${esc(teamName(t))}<br>${t===rebFor?'Offense':'Defense'}</small>`).join('');
+    const rows=[0,1,2,3,4].map(i=>cols.map(({t,ids})=>ids[i]===undefined?'<span></span>':`<button data-reb="${ids[i]}" data-t="${t}" aria-label="${esc(teamName(t))} number ${ids[i]} rebound">${ids[i]}</button>`).join('')).join('');
+    $('reb').innerHTML=`<h3>Rebound?</h3>${head}${rows}<button class="f" data-skip>Skip</button><button class="f" data-undo>Undo</button>`;
+    sizeReb()}
+  else if(wait.length){
+    const q=wait[wait.length-1].q,max=lowestClock(q),len=quarterLen(q);
+    const who=wait.map(x=>`#${x.in} for #${x.out}`).join(', ');
+    $('reb').innerHTML=`<h3>Clock at sub?</h3><small>${esc(who)}</small>`+Array.from({length:len+1},(_,i)=>len-i).map(m=>`<button data-left="${m}" aria-label="${m} minutes left" ${m>max?'disabled':''}>${m}</button>`).join('')+`<button class="f skip" data-noclock>Skip</button><button class="f" data-undo>Undo</button>`;
+    sizeReb()}
   $('hide').textContent=S.hideScout?'Show scout':'Hide scout';
   const fq=$('fq').value;
   $('fq').innerHTML='<option value="">Whole game</option>'+QS.map(q=>`<option>${q}</option>`).join('');$('fq').value=fq;
@@ -298,19 +608,24 @@ function render(){
     :`<path d="M${x-.7} ${y-.7}l1.4 1.4m0-1.4l-1.4 1.4" stroke="var(--bad)" stroke-width=".4"/>`}).join('');
   const ft=$('ft').value||'us';
   $('ft').innerHTML=['us','them'].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join('');$('ft').value=ft;
+  const mm=minutes($('ft').value||'us',$('fq').value);
+  $('minNote').textContent=!mm.counted?'No minutes yet.':[mm.open?mm.open.q+' counts only through the last sub'+(mm.open.end<quarterLen(mm.open.q)?' ('+fmt(mm.open.end*60)+' left)':' (none yet)')+'. It counts in full once the next quarter starts or you tap Final.':'',mm.guess.size?'* a sub clock was skipped, so that number is estimated.':''].filter(Boolean).join(' ');
+  $('sq_us').textContent=teamName('us');$('sq_them').textContent=teamName('them');$('starters').innerHTML=startersTable();
   $('box').innerHTML=boxRows().map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
   $('log').innerHTML=S.events.map((e,i)=>`<tr><td>${e.q}</td><td>${esc(teamName(e.t))} ${e.p?'#'+e.p:''}</td><td>${e.k==='shot'?e.val+'PT':NAMES[e.k]}</td><td>${e.k==='shot'||e.k==='ft'?`<button data-flip="${i}">${e.made?'● Make':'✕ Miss'}</button>`:''}</td><td><button data-del="${i}">Delete</button></td></tr>`).reverse().join('')||'<tr><td>Nothing logged yet.</td></tr>';
 }
 function boxRows(){
-  const row=(n,s)=>[n,s.pts,s.fgm+'-'+s.fga,s.tm+'-'+s.ta,s.ftm+'-'+s.fta,s.oreb,s.dreb,s.ast,s.foul];
+  const m=t=>minutes(t,$('fq').value);
+  const row=(n,s,min='')=>[n,min,s.pts,s.fgm+'-'+s.fga,s.tm+'-'+s.ta,s.ftm+'-'+s.fta,s.oreb,s.dreb,s.ast,s.foul];
   return [$('ft').value||'us'].flatMap(t=>{const f=of(t).filter(e=>!$('fq').value||e.q===$('fq').value);
-    return [...players(t).map(p=>row(label(t,p.id),stats(f.filter(e=>e.p===p.id)))),row('Total',stats(f))]});
+    const x=m(t),min=id=>x.counted?Math.round(x.res[id]||0)+(x.guess.has(id)?'*':''):'–';
+    return [...players(t).map(p=>row(label(t,p.id),stats(f.filter(e=>e.p===p.id)),min(p.id))),row('Total',stats(f))]});
 }
 $('court').addEventListener('click',ev=>{
   const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform($('court').getScreenCTM().inverse());
   if(p.x<-.5||p.x>84.5||p.y<-.5||p.y>50.5)return;
   const X=Math.min(84,Math.max(0,p.x)),Y=Math.min(50,Math.max(0,p.y)),right=X>42;
-  shotTeam=attacksRight('us')===right?'us':'them';
+  shotTeam=attacksRight('us')===right?'us':'them';if(rebFor){rebFor=null;render()}
   spot={x:+(right?Y:50-Y).toFixed(2),y:+(right?84-X:X).toFixed(2)};shotSheet();
 });
 document.addEventListener('click',ev=>{
@@ -320,48 +635,125 @@ document.addEventListener('click',ev=>{
     spot={x:+(50-spot.x).toFixed(2),y:+(84-spot.y).toFixed(2)};shotTeam=other(shotTeam);sheet.close();shotSheet()}
   else if(d.shot){sheet.close();add({k:'shot',t:shotTeam,p:d.shot,val:isThree(spot.x,spot.y)?3:2,made:!!d.made,...spot})}
   else if(d.ev){sheet.close();add({k:d.ev,t:d.t,p:d.id,made:!!d.made})}
-  else if('names' in d){S.names={us:$('n_us').value,them:$('n_them').value};$('oppName').value=S.names.them;sheet.close();save();render()}
-  else if(b.id==='score')namesSheet();
-  else if(d.to){sheet.close();add({k:d.to,t:d.t})}
+  else if(d.fts){sheet.close();add(...[...d.fts].map(m=>({k:'ft',t:d.t,p:d.id,made:m==='1'})))}
+  else if(d.reb){add({k:d.t===rebFor?'oreb':'dreb',t:d.t,p:d.reb})}
+  else if('skip' in d){rebFor=null;render()}
+  else if('undo' in d)undo();
+  else if('names' in d){saveSetup();sheet.close()}
+  else if(b.id==='setupB')setupSheet();
+  else if(d.starter){const p=pick[d.t],i=p.indexOf(d.starter);if(i>=0)p.splice(i,1);else if(p.length<5)p.push(d.starter);chips(d.t)}
+  else if(d.add)addSheet(d.add);
+  else if(d.line){const p=pick[d.t],i=p.indexOf(d.line);if(i>=0)p.splice(i,1);else if(p.length<5)p.push(d.line);lineChips()}
+  else if('lineup' in d){snap();S.floor={us:[...pick.us],them:[...pick.them]};benchPick=null;sheet.close();save();render()}
+  else if(d.addsave)addPlayer(d.addsave);
+  else if(b.id==='score'||b.id==='score2')setupSheet();
+  else if(b.id==='per')quarterSheet();
+  else if(b.id==='clock'){if(secsLeft()>0)setClock(secsLeft(),!clockOf(S.q).at)}
+  else if(b.id==='clockSet'){stopClock();clockSheet()}
+  else if(d.adj){setClock(d.adj==='reset'?quarterLen(S.q)*60:Math.min(quarterLen(S.q)*60,Math.max(0,Math.ceil(secsLeft())+ +d.adj)),false);$('adjNow').textContent=fmt(secsLeft())}
+  else if('retime' in d){snap();lastAuto.filter(x=>S.subs.includes(x)).forEach(x=>{x.left=null;x.wait=true});lastAuto=[];$('toast').hidden=true;rebFor=null;save();render()}
+  else if(d.to){sheet.close();stopClock();add({k:d.to,t:d.t})}
   else if(d.tol)tolSheet(d.tol);
   else if(d.bench){benchPick=benchPick&&benchPick.id===d.bench&&benchPick.t===d.t?null:{t:d.t,id:d.bench};render()}
   else if(d.player){
-    if(benchPick&&benchPick.t===d.t){const f=floor(d.t);f[f.indexOf(d.player)]=benchPick.id;benchPick=null;save();render()}
+    if(benchPick&&benchPick.t===d.t){sub(d.t,d.player,benchPick.id);benchPick=null;save();render()}
     else{benchPick=null;render();playerSheet(d.t,d.player)}}
-  else if(d.q){S.q=d.q;save();render()}
-  else if(d.flip){S.events[d.flip].made=!S.events[d.flip].made;save();render()}
-  else if(d.del){S.events.splice(+d.del,1);save();render()}
+  else if(d.q){sheet.close();stopClock();$('toast').hidden=true;dropWaiting();S.q=d.q;S.final=false;save();render();if(S.q!=='Q1'&&!S.start[S.q])lineupSheet()}
+  else if('final' in d){sheet.close();stopClock();$('toast').hidden=true;snap();if(S.events.length||S.subs.length)touch();dropWaiting();S.final=!S.final;rebFor=null;save();render()}
+  else if(d.left!==undefined){snap();waiting().forEach(x=>{x.left=+d.left;x.wait=false});save();render()}
+  else if('noclock' in d){dropWaiting();save();render()}
+  else if(d.flip){snap();S.events[d.flip].made=!S.events[d.flip].made;save();render()}
+  else if(d.del){snap();S.events.splice(+d.del,1);save();render()}
 });
 $('hide').onclick=()=>{S.hideScout=!S.hideScout;save();render()};
 document.addEventListener('input',ev=>{const d=ev.target.dataset;if(!d.sid)return;
   (S.scout[d.sid]=S.scout[d.sid]||['','',''])[d.si]=ev.target.value;save();render()});
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
-  const t=b.dataset.tab;
-  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==t);
-  $('game').hidden=t!=='chart';if(t==='scout')scoutEditor();window.scrollTo(0,0);
-});
+const TITLES={games:'Games',scout:'Scouting',stats:'Stats',settings:'Settings'};
+function show(v){
+  $('home').hidden=v!=='home';$('game').hidden=v!=='chart';$('bar').hidden=!TITLES[v];$('barT').textContent=TITLES[v]||'';
+  document.querySelectorAll('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);
+  if(v==='scout')scoutEditor();
+  if(v==='chart'){$('fq').value='';render()}window.scrollTo(0,0);
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b)show(b.dataset.go)});
+function renderHome(){
+  const n=teamName('us');$('hName').innerHTML=esc(n)+' <em>Basketball</em>';
+  $('hDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  $('hOpp').textContent=S.names.them.trim()?'vs. '+S.names.them.trim():'No opponent yet';
+  const u=stats(of('us')),v=stats(of('them'));
+  $('hLbl').textContent=S.date===today()?'This game':(S.date>today()?'Upcoming game · ':'Past game · ')+new Date(S.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  $('hScore').textContent=u.pts+' – '+v.pts;
+  $('hFg').textContent=u.fga?'FG '+u.fgm+'/'+u.fga+' ('+Math.round(100*u.fgm/u.fga)+'%)':'No shots logged';
+  $('hScout').textContent=players('them').filter(p=>(S.scout[p.id]||[]).some(Boolean)).length+' of '+players('them').length;
+}
 $('oppName').oninput=()=>{S.names.them=$('oppName').value;save();render()};
+$('oppName').onchange=()=>{carryOver();save();render()};
 $('saveOpp').onclick=()=>$('saveR').onclick();
 $('shoot').value=S.shoot||'both';$('shoot').onchange=()=>{S.shoot=$('shoot').value;save();render()};
 $('tips').value=S.tips||2;$('tips').onchange=()=>{S.tips=+$('tips').value;save();render()};
+$('qlen').value=S.qlen;$('qlen').onchange=()=>{S.qlen=S.qbase=+$('qlen').value;save();render()};
+const headShow=()=>{$('game').classList.toggle('nohead',!!S.hideHead);$('headOn').hidden=!S.hideHead};
+const headSet=v=>{S.hideHead=v;save();headShow();render()};
+$('headOff').onclick=()=>headSet(true);$('headOn').onclick=()=>headSet(false);headShow();
 $('ends').onclick=()=>{S.usRight=!S.usRight;save();render()};
-$('poss').onclick=()=>{S.poss=S.poss==='us'?'them':'us';save();render()};
-$('undo').onclick=()=>{S.events.pop();save();render()};
+$('poss').onclick=()=>{snap();S.poss=S.poss==='us'?'them':'us';save();render()};
+function undo(){$('toast').hidden=true;lastAuto=[];const h=S.hist&&S.hist.pop();if(!h)return;const o=JSON.parse(h);Object.assign(S,o);rebFor=benchPick=null;save();render()}
+$('undo').onclick=undo;
 $('fq').onchange=render;$('ft').onchange=render;
 $('copy').onclick=async()=>{
-  const text=['Player\tPTS\tFG\t3PT\tFT\tOREB\tDREB\tAST\tPF',...boxRows().map(r=>r.join('\t'))].join('\n');
+  const text=['Player\tMIN\tPTS\tFG\t3PT\tFT\tOREB\tDREB\tAST\tPF',...boxRows().map(r=>r.join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied'}
   catch(e){$('out').hidden=false;$('out').value=text;$('out').select()}
   setTimeout(()=>$('copy').textContent='Copy box score',1500);
 };
-$('saveR').onclick=()=>{S.rosters={us:$('r_us').value,them:$('r_them').value};save();render();scoutEditor();$('saveR').textContent='Saved';setTimeout(()=>$('saveR').textContent='Save roster',1500)};
-let armed;
-$('reset').onclick=()=>{
-  if(!armed){$('reset').textContent='Tap again to clear game';armed=setTimeout(()=>{armed=null;$('reset').textContent='New game'},3000);return}
-  clearTimeout(armed);armed=null;$('reset').textContent='New game';
-  Object.assign(S,{events:[],floor:{us:[],them:[]},q:'Q1',poss:'us'});benchPick=null;S.names.them='';S.scout={};scoutEditor();save();render();namesSheet();
-};
+$('saveR').onclick=()=>{if($('r_us').value!==S.rosters.us)S.base=$('r_us').value;S.rosters={us:$('r_us').value,them:$('r_them').value};S.hist=[];rebFor=null;dropWaiting();save();render();scoutEditor();$('saveR').textContent='Saved';setTimeout(()=>$('saveR').textContent='Save roster',1500)};
+const record=()=>({id:S.gid,date:S.date,them:S.names.them,rosterUs:S.rosters.us,rosterThem:S.rosters.them,events:S.events,floor:S.floor,q:S.q,poss:S.poss,usRight:S.usRight,scout:S.scout,subs:S.subs,start:S.start,final:S.final,qlen:S.qlen,clocks:S.clocks});
+const hasData=g=>g.events.length||g.them.trim()||g.rosterThem!==opp||Object.values(g.scout).some(n=>n.some(Boolean));
+function load(g){
+  stopClock();
+  Object.assign(S,{gid:g.id,date:g.date,events:g.events,floor:g.floor,q:g.q,poss:g.poss,usRight:g.usRight,scout:g.scout,rosters:{us:g.rosterUs,them:g.rosterThem},hist:[],subs:g.subs||[],start:g.start||{},final:!!g.final,qlen:g.qlen||S.qbase,clocks:g.clocks||{}});
+  $('toast').hidden=true;lastAuto=[];
+  $('qlen').value=S.qlen;
+  S.names.them=g.them;S.games=S.games.filter(x=>x.id!==g.id);benchPick=rebFor=null;
+  $('r_us').value=S.rosters.us;$('r_them').value=S.rosters.them;$('fq').value='';$('msg_us').textContent=$('msg_them').textContent='';
+  save();render();scoutEditor();
+}
+const blank=()=>({id:newId(),date:today(),them:'',rosterUs:S.base,rosterThem:opp,events:[],floor:{us:[],them:[]},q:'Q1',poss:'us',usRight:true,scout:{},subs:[],start:{},final:false,qlen:S.qbase,clocks:{}});
+function newGame(){
+  const old=record();if(hasData(old))S.games.push(old);
+  load(blank());show('chart');setupSheet();
+}
+// same opponent as an earlier game: start from that roster and those scout notes
+function carryOver(){
+  const n=S.names.them.trim().toLowerCase();
+  if(!n||S.events.length||S.rosters.them!==opp||Object.values(S.scout).some(x=>x.some(Boolean)))return;
+  const g=S.games.filter(x=>x.them.trim().toLowerCase()===n).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(!g)return;
+  S.rosters.them=g.rosterThem;S.scout=JSON.parse(JSON.stringify(g.scout));S.floor.them=[];
+  $('r_them').value=S.rosters.them;scoutEditor();
+}
+const shortDate=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function gameList(){
+  const all=[record(),...S.games].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  $('gameList').innerHTML=all.map(g=>{
+    const pts=t=>stats(g.events.filter(e=>e.t===t)).pts,on=g.id===S.gid;
+    return `<div class="gm${on?' on':''}"><span class="d">${shortDate(g.date)}</span><b>${g.them.trim()?'vs. '+esc(g.them.trim()):'No opponent yet'}</b><span>${g.events.length?pts('us')+' – '+pts('them'):'Not started'}</span><button data-open="${g.id}">${on?'Current':'Open'}</button><button data-drop="${g.id}">Delete</button></div>`}).join('');
+  $('hGames').textContent='All games ('+all.length+')';
+}
+let dropArm;
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.open){
+    if(d.open!==S.gid){const g=S.games.find(x=>x.id===d.open),old=record();if(hasData(old))S.games.push(old);load(g)}
+    show('chart');
+  }else if(d.drop){
+    if(dropArm!==d.drop){gameList();dropArm=d.drop;document.querySelector(`[data-drop="${d.drop}"]`).textContent='Tap again';return}
+    dropArm=null;
+    if(d.drop===S.gid)load([...S.games].sort((a,b)=>b.date.localeCompare(a.date))[0]||blank());
+    else{S.games=S.games.filter(x=>x.id!==d.drop);save();render()}
+  }
+});
+$('reset').onclick=$('newG2').onclick=newGame;
 $('r_us').value=S.rosters.us;$('r_them').value=S.rosters.them;render();scoutEditor();
 </script>
 </body>
