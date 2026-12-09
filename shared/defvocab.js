@@ -33,6 +33,9 @@ const gl=type=>GLO?GL.active(GLO,type).filter(t=>!t.side||t.side==='D'):[];
 /* Their formations are tagged in our own formation names, so they live in the glossary as offense (O) formations. */
 const glForms=()=>{try{return GLO?GL.active(GLO,'formation').map(t=>SCOUTO.famOf(t.name)).filter(Boolean):[]}catch(e){return[]}};
 
+/* Formation tags and motions are offense terms (side O) that the Defensive Almanac's FORM bar reads too: one shared vocabulary. */
+const glNames=type=>{try{return GLO?GL.active(GLO,type).map(t=>t.name):[]}catch(e){return[]}};
+
 const EXTRA={};
 function lists(){
  const fr=gl('front').map(t=>[t.name,t.code||'',t.package||'']),seen=new Set(fr.map(x=>x[0].toUpperCase()+'|'+x[1]));
@@ -86,7 +89,7 @@ function setStrength(v){const d=STR_DEF(),o={mode:STRENGTH_MODES.some(m=>m.id===
 function resetStrength(){return setStrength(STR_DEF())}
 
 /* Shorthand: every alias in the glossary ("Also called") for the typed-entry bars. kind matches the bar's own slots. */
-const ALIAS_KIND={coverage:'cov',pressure:'press',package:'pkg',frontmod:'mod',front:'front',formation:'form',run:'concept',pass:'concept'};
+const ALIAS_KIND={coverage:'cov',pressure:'press',package:'pkg',frontmod:'mod',front:'front',formation:'form',ftag:'ftag',motion:'motion',run:'concept',pass:'concept'};
 function aliases(){const out=[];if(!GLO)return out;try{GLO.terms.forEach(t=>{if(t.status!=='active'||!t.aliases||!t.aliases.length)return;const k=ALIAS_KIND[t.type];if(!k)return;
   t.aliases.forEach(a=>{a=String(a||'').trim();if(a&&a.toUpperCase()!==String(t.name).toUpperCase())out.push({kind:k,alias:a,name:t.name})})})}catch(e){}return out}
 
@@ -106,7 +109,7 @@ function strengthSide(play){const S=strength(),h=play&&play.hash;
  if(S.mode==='te')return{side:null,why:'Strength goes to the tight end side. Pick it.'};
  return{side:null,why:S.custom||'Custom rule. Pick it.'}}
 
-return{dotLabel,strengthSide,aliases,strength,setStrength,resetStrength,STRENGTH_MODES,MID_MODES,lists,addWord,forms:glForms,glo:()=>GLO,positions,setPositions,resetPositions,posDefaults:()=>posDefaults(SIGNED),reload:()=>{try{GLO=GL.load(PROGRAM)}catch(e){}}}}
+return{dotLabel,strengthSide,aliases,strength,setStrength,resetStrength,STRENGTH_MODES,MID_MODES,lists,addWord,forms:glForms,ftags:()=>glNames('ftag'),motions:()=>glNames('motion'),glo:()=>GLO,positions,setPositions,resetPositions,posDefaults:()=>posDefaults(SIGNED),reload:()=>{try{GLO=GL.load(PROGRAM)}catch(e){}}}}
 root.DefVocab=DefVocab
 /* The demo glossary is first seeded by the offense Almanac with Deer Creek's defensive words. Swap those for generic ones, once, so the demo space has nothing of Deer Creek's.
    Words a coach added in the demo are kept. Does nothing when there is no glossary yet (the lists above already carry the generic words). */

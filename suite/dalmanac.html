@@ -55,6 +55,13 @@ input[type=text]::-webkit-inner-spin-button{display:none}
 @media(min-width:760px){.cols2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0}.cols2>.qt{border-left:1px solid var(--line);padding-left:14px;margin-left:14px}}
 .qt input{width:100%;font-size:17px;font-weight:600;margin-bottom:6px}.qread{min-height:34px;color:var(--ok);font-size:13px}.qread .un{color:var(--warn)}
 input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}
+.brow{display:flex;gap:10px;align-items:center}.bl{width:96px;flex:none;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.bl small{display:block;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);font-size:11px}
+.bin{flex:1;min-width:0;font-size:17px;font-weight:600;text-transform:uppercase;background:#0b1118;border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-height:46px}.bin:focus{border-color:var(--acc);box-shadow:0 0 0 2px #3b9cff55;outline:0}
+.rd{margin:4px 0 8px 106px;min-height:16px;font-size:12px;color:var(--ok)}.rd .un{color:var(--warn)}
+.qp{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;margin:0 6px 6px 0;border:1px dashed var(--warn);color:var(--warn)}.qp.ok{background:#12301f;border:1px solid var(--ok);color:#bff0d4}.qp.opt{border:1px dashed var(--line);color:var(--mut)}
+.gp{padding:0;overflow:hidden}.gp>.lab{padding:10px 14px}.gpg{display:grid;grid-template-columns:84px 1.4fr 1fr 1fr 1fr}.gpg>.lab{padding:4px 8px;margin:0}.gpc{padding:7px 8px;border-top:1px solid var(--line);font-size:13px}.gpc.hl{background:#16324f}
+@media(max-width:560px){.brow{flex-wrap:wrap}.rd{margin-left:0}.gpg{grid-template-columns:70px 1.3fr 1fr 1fr 1fr;font-size:12px}}
+.notips .tip{display:none!important}
 #toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
 </style></head><body>
 <header><h1>Defensive Almanac</h1><select id="gsel"></select><button class="btn" id="ngame">+ Game</button>
@@ -69,6 +76,7 @@ input[type=search]{background:var(--card);border:1px solid var(--line);border-ra
 <script src="../shared/defvocab.js"></script>
 <script src="../shared/demoseedD.js"></script>
 <script>
+try{if(localStorage.getItem('suite_notips')==='1')document.documentElement.classList.add('notips')}catch(e){}
 const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return !!(s&&s.token&&s.exp>Date.now())}catch(e){return false}})();
 const PROGRAM=SIGNED?(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})():'demo';
 const DCP=SIGNED&&PROGRAM==='deer-creek';if(!DCP)SCOUTO.useDemoWords();if(!SIGNED){DefVocab.demoGlossary(PROGRAM);DemoSeedD.all()}
@@ -98,11 +106,11 @@ const isPlay=p=>!p.k||p.k==='p';
 const PL=g=>g.plays.filter(isPlay);
 const real=g=>PL(g).filter(p=>p.result!=='Penalty');
 let RENDERING=false,d=null,edit=null,ADD=null,FOC=null,FQ='',FRQ='',PQ='',CQ='';
-function fresh(prev){const g=G();return{dn:prev?prev.dn:1,di:prev?prev.di:10,side:prev?prev.side:'Own',yd:prev?prev.yd:25,hash:DP().hashDef==='none'?'':prev?prev.hash:'',form:'',call:'',concept:'',pkg:(g&&g.pkg)||(prev?prev.pkg:'')||'',front:'',fcode:'',mods:[],press:'',cov:'',rp:'',dir:'',str:'',fib:false,fdir:'',result:'',td:false,gain:0,havoc:[]}}
+function fresh(prev){const g=G();return{dn:prev?prev.dn:1,di:prev?prev.di:10,side:prev?prev.side:'Own',yd:prev?prev.yd:25,hash:DP().hashDef==='none'?'':prev?prev.hash:'',form:'',call:'',concept:'',pkg:(g&&g.pkg)||(prev?prev.pkg:'')||'',front:'',fcode:'',mods:[],press:'',cov:'',rp:'',dir:'',str:'',fib:false,fdir:'',result:'',td:false,gain:0,havoc:[],ftags:[],motion:'',gt:false}}
 const ballOn=x=>x.side==='Own'?+x.yd:100-x.yd;
 const effOf=(dn,di,g)=>dn===1?g>=4:dn===2?g>=Math.ceil(di/2):g>=di;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const drafted=p=>({dn:p.dn,di:p.di,side:p.side,yd:p.yd,hash:p.hash||'',form:p.form||'',call:p.call||'',concept:p.concept||'',pkg:p.pkg||'',front:p.front||'',fcode:p.fcode||'',mods:[...(p.mods||[])],press:p.press||'',cov:p.cov||'',rp:p.rp||'',dir:p.dir||'',str:p.str||'',fib:!!p.fib,fdir:p.fdir||'',result:p.result||'',td:!!p.td,dtd:!!p.dtd,hvOff:false,gain:p.gain||0,havoc:[...(p.havoc||[])]});
+const drafted=p=>({dn:p.dn,di:p.di,side:p.side,yd:p.yd,hash:p.hash||'',form:p.form||'',call:p.call||'',concept:p.concept||'',pkg:p.pkg||'',front:p.front||'',fcode:p.fcode||'',mods:[...(p.mods||[])],press:p.press||'',cov:p.cov||'',rp:p.rp||'',dir:p.dir||'',str:p.str||'',fib:!!p.fib,fdir:p.fdir||'',result:p.result||'',td:!!p.td,dtd:!!p.dtd,hvOff:false,gain:p.gain||0,havoc:[...(p.havoc||[])],ftags:[...(p.ftags||[])],motion:p.motion||'',gt:true});
 /* the next snap, from the play that was just logged (a coach can change anything before logging) */
 function advanceFrom(p){const nxt=fresh(p);nxt.hash=p.hash||'';
  const dn=+p.dn,di=+p.di,f0=+p.f,gain=+p.gain||0;
@@ -151,7 +159,7 @@ function newGame(){ASK('Opponent name',ST.active()||'',name=>{
 $('ngame').onclick=newGame;
 $('gsel').onchange=e=>{D.cur=e.target.value;resume();save();renderAll()};
 $('ssel').onchange=e=>{const g=G();if(!g)return;g.scout=e.target.value;save();renderEntry()};
-function resume(){const g=G();edit=null;ADD=null;const last=g&&real(g).slice(-1)[0];d=last?advanceFrom(last):fresh();if(g&&g.pkg)d.pkg=g.pkg}
+function resume(){const g=G();edit=null;ADD=null;clearBars();const last=g&&real(g).slice(-1)[0];d=last?advanceFrom(last):fresh();if(g&&g.pkg)d.pkg=g.pkg}
 const dnum=g=>g.plays.filter(p=>p.k==='d'||p.k==='q'||p.k==='h').length+1;
 $('newdrive').onclick=()=>{const g=G();if(!g)return;g.plays.push(mk({k:'d'}));if(!edit){d=fresh(d);d.dn=1;d.di=10;d.side='Own';d.yd=25;d.hash=''}save();renderAll();toast('New drive · Drive '+dnum(g))};
 $('qtr').onclick=()=>{const g=G();if(!g)return;const pl=g.plays,h=pl.some(p=>p.k==='h'),q1=pl.some(p=>p.k==='q'&&p.n===1),q3=pl.some(p=>p.k==='q'&&p.n===3);let m;
@@ -219,13 +227,46 @@ function boxHtml(title,cls,r,fallback,pending){
  const dir=r.dirN>=3?` · direction L ${r.dirL}% / R ${r.dirR}% (${r.dirN})`:'';
  const top=r.top.length?`<div style="margin-top:4px"><b>Calls:</b> ${r.top.map(t=>esc(t.name)+' '+t.p+'%').join(' · ')}</div>`:'';
  return`<div class="card pbox ${cls}"><div class="lab"><span>${title}</span><span>n=${r.n}</span></div>${bar}<div class="note" style="margin-top:4px">${esc(r.label)}${r.lvl?' (fell back)':''}${dir}${r.eff!=null?' · eff '+r.eff+'%':''}</div>${top}</div>`}
-function predictBoxes(){const g=G();if(!g||MG()||DP().predOff)return'';if(!d.form)return'<div class="note" style="margin:0 2px 8px">Pick their formation to see the predicted call.</div>';
- const look={formation:d.form,down:+d.dn,dist:+d.di,f:ballOn(d)};
- const gr=real(g).filter(p=>!edit||p.pid!==edit).map(asRow),r1=SCOUTO.lookup(gr,look);
- let fb='';if(!r1&&gr.length>=3){const s=SCOUTO.split(gr);fb=`<div class="note">This game so far: run ${s.run}% · pass ${s.pass}% · RPO ${s.rpo}% (${s.nTyped} plays)</div>`}
- let r2=null,pend2='No opponent scout loaded for this game. Pick one in the header, or import it in Offense Scout.';
- if(g.scout&&ST.get(g.scout)){const rows=ST.rows(g.scout);r2=SCOUTO.lookup(rows,look);if(!r2)pend2='Fewer than '+SCOUTO.MIN+' scout plays at any level.'}
- return`<div class="cols">${boxHtml('Predicted call · this game','',r1,fb,'Fewer than '+SCOUTO.MIN+' plays like this in this game yet.')}${boxHtml('Predicted call · '+esc(g.scout||'scout'),'sc',r2,'',pend2)}</div>`}
+let PRED_TOP='';
+function predictBoxes(){const g=G();PRED_TOP='';if(!g||MG()||DP().predOff)return'';if(!d.form)return'<div class="note tip" style="margin:0 2px 8px">Type their formation to see the predicted call.</div>';
+ const look={formation:d.form,down:+d.dn,dist:+d.di,f:ballOn(d)},fam=SCOUTO.famOf(d.form);
+ const gr=real(g).filter(p=>!edit||p.pid!==edit).map(asRow),r1=SCOUTO.lookup(gr,look),nForm=gr.filter(x=>x.fam===fam).length,enough=nForm>=SCOUTO.MIN&&!!r1;
+ const hasScout=!!(g.scout&&ST.get(g.scout));let r2=null;if(hasScout)r2=SCOUTO.lookup(ST.rows(g.scout),look);
+ const mine=boxHtml('Predicted call · this game','',r1,'','Fewer than '+SCOUTO.MIN+' plays like this in this game yet.');
+ const scoutTitle='Predicted call · '+esc(g.scout||'scout');
+ const pend2=hasScout?'Fewer than '+SCOUTO.MIN+' scout plays at any level.':'No opponent scout loaded for this game. Pick one in the header, or import it in Offense Scout.';
+ if(DP().scoutAll){PRED_TOP=r1&&r1.top[0]?r1.top[0].name:r2&&r2.top[0]?r2.top[0].name:'';return`<div class="cols">${mine}${boxHtml(scoutTitle,'sc',r2,'',pend2)}</div>`}
+ if(enough){PRED_TOP=r1.top[0]?r1.top[0].name:'';return mine}
+ PRED_TOP=r2&&r2.top[0]?r2.top[0].name:'';
+ const note=`<div class="note" style="margin:-4px 2px 8px">Scout until this game has ${SCOUTO.MIN} plays from ${esc(nice(d.form))} (${nForm} so far).</div>`;
+ return boxHtml(scoutTitle,'sc',r2,'',pend2)+note}
+
+/* ---------- your gameplan vs this formation: read only, from the Gameplan grid (dgameplan_v1_<program>) ---------- */
+const GPK='dgameplan_v1_'+PROGRAM,nice=n=>String(n||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+function gpPlan(g){try{const S=JSON.parse(localStorage.getItem(GPK));if(!S||!Array.isArray(S.plans))return null;const m=S.plans.filter(p=>g.scout&&p.scout===g.scout);return m.find(p=>p.id===S.cur)||m[0]||null}catch(e){return null}}
+const FC={};
+function resolveForm(fam){const U=String(fam||'').toUpperCase().trim();if(FC[U])return FC[U];const names=glForms().map(x=>x.toUpperCase()).sort((a,b)=>b.length-a.length);let r={base:U,tags:[]};
+ if(names.includes(U))r={base:U,tags:[]};else{const m=U.match(/^(.*?)(LT|RT)$/);if(m&&names.includes(m[1].trim()))r={base:m[1].trim(),tags:[]};
+  else{const tk=U.split(' ');for(const n of names){const nt=n.split(' ');for(let i=0;i+nt.length<=tk.length;i++){if(tk.slice(i,i+nt.length).join(' ')===n){r={base:n,tags:tk.filter((x,j)=>j<i||j>=i+nt.length)};break}}if(r.base!==U)break}}}
+ return FC[U]=r}
+const FDI={S:[1,3],M:[4,6],L:[7,99]};
+const inSit=(x,f)=>{if(f.h&&x.h!==f.h)return false;if(f.dn&&+x.dn!==+f.dn)return false;if(f.di){const r=FDI[f.di];if(!(+x.di>=r[0]&&+x.di<=r[1]))return false}return true};
+/* same rule as the Gameplan grid: this formation in the block's situation when there are enough plays, else the formation in any situation, else all their plays */
+function gpFavs(rows,base,f){f=f||{};const M=SCOUTO.MIN,form=rows.filter(x=>x.fam&&resolveForm(x.fam).base===base),sit=Object.keys(f).some(k=>f[k])?form.filter(x=>inSit(x,f)):form;
+ const lv=[sit,form,rows].map(r=>({run:SCOUTO.favRuns(r),pass:SCOUTO.favPass(r)})),mid=f.h==='M';
+ const run=k=>{if(mid)return{n:0,top:[]};for(const o of lv)if(o.run[k].n>=M)return o.run[k];return lv[0].run[k]};
+ const ps=lv.find(o=>o.pass.n>=M)||lv[0];return{field:run('field'),bdy:run('bdy'),pass:ps.pass,n:form.length}}
+function gpCardHtml(){const g=G();if(!g||MG()||!d.form)return'';
+ const plan=gpPlan(g),scoutName=g.scout||(plan&&plan.scout)||'',rows=scoutName&&ST.get(scoutName)?ST.rows(scoutName):[],base=resolveForm(SCOUTO.famOf(d.form)).base,blk=plan&&plan.blocks.find(b=>String(b.form).toUpperCase()===base);
+ if(!blk&&!rows.length)return'';
+ const F=gpFavs(rows,base,blk&&blk.flt),pk=t=>t&&t.name!=='(no call logged)'?t:null,tp=(s,i)=>pk((s.top||[]).filter(x=>x.name!=='(no call logged)')[i]);
+ const R=[['Field run','fr',tp(F.field,0),F.field.n],['Bdy run','br',tp(F.bdy,0),F.bdy.n],['Pass 1','p1',tp(F.pass,0),F.pass.n],['Pass 2','p2',tp(F.pass,1),F.pass.n]];
+ const items=(k,type)=>((blk&&blk.cells&&blk.cells[k])||[]).slice(0,2).map(v=>type==='front'?String(v).split('|')[0]:v).map(x=>esc(nice(x))).join(' / ')||'<span class="mut">–</span>';
+ const hl=PRED_TOP?R.findIndex(r=>r[2]&&UU(r[2].name)===UU(PRED_TOP)):-1;
+ const cell=(i,h)=>`<div class="gpc ${i===hl?'hl':''}">${h}</div>`;
+ let h='';R.forEach((r,i)=>{h+=cell(i,`<b class="mut" style="font-size:12px;text-transform:uppercase">${r[0]}</b>`)+cell(i,r[2]?`<b style="text-transform:uppercase">${esc(r[2].name)}</b><div class="mut" style="font-size:11px">${r[2].n} of ${r[3]} · ${r[2].p}%</div>`:'<span class="mut">–</span>')+cell(i,items(r[1]+'|fronts','front'))+cell(i,items(r[1]+'|pops'))+cell(i,items(r[1]+'|cov'))});
+ return`<div class="card gp"><div class="lab"><span>Your gameplan vs ${esc(nice(base))}${blk?'':' · not in the plan, scout favorites'}</span><span class="tip">${plan?esc(plan.name)+' · ':''}read only, from the Gameplan grid</span></div><div class="gpg"><div class="lab">&nbsp;</div><div class="lab">Their favorite</div><div class="lab">Front</div><div class="lab">Pop / pressure</div><div class="lab">Coverage</div>${h}</div></div>`}
+const pboxHtml=()=>predictBoxes()+gpCardHtml();
 
 function renderEntry(){const e=$('ent'),g=G(),keep=e.scrollTop;
  if(!g){e.innerHTML='<div class="card"><div class="lab">No game yet</div><button class="btn pri" id="first">+ New game</button></div>';const f=$('first');if(f)f.onclick=newGame;return}
@@ -233,15 +274,18 @@ function renderEntry(){const e=$('ent'),g=G(),keep=e.scrollTop;
  const n=ed>=0?PL(g).findIndex(p=>p.pid===edit)+1:PL(g).length+1;
  RENDERING=true;e.classList.toggle('mg',MG());e.classList.toggle('nochip',NOCHIP()&&ed<0);e.innerHTML=`
  ${ed>=0?`<div class="card banner">Editing play ${n}. Change anything, then Save changes. <button class="btn" data-a="cancel">Cancel</button></div>`:''}
- <div class="card sit"><div class="lab"><span>Situation (their offense)</span><span style="display:inline-flex;gap:6px"><button class="chip sm ${NOCHIP()?'on':''}" data-a="nochip" title="Show only the situation, the type bar and the predicted call">${NOCHIP()?'Chips hidden':'Hide chips'}</button><button class="chip sm ${MGR()?'on':''}" data-a="mgr" title="For a manager logging what he sees">Manager mode</button></span></div>
-  ${MG()?'<div class="note" style="margin-bottom:6px"><b>Manager mode:</b> log down, distance, ball, hash, their formation, run or pass, result and yards. A coach adds the front, coverage, pressure and call later from the log.</div>':''}
-  <div class="cols2"><div id="sitchips">${sitChips()}</div>
-  <div class="qt"><div class="lab"><span>Type it out instead</span></div>
-   <input type="text" id="sit" placeholder="1 10 -28 Rt Hash Kong Cyclone Under Smoke Star Dart Charger Rush 6" autocomplete="off" autocapitalize="characters" enterkeyhint="go" value="${esc(QT)}">
-   <div class="qread" id="qread">${QT?'':'<span class="mut">Just type it. Words in your glossary land in their slot, the rest is their play. Enter logs it once it has a formation and a result.</span>'}</div></div></div></div>
+ <div class="card sit" id="barcard"><div class="lab"><span>Type it: their offense, our call, the result</span><span style="display:inline-flex;gap:6px"><button class="chip sm ${NOCHIP()?'on':''}" data-a="nochip" title="Show only the bars, the pills and the predicted call">${NOCHIP()?'Chips hidden':'Hide chips'}</button><button class="chip sm ${MGR()?'on':''}" data-a="mgr" title="For a manager logging what he sees">Manager mode</button></span></div>
+  ${MG()?'<div class="note tip" style="margin-bottom:6px"><b>Manager mode:</b> log down, distance, ball, hash, their formation, run or pass, result and yards. A coach adds the front, coverage, pressure and call later from the log.</div>':''}
+  <div class="brow"><div class="bl">1 · Form<small class="tip">their offense</small></div><input type="text" id="bar1" class="bin" placeholder="1 10 -28 Rt Hash Squeeze Kong" autocomplete="off" autocapitalize="characters" enterkeyhint="next" value="${esc(B1)}"></div><div class="rd" id="rd1"></div>
+  <div class="mgh"><div class="brow"><div class="bl">2 · Call<small class="tip">our defense</small></div><input type="text" id="bar2" class="bin" placeholder="Base Under Smoke Cover 3" autocomplete="off" autocapitalize="characters" enterkeyhint="next" value="${esc(B2)}"></div><div class="rd" id="rd2"></div></div>
+  <div class="brow"><div class="bl">3 · Result<small class="tip">what they ran</small></div><input type="text" id="bar3" class="bin" placeholder="Dart Panther Rush 6" autocomplete="off" autocapitalize="characters" enterkeyhint="go" value="${esc(B3)}"></div><div class="rd" id="rd3"></div>
+  <div class="tip" style="margin-left:106px;font-size:12px;color:var(--mut)">Tab or Enter jumps to the next bar. Enter on bar 3 logs the play. Words come from the shared Glossary.</div></div>
+ <div class="card sit" id="pills">${pillsCard()}</div>
+ <div id="pbox">${pboxHtml()}</div>
+ <div class="card"><div class="lab">Situation</div><div id="sitchips">${sitChips()}</div></div>
  <div class="card"><div class="lab"><span>Their formation</span><span class="note" id="fnote">${esc(d.form)}</span></div>
   ${sbox('fq','Search formations, Enter picks',FQ)}<div class="chips" id="fchips">${formChips()}</div></div>
- <div id="pbox">${predictBoxes()}</div>
+ <div class="card"><div class="lab"><span>Formation tag</span><span class="note tip">optional, from your Glossary</span></div><div class="chips" id="ftchips">${ftChips()}</div></div>
  <div class="card mgh"><div class="lab"><span>Our package</span><span class="note">stays selected until you change it</span></div><div class="chips" id="pkchips">${pkgChips()}</div></div>
  <div class="card mgh"><div class="lab">Our front</div>${sbox('frq','Search fronts or codes, Enter picks',FRQ)}<div class="chips" id="frchips">${frontChips()}</div>
   <div class="row" style="margin-top:6px"><span class="mut">Modifier</span><div class="chips">${L.mods.map(x=>ch('mods',x,esc(x),d.mods.includes(x))).join('')}</div></div></div>
@@ -257,16 +301,83 @@ function renderEntry(){const e=$('ent'),g=G(),keep=e.scrollTop;
  if(FOC){const el=$(FOC);FOC=null;if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}}}
  else if(ADD){const el=$('addn');if(el)el.focus()}}
 
-/* ---------- type it all out: "1 10 -28 Rt Hash, Kong, Base Under Smoke Star, Dart Charger, Rush 6" ---------- */
-let QT='',QPKG0='';
+/* ---------- three typing bars: 1 FORM (their situation, formation tag, formation), 2 CALL (our package / front / pressure / coverage), 3 RESULT (their play, result, yards) ---------- */
+let B1='',B2='',B3='',QPKG0='';
 const RESW={RUSH:'Rush',RUN:'Rush',COMP:'Complete',COMPLETE:'Complete',CATCH:'Complete',INC:'Incomplete',INCOMPLETE:'Incomplete',SACK:'Sack',SCRAMBLE:'Scramble',SCRAM:'Scramble',INT:'Interception',INTERCEPTION:'Interception',PICK:'Interception',FUM:'Fumble',FUMBLE:'Fumble',PEN:'Penalty',PENALTY:'Penalty'};
-/* Same idea as the type-the-call bar in the gameplan grid: words that match glossary terms land in their slot (longest match first), the situation and result are pulled out, and what is left over is their play.
-   Commas are optional. commit=true (Enter) lets a leftover unknown word become the formation. */
-function applyQuick(txt,commit){const out={bits:[],unk:[],hadResult:false};let toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
- const U=t=>t.toUpperCase(),isNum=t=>/^[+-]?\d{1,2}$/.test(t);
- /* result: a result word (or TD), then optional "for / loss of / +", a number, "yds" */
+/* Each bar owns some fields of the draft. The first keystroke in a bar remembers them, and every keystroke re-reads the bar from that start, so deleting a word takes its effect back out. */
+const OWN={1:['dn','di','side','yd','hash','form','ftags','motion','fib','fdir'],2:['pkg','front','fcode','mods','press','cov'],3:['result','td','dtd','gain','gt','call','concept','rp','dir']};
+const FSNAP={1:null,2:null,3:null},cp=v=>Array.isArray(v)?[...v]:v;
+const snap=n=>{FSNAP[n]={};OWN[n].forEach(k=>FSNAP[n][k]=cp(d[k]))},unsnap=n=>{if(FSNAP[n])OWN[n].forEach(k=>d[k]=cp(FSNAP[n][k]))};
+const barVal=n=>n===1?B1:n===2?B2:B3,setBar=(n,v)=>{if(n===1)B1=v;else if(n===2)B2=v;else B3=v};
+function clearBars(){B1=B2=B3='';FSNAP[1]=FSNAP[2]=FSNAP[3]=null}
+function typeBar(n,v,commit){if(!barVal(n)&&v)snap(n);setBar(n,v);unsnap(n);if(n===2&&v&&!QPKG0)QPKG0=d.pkg;
+ const o=String(v||'').trim()?(n===1?applyBar1(v,commit):n===2?applyBar2(v):applyBar3(v)):{bits:[],unk:[],hadResult:false};if(!String(v||'').trim())FSNAP[n]=null;return o}
+const UU=t=>String(t).toUpperCase();
+/* words from the glossary: [words, kind, value] for the bar's slots, longest match first. Shorthand from "Also called" lands in the same slot as the full name. */
+function termTable(kinds){const L=lists(),T=[],fl=formList(),ft=DV.ftags(),mo=DV.motions(),cl=conceptList();
+ if(kinds.includes('form'))fl.forEach(f=>T.push([f.split(' '),'form',f]));
+ if(kinds.includes('ftag'))ft.forEach(x=>T.push([UU(x).split(' '),'ftag',x]));
+ if(kinds.includes('motion'))mo.forEach(x=>T.push([UU(x).split(' '),'motion',x]));
+ if(kinds.includes('concept'))cl.forEach(c=>T.push([UU(c.name).split(' '),'concept',c]));
+ if(kinds.includes('pkg'))L.pkg.forEach(x=>T.push([UU(x).split(' '),'pkg',x]));
+ if(kinds.includes('front'))L.fr.forEach(x=>{T.push([UU(x[0]).split(' '),'front',x]);if(x[1])T.push([[UU(x[1])],'front',x])});
+ if(kinds.includes('mod'))L.mods.forEach(x=>T.push([UU(x).split(' '),'mod',x]));
+ if(kinds.includes('cov'))L.cov.forEach(x=>T.push([UU(x).split(' '),'cov',x]));
+ if(kinds.includes('press'))L.press.forEach(x=>T.push([UU(x).split(' '),'press',x]));
+ try{DV.aliases().forEach(a=>{if(!kinds.includes(a.kind))return;let tgt=null;
+  if(a.kind==='cov')tgt=L.cov.find(x=>UU(x)===UU(a.name));else if(a.kind==='press')tgt=L.press.find(x=>UU(x)===UU(a.name));else if(a.kind==='pkg')tgt=L.pkg.find(x=>UU(x)===UU(a.name));
+  else if(a.kind==='mod')tgt=L.mods.find(x=>UU(x)===UU(a.name));else if(a.kind==='front')tgt=L.fr.find(x=>UU(x[0])===UU(a.name));
+  else if(a.kind==='form'){const f=UU(SCOUTO.famOf(a.name));tgt=fl.find(x=>UU(x)===f)}else if(a.kind==='concept')tgt=cl.find(c=>UU(c.name)===UU(a.name));
+  else if(a.kind==='ftag')tgt=ft.find(x=>UU(x)===UU(a.name));else if(a.kind==='motion')tgt=mo.find(x=>UU(x)===UU(a.name));
+  if(tgt!=null)T.push([UU(a.alias).split(/\s+/),a.kind,tgt])})}catch(e){}
+ return T}
+/* a glossary word with a number in it (Cover 3) must survive the situation parser, which strips every loose number */
+function guardNums(toks,words){const W=words.map(String).filter(x=>/\s/.test(x)&&/\d/.test(x)).sort((a,b)=>b.length-a.length);let jt=toks.join(' ');
+ W.forEach(w=>{const re=new RegExp('(^|\\s)'+w.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+'(?=\\s|$)','ig');jt=jt.replace(re,(m,a)=>a+w.trim().replace(/\s+/g,'_'))});return jt}
+/* bar 1: "1 10 -28 Rt Hash Squeeze Kong". Words that are glossary formation tags or motions are tags; the formation is the formation. commit=true (Enter) lets an unknown word become a new formation when no formation was found. */
+function applyBar1(txt,commit){const out={bits:[],unk:[],hadResult:false};const toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
+ const T=termTable(['form','ftag','motion']);
+ const jt=guardNums(toks,T.map(t=>t[0].join(' '))),sr=parseSitR(jt,null),so=sr.o;sr.rest=sr.rest.flatMap(w=>w.split('_'));
+ if(so.dn!=null){d.dn=so.dn;d.di=so.di;out.bits.push(so.dn+' & '+so.di)}if(so.yd!=null){d.yd=so.yd;d.side=so.side;out.bits.push((so.side==='Own'?'own ':'opp ')+so.yd)}if(so.hash){d.hash=so.hash;out.bits.push({L:'left',M:'middle',R:'right'}[so.hash]+' hash')}
+ const left=sr.rest.map(UU);const fi=left.indexOf('FIB');if(fi>=0){d.fib=true;out.bits.push('FIB');left.splice(fi,1)}
+ const foOnly=new Set();T.filter(t=>t[1]==='form').forEach(t=>foOnly.add(t[0][0]));T.filter(t=>t[1]==='ftag').forEach(t=>{if(t[0].length===1)foOnly.delete(t[0][0])});
+ let fmSet=false;const rest=[];
+ for(let i=0;i<left.length;){let best=0,c=[];
+  T.forEach(t=>{const n=t[0].length;if(n&&i+n<=left.length&&t[0].every((w,j)=>w===left[i+j])){if(n>best){best=n;c=[t]}else if(n===best)c.push(t)}});
+  if(!best){rest.push(left[i]);i++;continue}
+  const has=k=>c.find(t=>t[1]===k),fm=has('form'),ft=has('ftag'),mo=has('motion'),formLater=left.slice(i+best).some(w=>foOnly.has(w));let used=false;
+  if(fm&&!fmSet&&!(ft&&formLater)){d.form=fm[2];fmSet=true;out.bits.push('formation '+fm[2]);used=true}
+  else if(ft){if(!d.ftags.includes(ft[2]))d.ftags.push(ft[2]);out.bits.push('form tag '+ft[2]);used=true}
+  else if(mo){d.motion=mo[2];out.bits.push('motion '+mo[2]);used=true}
+  else if(fm&&!fmSet){d.form=fm[2];fmSet=true;out.bits.push('formation '+fm[2]);used=true}
+  if(used)i+=best;else{rest.push(left[i]);i++}}
+ const dirs=rest.filter(w=>/^(LT|RT|LEFT|RIGHT)$/.test(w));if(dirs.length){d.fdir=dirs[0][0]==='L'?'LT':'RT';out.bits.push('formation side '+d.fdir);for(let k=rest.length-1;k>=0;k--)if(/^(LT|RT|LEFT|RIGHT)$/.test(rest[k]))rest.splice(k,1)}
+ const lo=rest.join(' ').trim();
+ if(lo){if(commit&&!fmSet&&!d.form){d.form=SCOUTO.famOf(lo);out.bits.push('formation '+d.form+' (new)')}else out.unk.push(lo)}
+ return out}
+/* bar 2: "Base Under Smoke Cover 3": package, front (name or code), front modifier, pressure, coverage */
+function applyBar2(txt){const out={bits:[],unk:[],hadResult:false};const left=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean).map(UU);if(!left.length)return out;
+ const L=lists(),T=termTable(['pkg','front','mod','cov','press']);
+ const frNames=new Set(L.fr.map(x=>UU(x[0]))),pkOnly=new Set(L.pkg.map(UU).filter(x=>!frNames.has(x)));
+ let pkgSet=false,frSet=false,prSet=false,cvSet=false;const rest=[];
+ for(let i=0;i<left.length;){let best=0,c=[];
+  T.forEach(t=>{const n=t[0].length;if(n&&i+n<=left.length&&t[0].every((w,j)=>w===left[i+j])){if(n>best){best=n;c=[t]}else if(n===best)c.push(t)}});
+  if(!best){rest.push(left[i]);i++;continue}
+  const has=k=>c.find(t=>t[1]===k);let used=false;
+  const pkLater=left.slice(i+best).some(w=>pkOnly.has(w)),pk=has('pkg'),fr=has('front'),md=has('mod'),cv=has('cov'),pr=has('press');
+  if(md){if(!d.mods.includes(md[2]))d.mods.push(md[2]);out.bits.push(md[2]);used=true}
+  else if(pk&&!pkgSet&&!(fr&&(QPKG0===UU(pk[2])||pkLater))){d.pkg=pk[2];pkgSet=true;out.bits.push('package '+pk[2]);used=true}
+  else if(fr&&!frSet){d.front=fr[2][0];d.fcode=fr[2][1];frSet=true;out.bits.push('front '+fr[2][0]+(fr[2][1]?' '+fr[2][1]:''));used=true}
+  else if(cv&&!cvSet){d.cov=cv[2];cvSet=true;out.bits.push('coverage '+cv[2]);used=true}
+  else if(pr&&!prSet){d.press=pr[2];prSet=true;out.bits.push('pressure '+pr[2]);used=true}
+  else if(pk&&!pkgSet){d.pkg=pk[2];pkgSet=true;out.bits.push('package '+pk[2]);used=true}
+  if(used)i+=best;else{rest.push(left[i]);i++}}
+ if(rest.length)out.unk.push(rest.join(' '));return out}
+/* bar 3: "Dart Panther Rush 6": their play (concept or call word), the result and the yards. "gn 5" / "gain 5" is a gain, "ls 2" / "loss 2" a loss. */
+function applyBar3(txt){const out={bits:[],unk:[],hadResult:false};let toks=String(txt||'').replace(/[,;]+/g,' ').split(/\s+/).filter(Boolean);if(!toks.length)return out;
+ const U=UU,isNum=t=>/^[+-]?\d{1,2}$/.test(t),NEGW=['LOSS','LS','LOSE','LOST'],FILL=['FOR','OF','GAIN','GAINED','GN','BY',...NEGW];
  const take=i=>{let g=null,neg=false,j=i+1;
-  while(j<toks.length&&['FOR','OF','LOSS','GAIN','BY'].includes(U(toks[j]))){if(U(toks[j])==='LOSS')neg=true;j++}
+  while(j<toks.length&&FILL.includes(U(toks[j]))){if(NEGW.includes(U(toks[j])))neg=true;j++}
   if(j+1<toks.length&&U(toks[j])==='NO'&&U(toks[j+1])==='GAIN'){g=0;j+=2}
   else if(j<toks.length&&isNum(toks[j])){g=parseInt(toks[j],10);if(neg&&g>0)g=-g;j++}
   if(g!=null&&j<toks.length&&/^(YDS?|YARDS?)$/.test(U(toks[j])))j++;
@@ -274,63 +385,41 @@ function applyQuick(txt,commit){const out={bits:[],unk:[],hadResult:false};let t
  const ri=toks.findIndex(t=>RESW[U(t)]),ti=toks.findIndex(t=>U(t)==='TD');let gain=null,drop=[];
  if(ri>=0){d.result=RESW[U(toks[ri])];out.hadResult=true;out.bits.push(d.result);const r=take(ri);gain=r.g;for(let k=ri;k<r.end;k++)drop.push(k)}
  if(ti>=0){d.td=true;out.hadResult=true;out.bits.push('TD');drop.push(ti);if(ri<0){const r=take(ti);if(r.g!=null)gain=r.g;for(let k=ti;k<r.end;k++)drop.push(k)}}
- if(ri<0&&ti<0){const m=toks.join(' ').match(/(?:^|\s)([+-]?\d{1,2})\s*(YDS?|YARDS?)(?=\s|$)/i);if(m){gain=parseInt(m[1],10);out.hadResult=true;toks=toks.join(' ').replace(m[0],' ').split(/\s+/).filter(Boolean)}}
- if(gain!=null){if(d.result==='Sack'&&gain>0)gain=-gain;if(['Incomplete','Interception'].includes(d.result))gain=0;d.gain=clamp(gain,-99,99);out.bits.push((d.gain>0?'+':'')+d.gain+' yds')}
+ if(ri<0&&ti<0){const j=toks.join(' '),m=j.match(/(?:^|\s)(?:(GAIN|GAINED|GN)|(LOSS|LS))\s+(?:OF\s+)?([+-]?\d{1,2})(?:\s*(?:YDS?|YARDS?))?(?=\s|$)/i)||j.match(/(?:^|\s)()()([+-]?\d{1,2})\s*(?:YDS?|YARDS?)(?=\s|$)/i);
+  if(m){gain=parseInt(m[3],10);if(m[2]&&gain>0)gain=-gain;out.hadResult=true;toks=j.replace(m[0],' ').split(/\s+/).filter(Boolean)}}
+ if(gain!=null){if(d.result==='Sack'&&gain>0)gain=-gain;if(['Incomplete','Interception'].includes(d.result))gain=0;d.gain=clamp(gain,-99,99);d.gt=true;out.bits.push((d.gain>0?'+':'')+d.gain+' yds')}
  toks=toks.filter((t,i)=>!drop.includes(i));
- /* situation */
- /* a glossary word with a number in it (Cover 3, Cover 2) must survive the situation parser, which strips every loose number */
- const L0=lists(),W0=[...L0.cov,...L0.pkg,...L0.press,...L0.mods,...formList(),...conceptList().map(c=>c.name),...DV.aliases().map(a=>a.alias)].map(x=>String(x)).filter(x=>/\s/.test(x)&&/\d/.test(x)).sort((a,b)=>b.length-a.length);
- let jt=toks.join(' ');W0.forEach(w=>{const re=new RegExp('(^|\\s)'+w.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+'(?=\\s|$)','ig');jt=jt.replace(re,(m,a)=>a+w.trim().replace(/\s+/g,'_'))});
- const sr=parseSitR(jt,null),so=sr.o;sr.rest=sr.rest.flatMap(w=>w.split('_'));
- if(so.dn!=null){d.dn=so.dn;d.di=so.di;out.bits.push(so.dn+' & '+so.di)}if(so.yd!=null){d.yd=so.yd;d.side=so.side;out.bits.push(so.side+' '+so.yd)}if(so.hash){d.hash=so.hash;out.bits.push({L:'left',M:'middle',R:'right'}[so.hash]+' hash')}
- const left=sr.rest.map(U);
- const fi=left.indexOf('FIB');if(fi>=0){d.fib=true;out.bits.push('FIB');left.splice(fi,1)}
- /* glossary words */
- const L=lists(),T=[];
- formList().forEach(f=>T.push([f.split(' '),'form',f]));
- conceptList().forEach(c=>T.push([U(c.name).split(' '),'concept',c]));
- L.pkg.forEach(x=>T.push([U(x).split(' '),'pkg',x]));
- L.fr.forEach(x=>{T.push([U(x[0]).split(' '),'front',x]);if(x[1])T.push([[U(x[1])],'front',x])});
- L.mods.forEach(x=>T.push([U(x).split(' '),'mod',x]));L.cov.forEach(x=>T.push([U(x).split(' '),'cov',x]));L.press.forEach(x=>T.push([U(x).split(' '),'press',x]));
- /* shorthand from the glossary's "Also called": it lands in the same slot as the full name and logs as the full name */
- try{const U2=x=>String(x).toUpperCase(),fl=formList(),cl=conceptList();DV.aliases().forEach(a=>{let tgt=null;
-  if(a.kind==='cov')tgt=L.cov.find(x=>U2(x)===U2(a.name));else if(a.kind==='press')tgt=L.press.find(x=>U2(x)===U2(a.name));else if(a.kind==='pkg')tgt=L.pkg.find(x=>U2(x)===U2(a.name));
-  else if(a.kind==='mod')tgt=L.mods.find(x=>U2(x)===U2(a.name));else if(a.kind==='front')tgt=L.fr.find(x=>U2(x[0])===U2(a.name));
-  else if(a.kind==='form'){const f=U2(SCOUTO.famOf(a.name));tgt=fl.find(x=>U2(x)===f)}else if(a.kind==='concept')tgt=cl.find(c=>U2(c.name)===U2(a.name));
-  if(tgt!=null)T.push([U2(a.alias).split(/\s+/),a.kind,tgt])})}catch(e){}
- const offW=w=>SCOUTO.decode(w).known,frNames=new Set(L.fr.map(x=>U(x[0]))),pkOnly=new Set(L.pkg.map(U).filter(x=>!frNames.has(x)));
- let pkgSet=false,frSet=false,prSet=false,cvSet=false,fmSet=false;const rest=[];
- for(let i=0;i<left.length;){let best=0,c=[];
-  T.forEach(t=>{const n=t[0].length;if(n&&i+n<=left.length&&t[0].every((w,j)=>w===left[i+j])){if(n>best){best=n;c=[t]}else if(n===best)c.push(t)}});
-  if(!best){rest.push(left[i]);i++;continue}
-  const has=k=>c.find(t=>t[1]===k);let used=false;
-  const pkLater=left.slice(i+best).some(w=>pkOnly.has(w));
-  const pk=has('pkg'),fr=has('front'),fm=has('form'),md=has('mod'),cv=has('cov'),pr=has('press'),nm=left.slice(i,i+best).join(' ');
-  const cn=has('concept');
-  if(cn&&!md&&!pk&&!fr&&!cv&&!pr){d.concept=cn[2].name;if(d.rp!=='RPO')d.rp=cn[2].type==='run'?'R':'P';out.bits.push('concept '+cn[2].name);used=true}
-  else if(md){if(!d.mods.includes(md[2]))d.mods.push(md[2]);out.bits.push(md[2]);used=true}
-  else if(pk&&!pkgSet&&!(fr&&(QPKG0===U(pk[2])||pkLater))){d.pkg=pk[2];pkgSet=true;out.bits.push('package '+pk[2]);used=true}
-  else if(fr&&!frSet){d.front=fr[2][0];d.fcode=fr[2][1];frSet=true;out.bits.push('front '+fr[2][0]+(fr[2][1]?' '+fr[2][1]:''));used=true}
-  else if(cv&&!cvSet){d.cov=cv[2];cvSet=true;out.bits.push('coverage '+cv[2]);used=true}
-  else if(pr&&!prSet&&!(offW(nm)&&prSet)){d.press=pr[2];prSet=true;out.bits.push('pressure '+pr[2]);used=true}
-  else if(fm&&!fmSet){d.form=fm[2];fmSet=true;out.bits.push('formation '+fm[2]);used=true}
-  else if(pk&&!pkgSet){d.pkg=pk[2];pkgSet=true;out.bits.push('package '+pk[2]);used=true}
-  if(used)i+=best;else{rest.push(left[i]);i++}}
- /* leftover = their play */
+ const T=termTable(['concept']),left=toks.map(U),rest=[];
+ for(let i=0;i<left.length;){let best=0,c=null;
+  T.forEach(t=>{const n=t[0].length;if(n&&i+n<=left.length&&t[0].every((w,j)=>w===left[i+j])&&n>best){best=n;c=t}});
+  if(c){d.concept=c[2].name;if(d.rp!=='RPO')d.rp=c[2].type==='run'?'R':'P';out.bits.push('concept '+c[2].name);i+=best}else{rest.push(left[i]);i++}}
  const lo=rest.join(' ').trim();
- if(lo){const dc=SCOUTO.decode(lo);
-  if(dc.known||!commit||d.form){d.call=lo;inferCall();out.bits.push('call word '+lo+(dc.known?' → '+dc.concept+' '+(dc.type==='run'?'run':'pass')+(dc.dir?' '+(dc.dir==='L'?'left':'right'):''):''))}
-  else{d.form=SCOUTO.famOf(lo);if(d.call===lo)d.call='';out.bits.push('formation '+d.form+' (new)')}}
+ if(lo){const dc=SCOUTO.decode(lo);d.call=lo;inferCall();out.bits.push('call word '+lo+(dc.known?' → '+dc.concept+' '+(dc.type==='run'?'run':'pass')+(dc.dir?' '+(dc.dir==='L'?'left':'right'):''):''))}
  return out}
-function updAll(){$('sitchips').innerHTML=sitChips();$('fchips').innerHTML=formChips();$('fnote').textContent=d.form;$('pbox').innerHTML=predictBoxes();$('pkchips').innerHTML=pkgChips();$('frchips').innerHTML=frontChips();$('pchips').innerHTML=pressChips();$('cchips').innerHTML=covChips();$('rpchips').innerHTML=rpChips();$('cnchips').innerHTML=cnChips();$('inf').innerHTML=infNote();if(document.activeElement!==$('call'))$('call').value=d.call;$('rescard').innerHTML=resHtml()}
-function showQ(o){$('qread').innerHTML=(o.bits.length?'Understood: '+esc(o.bits.join(' · ')):'')+(o.unk.length?` <span class="un">Did not understand: ${esc(o.unk.join(', '))}</span>`:'')}
+/* the bars' text for a play opened for editing */
+const ylab=x=>(x.side==='Own'?'-':'+')+x.yd;
+function bar1Text(x){return[x.dn,x.di,ylab(x),x.hash?{L:'Lt',R:'Rt',M:'Mid'}[x.hash]+' Hash':'',...(x.ftags||[]),x.motion||'',x.form||''].filter(Boolean).join(' ')}
+function bar2Text(x){return[x.pkg,x.front,...(x.mods||[]),x.press,x.cov].filter(Boolean).join(' ')}
+function bar3Text(x){return[x.call||x.concept||'',x.result,x.td?'TD':'',x.gt!==false&&x.gain?String(x.gain):''].filter(Boolean).join(' ')}
+/* the "still to fill in" row: one pill per thing this play needs. Green when filled, amber when needed, dashed when optional. */
+function pillsHtml(){const mg=MG(),P=(ok,txt,lab,opt)=>`<span class="qp ${ok?'ok':opt?'opt':''}">${esc(ok?txt:lab)}</span>`,o=n=>n+(['th','st','nd','rd'][n]||'th'),r=d.result;
+ let h=P(d.dn&&d.di,o(+d.dn)+' & '+d.di,'Down & dist')+P(d.yd!=null&&d.side&&d.yd!=='','Ball '+ylab(d),'Ball on')+P(d.hash,({L:'Lt',R:'Rt',M:'Mid'}[d.hash]||'')+' hash','Hash')
+  +P(d.ftags.length,'Tag '+d.ftags.join(' '),'Form tag',true)+(d.motion?P(1,'Motion '+d.motion):'')+P(d.form,'Formation '+d.form,'Formation');
+ if(!mg)h+=P(d.pkg,'Package '+d.pkg,'Package')+P(d.front,'Front '+d.front+(d.fcode?' '+d.fcode:''),'Front')+P(d.press,'Pressure '+d.press,'Pressure',true)+P(d.cov,'Coverage '+d.cov,'Coverage');
+ h+=P(d.call||d.concept,'Play '+(d.concept||d.call),'Their play',mg)+P(r||d.rp==='R',(r||'Rush')+(d.td?' TD':''),'Result');
+ if(!['Incomplete','Interception'].includes(r))h+=P(r&&d.gt,(+d.gain>0?'+':'')+d.gain+' yds','Yards');
+ if(!mg)h+=P(d.havoc.length,'Havoc '+d.havoc.join(' '),'Havoc',true);return h}
+const pillsCard=()=>`<div class="lab" style="margin-bottom:6px"><span>Still to fill in</span><span class="tip">green = filled · amber = needed · dashed = optional</span></div><div>${pillsHtml()}</div>`;
+function showBar(n,o){const el=$('rd'+n);if(!el)return;el.innerHTML=(o.bits.length?'Understood: '+esc(o.bits.join(' · ')):'')+(o.unk.length?` <span class="un">Not matched: ${esc(o.unk.join(', '))}</span>`:'')}
+const ftChips=()=>DV.ftags().map(x=>ch('ftag',x,esc(x),d.ftags.includes(x))).join('');
+function updAll(){$('sitchips').innerHTML=sitChips();$('fchips').innerHTML=formChips();$('fnote').textContent=d.form;$('pbox').innerHTML=pboxHtml();$('pills').innerHTML=pillsCard();$('ftchips').innerHTML=ftChips();$('pkchips').innerHTML=pkgChips();$('frchips').innerHTML=frontChips();$('pchips').innerHTML=pressChips();$('cchips').innerHTML=covChips();$('rpchips').innerHTML=rpChips();$('cnchips').innerHTML=cnChips();$('inf').innerHTML=infNote();if(document.activeElement!==$('call'))$('call').value=d.call;$('rescard').innerHTML=resHtml()}
 
 /* partial refresh, so typing in a box does not lose the cursor */
-function updSit(){$('sitchips').innerHTML=sitChips();$('fchips').innerHTML=formChips();$('fnote').textContent=d.form;$('pbox').innerHTML=predictBoxes()}
+function updSit(){$('sitchips').innerHTML=sitChips();$('fchips').innerHTML=formChips();$('fnote').textContent=d.form;$('pbox').innerHTML=pboxHtml();$('pills').innerHTML=pillsCard()}
 function updRun(){$('rpchips').innerHTML=rpChips();$('cnchips').innerHTML=cnChips();$('inf').innerHTML=infNote()}
 
 /* ---------- Enter and search: same habit as the offense Almanac. Enter picks the match, or adds what you typed; empty Enter moves on ---------- */
-const ORDER=['sit','fq','frq','pq','cq','call','gain'];
+const ORDER=['bar1','bar2','bar3','fq','frq','pq','cq','call','gain'];
 function focusNext(id){const i=ORDER.indexOf(id);for(let j=i+1;j<ORDER.length;j++){const el=$(ORDER[j]);if(el){el.focus();try{el.scrollIntoView({block:'center'})}catch(e){}return}}}
 function nextAfter(id){const i=ORDER.indexOf(id);return i>=0&&i<ORDER.length-1?ORDER[i+1]:null}
 const SEARCH={
@@ -345,17 +434,16 @@ function enterSearch(id){const S=SEARCH[id],q=S.get().trim().toUpperCase();if(!q
  S.clr();FOC=nextAfter(id);save();renderEntry()}
 $('ent').addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const id=ev.target.id;if(!id)return;
  if(SEARCH[id]){ev.preventDefault();enterSearch(id);return}
- if(id==='sit'){ev.preventDefault();const o=applyQuick(ev.target.value,true);updAll();showQ(o);
-  if(d.form&&(d.result||d.rp==='R')&&o.hadResult){QT='';FOC='sit';logPlay();return}
-  if(!ev.target.value.trim()){focusNext('sit');return}
-  const need=[!d.form?'their formation':'',!(d.result||d.rp==='R')?'a result':''].filter(Boolean);toast('Applied. Still need '+need.join(' and ')+'.');return}
+ if(id==='bar1'||id==='bar2'||id==='bar3'){ev.preventDefault();const n=+id.slice(3),o=typeBar(n,ev.target.value,true);updAll();showBar(n,o);
+  if(n<3){const nx=$('bar'+(n+1));if(nx){nx.focus();return}}
+  if(d.form&&(d.result||d.rp==='R')){FOC='bar1';logPlay()}return}
  if(id==='call'){ev.preventDefault();d.call=ev.target.value.trim().toUpperCase();inferCall();FOC='gain';renderEntry();return}
  if(id==='gain'){ev.preventDefault();readNum('gain');logPlay();return}
  if(id==='addn'||id==='addc'){ev.preventDefault();if(id==='addn'&&ADD==='front'&&$('addc')&&!$('addc').value.trim()){$('addc').focus();return}doAdd();return}
  if(id==='yd'||id==='dx'){ev.preventDefault();ev.target.blur()}});
 $('ent').addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ADD){ev.preventDefault();ADD=null;renderEntry()}});
 $('ent').addEventListener('input',ev=>{const id=ev.target.id,v=ev.target.value;
- if(id==='sit'){if(!QT&&v)QPKG0=d.pkg;QT=v;const o=applyQuick(v);updAll();showQ(o)}
+ if(id==='bar1'||id==='bar2'||id==='bar3'){const n=+id.slice(3),o=typeBar(n,v,false);updAll();showBar(n,o)}
  else if(id==='fq'){FQ=v;$('fchips').innerHTML=formChips()}
  else if(id==='frq'){FRQ=v;$('frchips').innerHTML=frontChips()}
  else if(id==='pq'){PQ=v;$('pchips').innerHTML=pressChips()}
@@ -365,7 +453,7 @@ function readNum(id){const el=$(id);if(!el)return;const n=parseInt(String(el.val
  if(id==='gain')d.gain=isNaN(n)?0:clamp(n,-99,99);
  else if(id==='dx'){if(!isNaN(n)&&n>=1)d.di=clamp(n,1,99)}
  else if(id==='yd'){const t=String(el.value).trim();if(!isNaN(n)){const y=Math.abs(n);d.yd=clamp(y,1,50);if(t[0]==='-')d.side='Own';else if(t[0]==='+')d.side='Opp'}}}
-$('ent').addEventListener('change',ev=>{if(RENDERING)return;const id=ev.target.id;if(id==='gain'||id==='dx'||id==='yd'){readNum(id);renderEntry()}});
+$('ent').addEventListener('change',ev=>{if(RENDERING)return;const id=ev.target.id;if(id==='gain'||id==='dx'||id==='yd'){if(id==='gain')d.gt=true;readNum(id);renderEntry()}});
 
 /* ---------- adding vocabulary ---------- */
 function doAdd(){const v=String(($('addn')||{}).value||'').trim().toUpperCase(),t=ADD;if(!v){ADD=null;renderEntry();return}
@@ -383,9 +471,9 @@ $('ent').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(a==='addok'){doAdd();return}if(a==='addno'){ADD=null;renderEntry();return}
   if(a==='cancel'){edit=null;resume();renderAll();return}
   if(a==='mgr'){try{localStorage.setItem('dalm_mgr',MGR()?'0':'1')}catch(x){}renderEntry();return}
-  if(a==='nochip'){try{localStorage.setItem('dalm_nochip',NOCHIP()?'0':'1')}catch(x){}FOC='sit';renderEntry();return}
+  if(a==='nochip'){try{localStorage.setItem('dalm_nochip',NOCHIP()?'0':'1')}catch(x){}FOC='bar1';renderEntry();return}
   if(a==='ym'||a==='yp'){readNum('yd');d.yd=clamp(+d.yd+(a==='yp'?1:-1),1,50);renderEntry();return}
-  if(a==='gm'||a==='gp'){readNum('gain');d.gain=clamp(+d.gain+(a==='gp'?1:-1),-99,99);renderEntry();return}
+  if(a==='gm'||a==='gp'){readNum('gain');d.gain=clamp(+d.gain+(a==='gp'?1:-1),-99,99);d.gt=true;renderEntry();return}
   return}
  const k=b.dataset.k;if(!k)return;let v=b.dataset.v;
  if(k==='dn')d.dn=+v;else if(k==='di')d.di=+v;
@@ -393,7 +481,8 @@ $('ent').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  else if(k==='str'){d.str=d.str===v?'':v}
  else if(k==='fib'){d.fib=!d.fib}
  else if(k==='fdir'){d.fdir=d.fdir===v?'':v}
- else if(k==='gq')d.gain=+v;
+ else if(k==='gq'){d.gain=+v;d.gt=true}
+ else if(k==='ftag'){const i=d.ftags.indexOf(v);i<0?d.ftags.push(v):d.ftags.splice(i,1)}
  else if(k==='concept'){if(d.concept&&d.concept.toUpperCase()===v.toUpperCase())d.concept='';else{d.concept=v;const c=conceptList().find(x=>x.name.toUpperCase()===v.toUpperCase());if(c&&d.rp!=='RPO')d.rp=c.type==='run'?'R':'P'}}
  else if(k==='pkg'){d.pkg=v;const g=G();if(g){g.pkg=v;save()}}
  else if(k==='front'){const[n,c]=v.split('|');if(d.front===n&&d.fcode===c){d.front='';d.fcode=''}else{d.front=n;d.fcode=c}}
@@ -414,13 +503,13 @@ function logPlay(){const g=G();if(!g)return;readNum('gain');
  let gain=['Incomplete','Interception'].includes(d.result)?0:(+d.gain||0);if(d.result==='Sack'&&gain>0)gain=-gain;
  const rp=d.rp||({Rush:'R',Complete:'P',Incomplete:'P',Sack:'P',Scramble:'P',Interception:'P'}[d.result]||'');
  const hv=[...d.havoc];if(rp==='R'&&gain<0&&!d.hvOff&&!hv.includes('TFL'))hv.push('TFL');if(d.result==='Sack'&&!hv.includes('SACK'))hv.push('SACK');if(d.result==='Interception'&&!hv.includes('PBU'))hv.push('PBU');
- const p={pid:edit||'p'+Date.now().toString(36),ts:Date.now(),dn:+d.dn,di:+d.di,side:d.side,yd:+d.yd,f:ballOn(d),hash:d.hash,form:d.form,call:d.call,concept:d.concept||(d.call&&SCOUTO.decode(d.call).known?SCOUTO.decode(d.call).concept:''),pkg:d.pkg,front:d.front,fcode:d.fcode,mods:[...d.mods],press:d.press,cov:d.cov,rp,dir:d.dir,str:strEff().side,fs:fmSide().side,fib:!!d.fib,fdir:d.fdir,result:d.result,td:d.td,dtd:!!d.dtd,gain,havoc:hv};
+ const p={pid:edit||'p'+Date.now().toString(36),ts:Date.now(),dn:+d.dn,di:+d.di,side:d.side,yd:+d.yd,f:ballOn(d),hash:d.hash,form:d.form,ftags:[...(d.ftags||[])],motion:d.motion||'',call:d.call,concept:d.concept||(d.call&&SCOUTO.decode(d.call).known?SCOUTO.decode(d.call).concept:''),pkg:d.pkg,front:d.front,fcode:d.fcode,mods:[...d.mods],press:d.press,cov:d.cov,rp,dir:d.dir,str:strEff().side,fs:fmSide().side,fib:!!d.fib,fdir:d.fdir,result:d.result,td:d.td,dtd:!!d.dtd,gain,havoc:hv};
  if(d.pkg)g.pkg=d.pkg;
  if(d.form&&DV.glo()&&!glForms().includes(SCOUTO.famOf(d.form)))addWord('formation',d.form,{side:'O'});
  if(edit){const i=g.plays.findIndex(x=>x.pid===edit);if(i>=0){p.ts=g.plays[i].ts;p.upd=Date.now();g.plays[i]=p}edit=null;resume();save();renderAll();toast('Saved changes');return}
  p.upd=p.ts;g.plays.push(p);
  if(endsDrive(p))g.plays.push(mk({k:'d',auto:true},p.ts+1));
- d=advanceFrom(p);d.pkg=g.pkg||d.pkg;FQ=FRQ=PQ=CQ='';QT='';save();renderAll();toast('Logged play '+PL(g).length+(endsDrive(p)?' · new drive':''))}
+ d=advanceFrom(p);d.pkg=g.pkg||d.pkg;FQ=FRQ=PQ=CQ='';clearBars();save();renderAll();toast('Logged play '+PL(g).length+(endsDrive(p)?' · new drive':''))}
 
 /* ---------- right panel ---------- */
 let LF='';/* log filter set by tapping a stat tile: R P RPO eff exp hav, '' = all plays */
@@ -433,12 +522,12 @@ function renderSide(){const g=G(),s=$('side');if(!g){s.innerHTML='';return}
  g.plays.forEach(p=>{
   if(p.k==='d'||p.k==='q'||p.k==='h'){dn++;if(!LF)items.push(`<div class="mk">${p.k==='d'?'New drive':p.k==='h'?'Halftime':'End Q'+p.n}</div>`);return}
   if(p.k==='x'){if(!LF)items.push('<div class="mk">Timeout / no play</div>');return}
-  idx++;if(LF&&!({R:p.rp==='R',P:p.rp==='P',RPO:p.rp==='RPO',eff:effOf(p.dn,p.di,p.gain),exp:p.gain>=15,hav:p.havoc.length||['Sack','Interception'].includes(p.result)||p.dtd}[LF]))return;items.push(`<div class="lg ${edit===p.pid?'ed':''}"><b>${idx}</b><div><b>${p.dn}&amp;${p.di}</b> ${esc(p.form)}${p.fs?' '+esc(p.fs)+(p.fib?' FIB':''):''} <span class="mut">${esc(p.hash)} · D${dn}</span><br><span class="mut">${esc([p.pkg,p.front,(p.mods||[]).join(' '),p.press,p.cov].filter(Boolean).join(' · ')||'no call logged')}</span><br>${p.call?`<small class="mut">${esc(p.call.toLowerCase())}</small><br>`:''}${p.concept?`<b class="cn">${esc(p.concept)}</b> `:''}${esc(p.rp)}${p.dir?' '+esc(p.dir):''} ${esc(p.result)}${p.td?' TD':''}${p.dtd?' DEF TD':''} ${p.gain>0?'+':''}${p.gain}${p.havoc.length?' · '+esc(p.havoc.join(' ')):''}</div><button class="x" data-edit="${p.pid}" title="Edit this play">✎</button><button class="x" data-del="${p.pid}" title="Delete this play">✕</button></div>`)});
+  idx++;if(LF&&!({R:p.rp==='R',P:p.rp==='P',RPO:p.rp==='RPO',eff:effOf(p.dn,p.di,p.gain),exp:p.gain>=15,hav:p.havoc.length||['Sack','Interception'].includes(p.result)||p.dtd}[LF]))return;items.push(`<div class="lg ${edit===p.pid?'ed':''}"><b>${idx}</b><div><b>${p.dn}&amp;${p.di}</b> ${(p.ftags||[]).length?esc(p.ftags.join(' '))+' ':''}${esc(p.form)}${p.fs?' '+esc(p.fs)+(p.fib?' FIB':''):''} <span class="mut">${esc(p.hash)} · D${dn}</span><br><span class="mut">${esc([p.pkg,p.front,(p.mods||[]).join(' '),p.press,p.cov].filter(Boolean).join(' · ')||'no call logged')}</span><br>${p.call?`<small class="mut">${esc(p.call.toLowerCase())}</small><br>`:''}${p.concept?`<b class="cn">${esc(p.concept)}</b> `:''}${esc(p.rp)}${p.dir?' '+esc(p.dir):''} ${esc(p.result)}${p.td?' TD':''}${p.dtd?' DEF TD':''} ${p.gain>0?'+':''}${p.gain}${p.havoc.length?' · '+esc(p.havoc.join(' ')):''}</div><button class="x" data-edit="${p.pid}" title="Edit this play">✎</button><button class="x" data-del="${p.pid}" title="Delete this play">✕</button></div>`)});
  s.innerHTML=`<div class="lab"><span>${esc(g.opp)}</span><span>${PL(g).length} plays</span></div>
  <div class="stat"><div><span class="mut">Run / pass / RPO</span><b class="rpb">${[['R',c.R],['P',c.P],['RPO',c.RPO]].map(([k,v])=>`<button class="lfb ${LF===k?'on':''}" data-lf="${k}">${pc(v,typed.length)}</button>`).join('<i>/</i>')}</b></div><div><span class="mut">Yds / play</span><b>${n?(yds/n).toFixed(1):'–'}</b></div><div class="tl ${LF==='eff'?'on':''}" data-lf="eff"><span class="mut">Opp. eff</span><b>${pc(eff,n)}</b></div><div class="tl ${LF==='exp'?'on':''}" data-lf="exp"><span class="mut">Opp. exp (15+)</span><b>${pc(ex,n)}</b></div><div class="tl ${LF==='hav'?'on':''}" data-lf="hav"><span class="mut">Havoc plays</span><b>${pc(hv,n)}</b></div><div class="tl ${!LF?'on':''}" data-lf=""><span class="mut">Total play log</span><b>${n}</b></div></div>${LF?`<div class="mut" style="margin:0 0 6px">Showing: ${LFN[LF]} · <a href="#" data-lf="" style="color:var(--blue)">show all</a></div>`:''}`+items.reverse().join('');
  s.querySelectorAll('[data-lf]').forEach(b=>b.onclick=e=>{e.preventDefault();const v=b.dataset.lf;LF=(v&&LF===v)?'':v;renderSide()});
  s.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this play?'))return;gone(g,{pid:b.dataset.del});g.plays=g.plays.filter(p=>p.pid!==b.dataset.del);if(edit===b.dataset.del){edit=null;resume()}save();renderAll()});
- s.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=g.plays.find(x=>x.pid===b.dataset.edit);if(!p)return;edit=p.pid;d=drafted(p);ADD=null;FQ=FRQ=PQ=CQ='';renderAll();try{$('ent').scrollTop=0}catch(e){}})}
+ s.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=g.plays.find(x=>x.pid===b.dataset.edit);if(!p)return;edit=p.pid;d=drafted(p);ADD=null;FQ=FRQ=PQ=CQ='';clearBars();B1=bar1Text(d);B2=bar2Text(d);B3=bar3Text(d);renderAll();try{$('ent').scrollTop=0}catch(e){}})}
 function renderAll(){renderTop();renderEntry();renderSide()}
 
 /* ---------- export: the Hudl column layout (same headers as the opponent offense export), ODK = D because this is our defense on the field ---------- */
@@ -452,8 +541,8 @@ function csv(g){const q=v=>{const s=v==null?'':String(v);return /[",\n]/.test(s)
   const o={};pn++;o['PERIOD']=per;o['PLAY #']=pn;o['ODK']='D';o['DN']=p.dn;o['DIST']=p.di;o['GN/LS']=p.gain;o['YARD LN']=p.side==='Own'?-p.yd:p.yd;
   o['EFF']=p.result==='Penalty'?'':(effOf(p.dn,p.di,p.gain)?'Y':'N');o['EXPLOSIVE?']=p.gain>=15?'Y':'';
   o['DEF FRONT']=[p.front,...(p.mods||[])].filter(Boolean).join(' ');o['DC COVERAGE']=p.cov;o['BLITZ']=p.press;
-  o['NOTES']=[p.pkg?'PKG '+p.pkg:'',p.str?'STRENGTH '+(p.str==='L'?'LEFT':'RIGHT'):'',p.fs?'FORMATION '+p.fs+(p.fib?' (FIB)':''):'',p.concept?'CONCEPT '+p.concept:'',p.havoc.length?'HAVOC '+p.havoc.join('/'):''].filter(Boolean).join('; ');
-  o['HASH']=p.hash;o['PLAY TYPE']=p.rp==='R'?'Run':p.rp?'Pass':'';o['RESULT']=p.result+(p.td?', TD':'')+(p.dtd?', DEF TD':'');o['OFF FORM']=p.form;o['OFF PLAY']=p.call;o['PASS CONCEPT']=p.rp==='P'?(p.concept||''):'';o['PLAY DIR']=p.dir;o['RPO']=p.rp==='RPO'?'Y':'';
+  o['NOTES']=[p.pkg?'PKG '+p.pkg:'',p.str?'STRENGTH '+(p.str==='L'?'LEFT':'RIGHT'):'',p.fs?'FORMATION '+p.fs+(p.fib?' (FIB)':''):'',(p.ftags||[]).length?'FORM TAG '+p.ftags.join(' '):'',p.concept?'CONCEPT '+p.concept:'',p.havoc.length?'HAVOC '+p.havoc.join('/'):''].filter(Boolean).join('; ');
+  o['HASH']=p.hash;o['PLAY TYPE']=p.rp==='R'?'Run':p.rp?'Pass':'';o['RESULT']=p.result+(p.td?', TD':'')+(p.dtd?', DEF TD':'');o['OFF FORM']=p.form;o['OFF PLAY']=p.call;o['PASS CONCEPT']=p.rp==='P'?(p.concept||''):'';o['PLAY DIR']=p.dir;o['RPO']=p.rp==='RPO'?'Y':'';o['MOTION']=p.motion||'';
   rows.push(PK.map(h=>q(h?o[h]:'')).join(','))});return rows.join('\n')}
 $('exp').onclick=()=>{const g=G();if(!g||!PL(g).length){toast('No plays to export');return}
  const blob=new Blob([csv(g)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(g.opp||'game').replace(/[^A-Za-z0-9]+/g,'_')+'_defense_'+(g.date||'').slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
@@ -463,7 +552,7 @@ $('tofilm').onclick=()=>{const g=G();if(!g||!PL(g).length){toast('No plays to se
  window.parent.postMessage({toFilmD:{opp:g.opp||'',id:g.id,plays:JSON.parse(JSON.stringify(g.plays))}},location.origin);toast('Sent '+(g.opp||'this game')+' to the Film Room')};
 addEventListener('storage',e=>{if(e.key===ST.KEY){renderEntry()}if(e.key==='glossary_v1_'+PROGRAM){DV.reload();renderEntry()}});
 load();if(!D.games.length&&ST.active()){const n=ST.active();D.games.push({id:'d'+Date.now(),opp:n,date:new Date().toISOString(),scout:n,pkg:'',plays:[]});D.cur=D.games[0].id;save()}
-resume();FOC="sit";renderAll();
+resume();FOC="bar1";renderAll();
 /* The suite shell's sync writes this device's copy; take it in (nothing unsaved is ever held here: every change saves at once). */
 function takeSync(){const cur=D.cur;load();if(D.games.find(g=>g.id===cur))D.cur=cur;if(edit&&!G().plays.find(x=>x.pid===edit)){edit=null;resume()}renderAll()}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.dalmanac==='changed')takeSync()});
