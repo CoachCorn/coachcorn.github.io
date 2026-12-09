@@ -83,7 +83,7 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
         <div class="gbtns"><button id="reset">New game</button><button data-go="games" id="hGames">All games</button></div></div>
     </div>
   </div>
-  <div class="foot"><span>This device only · not syncing</span><button data-go="settings">Settings</button><span>Beta 2 · Dec 8, 2026</span></div>
+  <div class="foot"><span>This device only · not syncing</span><button data-go="settings">Settings</button><span>Beta 3 · Dec 8, 2026</span></div>
 </main>
 <div id="bar" hidden><button class="homeb" data-go="home">⌂ Home</button><b id="barT"></b></div>
 <style>
@@ -176,6 +176,11 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
 #b_us.many button,#b_them.many button{width:34px!important;height:34px!important;min-width:0;min-height:0!important;padding:0;font-size:13px}
 #b_us.many,#b_them.many{gap:4px}
 .benches .add{border-style:dashed;color:var(--mute)}
+/* the free throw button stands apart from the plain controls: basketball orange, bigger */
+.strip #ftB{background:#e8661a;border-color:#e8661a;color:#fff;font-weight:800;font-size:16px;min-height:46px;padding:4px 14px;box-shadow:0 2px 0 #a8440c}
+@media (max-width:1120px){.strip #ftB{font-size:14px;padding:4px 8px}}
+@media (max-height:740px){.strip #ftB{min-height:36px}}
+@media (max-width:1120px){.bench button{width:42px;height:42px}.bench{gap:4px}.benches .add{width:34px}.strip button{padding-left:6px;padding-right:6px;font-size:14px}.strip .sl,.strip .sr,.strip{gap:4px}}
 @media (orientation:portrait){
   #game{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-template-areas:"head head" "court court" "us them" "bench bench"}
   #court{height:auto;aspect-ratio:85/54}
@@ -203,6 +208,19 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
 #reb.clock h3,#reb.clock small{grid-column:1/-1}
 #reb.clock .skip{grid-column:span 2}
 @media (max-height:740px){#reb{grid-auto-rows:minmax(30px,40px);gap:3px;padding:5px}}
+/* with one or two scout tips there is room for full-size opponent numbers */
+@media (orientation:landscape) and (min-height:660px){
+  .five button:not(.solo):not(.tips3) .st{display:grid;grid-template-columns:repeat(3,1fr);align-items:start;padding:2px 4px 1px}
+  .five button:not(.solo):not(.tips3) .st b{display:block;font-size:25px;line-height:1.02}
+  .five button:not(.solo):not(.tips3) .st i{display:block;margin:0;font-size:10px}
+  .five button:not(.solo):not(.tips3) .st em{display:block;margin:0;font-size:12px}
+  .five button:not(.solo):not(.tips3) .sc span{font-size:14px;line-height:1.2}
+}
+@media (orientation:landscape) and (max-height:659px){
+  .five button:not(.solo):not(.tips3) .st b{font-size:19px}
+  .five button:not(.solo):not(.tips3) .st i{font-size:10px}
+  .five button:not(.solo):not(.tips3) .st em{font-size:11px}
+}
 </style>
 <div id="game" hidden>
   <div class="ghead"><button class="homeb" data-go="home">⌂ Home</button><span class="hr"><button id="setupB">Game setup</button><button id="headOff">Hide header ▴</button></span></div>
@@ -211,7 +229,7 @@ button.homeb{justify-self:start;min-height:38px;padding:4px 14px;font-weight:800
   <div class="five" id="f_us"></div>
   <div id="mid"><div id="sb"><div class="strip"><div class="sl"><button id="ends">⇄ Swap ends</button><button id="hide"></button></div>
     <div id="clockTab"><button id="per" title="Change quarter"></button><button id="clock"></button><button id="clockSet" aria-label="Set the clock">✎</button></div>
-    <div class="sr"><button id="undo">Undo</button><button id="headOn" hidden>▾ Header</button></div></div>
+    <div class="sr"><button id="ftB">Free throw</button><button id="undo">Undo</button><button id="headOn" hidden>▾ Header</button></div></div>
   <div id="board">
     <div class="wing us"><div id="tol_us" class="tos"></div><div id="fouls_us" class="fl"></div></div>
     <button id="score" class="teamb us" title="Change team names"></button>
@@ -258,9 +276,10 @@ th:first-child,td:first-child{text-align:left}
 textarea{width:100%}
 </style>
 <div id="more" class="view" data-view="settings" hidden>
-<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are a beta. Beta 2, Dec 8, 2026.</p>
+<p class="note">Sample rosters until you enter yours. Saves in this browser only, with no sync between devices. Minutes are a beta. Beta 3, Dec 8, 2026.</p>
 <section><h2>Under points, show</h2><select id="shoot" aria-label="Shooting display"><option value="both">Makes/shots and %</option><option value="makes">Makes/shots</option><option value="pct">Shooting %</option></select><p class="note">Field goals only. Free throws are not included.</p></section>
 <section><h2>Quarter length</h2><select id="qlen" aria-label="Quarter length"><option value="8">8 minutes</option><option value="7">7 minutes</option><option value="6">6 minutes</option></select><p class="note">Used for minutes played. Overtime is 4 minutes. Applies to this game and new ones.</p></section>
+<section><h2>Buzzer</h2><select id="buzz" aria-label="Buzzer sound"><option value="on">Sound on</option><option value="off">Sound off</option></select> <button id="buzzTry">Hear it</button><p class="note">Plays when the game clock reaches 0:00. Turn it off if it could be mistaken for the gym horn.</p></section>
 <section><h2>Number of scouting tips</h2><select id="tips" aria-label="Number of scouting tips"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="note">How many of each player's notes show on the Shot Chart, starting from the first.</p></section>
 <section><h2>Your roster (number, space, name)</h2><div class="row" style="margin-bottom:6px"><label style="border:2px solid var(--acc);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer">Load roster file<input type="file" accept=".xlsx,.xls,.csv" data-load="us" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="note" id="msg_us" aria-live="polite">Excel or CSV with number and name columns.</span></div><textarea id="r_us" rows="7" aria-label="Your roster"></textarea>
   <div class="row"><button id="saveR">Save roster</button></div>
@@ -385,9 +404,10 @@ function saveSetup(){
   save();render();scoutEditor();
 }
 // shown when moving to a quarter that has not begun: who is starting it
-function lineupSheet(){
+function lineupSheet(q=S.q,ending){
   pick={us:[...floor('us')],them:[...floor('them')]};
-  open(`<h2>Who starts ${S.q}?</h2><div class="two">${['us','them'].map(t=>`<div><p style="margin:0 0 4px">${esc(teamName(t))} <span id="n5_${t}"></span></p><div class="chips" id="st_${t}"></div></div>`).join('')}</div><div class="grid"><button data-lineup style="grid-column:1/-1">Start ${S.q}</button></div>`);
+  open(`<h2>${ending?'End of '+ending+'. ':''}Who starts ${q}?</h2><div class="two">${['us','them'].map(t=>`<div><p style="margin:0 0 4px">${esc(teamName(t))} <span id="n5_${t}"></span></p><div class="chips" id="st_${t}"></div></div>`).join('')}</div><div class="grid"><button data-lineup="${q}" style="grid-column:1/-1">Start ${q}</button></div>`);
+  if(ending)sheet.querySelector('[data-close]').textContent=`Not yet, stay in ${ending}`;
   sheet.classList.add('wide');lineChips();
 }
 function lineChips(){
@@ -410,6 +430,14 @@ function startFive(q,t){
   const five=[...S.start[q][t]];
   S.subs.forEach(x=>{if(x.q===q&&x.t===t&&x.left!==null&&x.left>=quarterLen(q)){const i=five.indexOf(x.out);if(i>=0)five[i]=x.in}});
   return five.sort((a,b)=>a-b);
+}
+// free throws without hunting for the player box: pick the shooter, then the result
+function ftSheet(){
+  open(`<h2>Who is shooting?</h2><div class="two">${['us','them'].map(t=>`<div><p style="margin:0 0 4px">${esc(teamName(t))}</p><div class="chips">${floor(t).map(id=>`<button data-shooter="${id}" data-t="${t}" aria-label="${esc(teamName(t)+' '+label(t,id))}">${id}</button>`).join('')}</div></div>`).join('')}</div>`);
+}
+function ftResult(t,id){
+  const one=(made,txt,cls)=>`<button class="${cls}" data-ev="ft" data-t="${t}" data-id="${id}" data-made="${made}">${txt}</button>`;
+  open(`<h2>${esc(teamName(t))} ${esc(label(t,id))}</h2>${ftButtons(t,id)}<p style="margin:0 0 4px">One free throw</p><div class="grid">${one('1','FT make','mk')}${one('','FT miss','ms')}</div>`);
 }
 function addSheet(t){
   open(`<h2>Add a ${esc(teamName(t))} player</h2><div class="two"><p><label>Number<br><input id="a_num" inputmode="numeric" maxlength="2"></label></p><p><label>Name (optional)<br><input id="a_name"></label></p></div><p id="a_msg" role="status"></p><div class="grid"><button data-addsave="${t}" style="grid-column:1/-1">Add to bench</button></div>`);
@@ -481,7 +509,29 @@ function drawClock(){
   $('clock').innerHTML=[...t].map(ch=>ch===':'?'<span class="co"></span>':digit(+ch)).join('')+`<span class="go">${run?'❚❚':'▶'}</span>`;
   $('clock').setAttribute('aria-pressed',run);$('clock').setAttribute('aria-label',`Game clock ${t}. Tap to ${run?'stop':'start'}`);
 }
-setInterval(()=>{const c=clockOf(S.q);if(!c.at)return;if(secsLeft()<=0)setClock(0,false);else drawClock()},200);
+setInterval(()=>{const c=clockOf(S.q);if(!c.at)return;if(secsLeft()<=0){setClock(0,false);periodEnd()}else drawClock()},200);
+// the horn is generated here, so there is no sound file to load. Browsers only allow audio after a tap
+let audio;
+function unlockAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch(e){}}
+function buzz(){
+  if(S.noBuzz||!audio)return;
+  try{
+    const t=audio.currentTime,g=audio.createGain();g.connect(audio.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.setValueAtTime(.35,t+1.3);g.gain.linearRampToValueAtTime(0,t+1.45);
+    [[196,'sawtooth'],[233,'square'],[392,'sawtooth']].forEach(([hz,type])=>{const o=audio.createOscillator();o.type=type;o.frequency.value=hz;o.connect(g);o.start(t);o.stop(t+1.5)});
+  }catch(e){}
+}
+let ended=null; // the quarter whose clock just ran out
+function periodEnd(){ended=S.q;rebFor=null;buzz();render();showEnd()}
+// never cover an entry that is still open: wait for it, then ask about the next quarter
+function showEnd(){
+  if(!ended||ended!==S.q){ended=null;return}
+  if(sheet.open){sheet.addEventListener('close',()=>setTimeout(showEnd,0),{once:true});return}
+  const q=ended,next=QS[QS.indexOf(q)+1];ended=null;
+  if(QS.indexOf(q)<3)return lineupSheet(next,q);
+  open(`<h2>End of ${q}</h2><div class="grid"><button data-final ${next?'':'style="grid-column:1/-1"'}>Final</button>${next?`<button data-ot="${next}">Go to ${next}</button>`:''}</div>`);
+  sheet.querySelector('[data-close]').textContent=`Not yet, stay in ${q}`;
+}
 function clockSheet(){
   const b=(d,txt)=>`<button data-adj="${d}">${txt}</button>`;
   open(`<h2>Set the clock: <span id="adjNow">${fmt(secsLeft())}</span></h2><div class="grid">${b(60,'+1:00')}${b(-60,'−1:00')}${b(10,'+0:10')}${b(-10,'−0:10')}${b(1,'+0:01')}${b(-1,'−0:01')}<button data-adj="reset" style="grid-column:1/-1">Reset to ${quarterLen(S.q)}:00</button></div>`);
@@ -546,10 +596,13 @@ function shotSheet(){
   const t=shotTeam,three=isThree(spot.x,spot.y);
   open(`<h2>${teamName(t)} ${three?'3':'2'}-pointer</h2>`+floor(t).map(id=>`<div class="pick"><span>${esc(label(t,id))}</span><button class="mk" data-shot="${id}" data-made="1">● Make</button><button class="ms" data-shot="${id}" data-made="">✕ Miss</button></div>`).join('')+`<div class="grid"><button data-other style="grid-column:1/-1">Wrong team? Switch to ${teamName(other(t))}</button></div>`);
 }
+function ftButtons(t,id){
+  const two=[['11','● ●  Made both','mk'],['10','● ✕  Made, missed',''],['01','✕ ●  Missed, made',''],['00','✕ ✕  Missed both','ms']].map(([v,txt,c])=>`<button class="${c}" data-fts="${v}" data-t="${t}" data-id="${id}">${txt}</button>`).join('');
+  return `<p style="margin:0 0 4px">Two free throws</p><div class="grid">${two}</div>`;
+}
 function playerSheet(t,id){
   const b=(k,txt,cls='',made='')=>`<button class="${cls}" data-ev="${k}" data-t="${t}" data-id="${id}" data-made="${made}">${txt}</button>`;
-  const two=[['11','● ●  Made both','mk'],['10','● ✕  Made, missed',''],['01','✕ ●  Missed, made',''],['00','✕ ✕  Missed both','ms']].map(([v,txt,c])=>`<button class="${c}" data-fts="${v}" data-t="${t}" data-id="${id}">${txt}</button>`).join('');
-  open(`<h2>${teamName(t)} ${esc(label(t,id))}</h2><p style="margin:0 0 4px">Two free throws</p><div class="grid">${two}</div><p style="margin:0 0 4px">One free throw</p><div class="grid">${b('ft','FT make','mk','1')}${b('ft','FT miss','ms')}</div><p style="margin:0 0 4px">Other</p><div class="grid">${b('foul','Foul')}${b('ast','Assist')}${b('oreb','Off rebound')}${b('dreb','Def rebound')}</div>`);
+  open(`<h2>${teamName(t)} ${esc(label(t,id))}</h2>${ftButtons(t,id)}<p style="margin:0 0 4px">One free throw</p><div class="grid">${b('ft','FT make','mk','1')}${b('ft','FT miss','ms')}</div><p style="margin:0 0 4px">Other</p><div class="grid">${b('foul','Foul')}${b('ast','Assist')}${b('oreb','Off rebound')}${b('dreb','Def rebound')}</div>`);
 }
 function tolSheet(t){
   const r=timeouts(t);
@@ -643,12 +696,15 @@ document.addEventListener('click',ev=>{
   else if(b.id==='setupB')setupSheet();
   else if(d.starter){const p=pick[d.t],i=p.indexOf(d.starter);if(i>=0)p.splice(i,1);else if(p.length<5)p.push(d.starter);chips(d.t)}
   else if(d.add)addSheet(d.add);
+  else if(b.id==='ftB'){benchPick=null;ftSheet()}
+  else if(d.shooter){sheet.close();ftResult(d.t,d.shooter)}
   else if(d.line){const p=pick[d.t],i=p.indexOf(d.line);if(i>=0)p.splice(i,1);else if(p.length<5)p.push(d.line);lineChips()}
-  else if('lineup' in d){snap();S.floor={us:[...pick.us],them:[...pick.them]};benchPick=null;sheet.close();save();render()}
+  else if(d.ot){sheet.close();lineupSheet(d.ot,S.q)}
+  else if('lineup' in d){if(d.lineup!==S.q){stopClock();$('toast').hidden=true;dropWaiting();S.q=d.lineup;S.final=false}snap();S.floor={us:[...pick.us],them:[...pick.them]};benchPick=null;sheet.close();save();render()}
   else if(d.addsave)addPlayer(d.addsave);
   else if(b.id==='score'||b.id==='score2')setupSheet();
   else if(b.id==='per')quarterSheet();
-  else if(b.id==='clock'){if(secsLeft()>0)setClock(secsLeft(),!clockOf(S.q).at)}
+  else if(b.id==='clock'){unlockAudio();if(secsLeft()>0)setClock(secsLeft(),!clockOf(S.q).at)}
   else if(b.id==='clockSet'){stopClock();clockSheet()}
   else if(d.adj){setClock(d.adj==='reset'?quarterLen(S.q)*60:Math.min(quarterLen(S.q)*60,Math.max(0,Math.ceil(secsLeft())+ +d.adj)),false);$('adjNow').textContent=fmt(secsLeft())}
   else if('retime' in d){snap();lastAuto.filter(x=>S.subs.includes(x)).forEach(x=>{x.left=null;x.wait=true});lastAuto=[];$('toast').hidden=true;rebFor=null;save();render()}
@@ -695,6 +751,8 @@ $('qlen').value=S.qlen;$('qlen').onchange=()=>{S.qlen=S.qbase=+$('qlen').value;s
 const headShow=()=>{$('game').classList.toggle('nohead',!!S.hideHead);$('headOn').hidden=!S.hideHead};
 const headSet=v=>{S.hideHead=v;save();headShow();render()};
 $('headOff').onclick=()=>headSet(true);$('headOn').onclick=()=>headSet(false);headShow();
+$('buzz').value=S.noBuzz?'off':'on';$('buzz').onchange=()=>{S.noBuzz=$('buzz').value==='off';save()};
+$('buzzTry').onclick=()=>{unlockAudio();const off=S.noBuzz;S.noBuzz=false;buzz();S.noBuzz=off};
 $('ends').onclick=()=>{S.usRight=!S.usRight;save();render()};
 $('poss').onclick=()=>{snap();S.poss=S.poss==='us'?'them':'us';save();render()};
 function undo(){$('toast').hidden=true;lastAuto=[];const h=S.hist&&S.hist.pop();if(!h)return;const o=JSON.parse(h);Object.assign(S,o);rebFor=benchPick=null;save();render()}
