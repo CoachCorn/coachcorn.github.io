@@ -6,3 +6,7 @@
 @font-face{font-family:'Barlow';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-700.woff2) format('woff2')}
 html,body,button,input,select,textarea,svg text{font-family:'Barlow',-apple-system,system-ui,sans-serif!important}
 h1,h2,h3,#bar .ttl,.ph .pn,.tile b,.swit button,.soonv h2,.fh b,input.nm,.hdisp{font-family:'Russo One','Barlow',-apple-system,system-ui,sans-serif!important;font-weight:400!important;font-synthesis:none;letter-spacing:.02em}
+
+/* Section labels (.lab) are small uppercase captions. A note sitting inside one stays sentence case and regular weight, and a label with a title plus a note keeps them apart. */
+.lab .note,.lab .mut,.lab .tip{text-transform:none;letter-spacing:0;font-weight:400}
+.lab:has(>span+span){display:flex;justify-content:space-between;align-items:baseline;gap:10px}
