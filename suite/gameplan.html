@@ -114,6 +114,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
  .block{break-inside:avoid;border-color:#999;background:#fff}.thumb,.pd,th,.rl{background:#fff!important}
  input{border:0!important;background:none!important;color:#000!important}.thumb{background:#fff!important}
 }
+body.glx>*:not(#modal):not(#ed):not(#bc):not(#toast){visibility:hidden}
 </style></head><body>
 <header><h1>Gameplan</h1>
  <select id="plan" style="max-width:220px"></select>
@@ -713,7 +714,7 @@ function tagCode(t){try{const tx=String((t.meaning&&t.meaning.text)||'');if(!tx|
  const r=rdTag(c,tx,null,rdBank,null);if(!r.add.length)return null;const l=r.add[0];d.l=[{pts:l.pts.map(q=>[Math.round(q[0]),Math.round(q[1])]),arrow:1,dot:l.dot,curve:l.curve}];return d}catch(e){return null}}
 /* Where a drawing goes after Save / Cancel / Back. Opened from the Glossary it returns there; in bulk draw Save opens the next term. */
 let EXIT=null,PEND=null,BULK=null,BKM=0;
-const toGl=(type,msg)=>{try{parent.postMessage({open:'glossary',gpBack:1,type:type||'',msg:msg||''},location.origin)}catch(e){}};
+const toGl=(type,msg)=>{document.body.classList.remove('glx');try{parent.postMessage({open:'glossary',gpBack:1,type:type||'',msg:msg||''},location.origin)}catch(e){}};
 function edAfter(saved,def){const x=EXIT;EXIT=null;TAGK=null;
  if(x&&x.bulk){if(saved&&!x.bk){x.bulk.n++;return bulkNext()}return bulkEnd()}
  if(x&&x.ret==='glossary')return toGl(x.type);
@@ -730,7 +731,7 @@ function bulkNext(){const b=BULK;if(!b)return;const g=glossary();
   if(!mean)return bulkAsk(t,'has no definition yet, so there is nothing to go on. Draw it anyway?');
   PEND={ret:'glossary',bulk:b};return libDrawTerm(t)}
  bulkEnd()}
-addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='bulk'&&!E&&!(BULK&&BKM&&$('modal').classList.contains('show'))&&Array.isArray(e.data.ids)&&e.data.ids.length){try{parent.postMessage({gpAck:1},location.origin)}catch(x){}BKM=0;BULK={ids:e.data.ids,i:-1,n:0,type:e.data.type||''};bulkNext()}});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='bulk'&&!E&&!(BULK&&BKM&&$('modal').classList.contains('show'))&&Array.isArray(e.data.ids)&&e.data.ids.length){document.body.classList.add('glx');try{parent.postMessage({gpAck:1},location.origin)}catch(x){}BKM=0;BULK={ids:e.data.ids,i:-1,n:0,type:e.data.type||''};bulkNext()}});
 /* ---- a tag that changes more than one player (Cut Cal, Flame Bronchos, Cat). The full drawer: a formation, an optional play dimmed underneath (never saved with the tag), linemen, a defense or one defender. Lines are grouped by the player they start on; each group says who it talks to and whether it replaces or adds. ---- */
 /* Route names: each hand-drawn route in a pass concept carries a name (out, stick, vertical ...). The shape gives a guess, the coach fixes it once, the name is saved on the route. */
 const rnOwn=(l)=>{if(!l||l.mv||l.blk||l.gh||l.dot||!l.pts||l.pts.length<2)return null;const k=tmOwner(E.d,l);return k||null};
@@ -1453,7 +1454,7 @@ function boot(){ST=readStore();try{cur=localStorage.getItem('gp_cur')||null}catc
  if(!signedIn()&&ST.rows.some(p=>p.sample&&p.dv!==3)){ST.rows=ST.rows.filter(p=>!(p.sample&&p.dv!==3));ST.rows.unshift(samplePlan());writeStore()}   // demo vocabulary changed: swap an out-of-date sample week for the current one, leave the coach's own plans alone
  if(!signedIn()&&!ST.rows.length&&!(ST.deleted||[]).length){ST.rows.push(samplePlan());writeStore()}
  render()}
-addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='edit'){if(E)return;try{parent.postMessage({gpAck:1},location.origin)}catch(x){}const g=glossary(),t=g&&GL.byId(g,e.data.id);if(t){PEND=e.data.ret?{ret:e.data.ret}:null;libDrawTerm(t)}return}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='edit'){if(E)return;try{parent.postMessage({gpAck:1},location.origin)}catch(x){}const g=glossary(),t=g&&GL.byId(g,e.data.id);if(t){if(e.data.ret==='glossary')document.body.classList.add('glx');PEND=e.data.ret?{ret:e.data.ret}:null;libDrawTerm(t)}return}
 if(e.origin===location.origin&&e.data&&e.data.gameplan==='library'){try{parent.postMessage({gpAck:1},location.origin)}catch(x){}if(e.data.kind==='concept'||e.data.kind==='formation')LIB.kind=e.data.kind;{const q=String(e.data.f||'');LIB.ty=/^(pass|run|route|passpro|screen|rpo[123]|rpobox)$/i.test(q)?q.toLowerCase():'all';LIB.f=/^(pass|run|route|passpro|screen|rpo[123]|rpobox)$/i.test(q)?'all':(q||'all')}if(!E&&!($('modal').classList.contains('show')&&$('lb_q')))libOpen();else if(!E)libOpen();return}});
 if(/^#lib/.test(location.hash)){if(/concept/.test(location.hash))LIB.kind='concept';if(/route/.test(location.hash))LIB.ty='route';setTimeout(()=>{try{libOpen()}catch(e){}},600)}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.gameplan==='changed'&&!E&&!$('modal').classList.contains('show')){ST=readStore();render()}});

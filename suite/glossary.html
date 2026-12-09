@@ -505,7 +505,7 @@ function drawStart(){if(!G){load();if(!G)return toast('No glossary loaded yet')}
   <select id="dtSel" style="width:100%;margin-top:10px;font-size:16px">${gs.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)} (${undr(k)} undrawn)</option>`).join('')}</select>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="dtGo">Start drawing</button><button class="btn" id="dtX">Cancel</button></div>`);
  $('dtX').onclick=()=>close();
- $('dtGo').onclick=()=>{const k=$('dtSel').value,ids=G.terms.filter(t=>t.status==='active'&&t.type===k).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id);if(!ids.length)return toast('Nothing in that group');close();
+ $('dtGo').onclick=()=>{const k=$('dtSel').value,ids=G.terms.filter(t=>t.status==='active'&&t.type===k&&!drawn(t)).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id);if(!ids.length)return toast('Everything in that group is already drawn');close();
   try{parent.postMessage({open:'gameplan',gpLib:'concept',gpBulk:{type:k,ids}},location.origin)}catch(x){}if(parent===window)toast('Open this from the suite to draw')}}
 $('hdraw').onclick=drawStart;
 const render0=render;render=function(){render0();if(G){const n=drawable().reduce((t,[k])=>t+undr(k),0);$('hdraw').textContent='Draw plays & tags'+(n?' ('+n+' undrawn)':'')}};
