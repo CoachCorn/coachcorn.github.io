@@ -119,7 +119,7 @@ td .cc.empty{color:#3e5163;font-size:20px}
  <select id="plan" style="max-width:220px"></select>
  <button class="btn" id="pmore">Plans</button>
  <span class="sp"></span>
- <button class="btn pri" id="addb">+ Formation</button><button class="btn" id="addo" style="display:none">+ OWC block</button><button class="btn" id="undo" title="Undo (Cmd/Ctrl+Z)" aria-label="Undo" disabled>← Undo</button><button class="btn" id="redo" title="Redo (Cmd/Ctrl+Shift+Z)" aria-label="Redo" disabled>Redo →</button><button class="btn" id="addc">+ Column</button><button class="btn" id="addr">+ Row</button>
+ <button class="btn pri" id="addb">+ Formation</button><button class="btn" id="addo" style="display:none">+ OWC block</button><button class="btn" id="undo" title="Undo (Cmd/Ctrl+Z)" aria-label="Undo" disabled>Undo</button><button class="btn" id="redo" title="Redo (Cmd/Ctrl+Shift+Z)" aria-label="Redo" disabled>Redo</button><button class="btn" id="addc">+ Column</button><button class="btn" id="addr">+ Row</button>
  <button class="btn" id="scout">Scout</button><button class="btn" id="bcb" style="border-color:var(--warn);color:var(--warn)">Best calls</button><button class="btn" id="grp" style="display:none">Group by personnel</button><button class="btn" id="lib">Formations</button><button class="btn" id="looks">Draw all looks</button><span class="sendw"><button class="btn" id="sendb">Send ▾</button><div class="sendm" id="sendm"><button class="btn" id="mr">Send to Mental Reps</button><button class="btn" id="alm">Send to Almanac</button><button class="btn" id="prn">Print / PDF</button></div></span>
 </header>
 <main id="main"></main>
@@ -163,7 +163,7 @@ function plan(){return ST.rows.find(p=>p.id===cur)||ST.rows[0]||null}
 /* Undo / redo for the grid: each change to the plan is a snapshot. Quick edits in a row (typing) count as one step. */
 const UD={},udJ=p=>JSON.stringify(p,(k,v)=>k==='upd'?undefined:v);
 function udSnap(p){if(!p||UD[p.id])return;UD[p.id]={st:[],re:[],last:udJ(p),t:0}}
-function udBtns(){const p=plan(),u=p&&UD[p.id];[['undo',u&&u.st.length],['redo',u&&u.re.length]].forEach(([id,n])=>{const b=document.getElementById(id);if(b)b.disabled=!n})}
+function udBtns(){const p=plan(),u=p&&UD[p.id],al=almData(),hide=!!(al&&al.lists&&al.lists.hideUR);[['undo',u&&u.st.length],['redo',u&&u.re.length]].forEach(([id,n])=>{const b=document.getElementById(id);if(b){b.disabled=!n;b.style.display=hide?'none':''}})}
 function touch(p){const u=UD[p.id],now=Date.now();p.upd=now;if(!u)udSnap(p);else{const cur=udJ(p);if(cur!==u.last){if(now-u.t>700||!u.st.length)u.st.push(u.last);if(u.st.length>60)u.st.shift();u.re=[];u.last=cur;u.t=now}}writeStore();udBtns()}
 function udGo(dir){const p=plan(),u=p&&UD[p.id];if(!u)return false;const from=dir<0?u.st:u.re,to=dir<0?u.re:u.st;if(!from.length){toast(dir<0?'Nothing to undo':'Nothing to redo');return true}
  to.push(u.last);const s=from.pop(),o=JSON.parse(s),upd=Date.now();Object.keys(p).forEach(k=>{if(k!=='id'&&k!=='upd')delete p[k]});Object.assign(p,o);p.upd=upd;u.last=s;u.t=0;writeStore();render();udBtns();toast(dir<0?'Undid last change':'Redid');return true}
