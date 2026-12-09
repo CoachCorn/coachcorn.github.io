@@ -1158,9 +1158,6 @@ function openOSetup(){
  ${(()=>{const T=(A.trash||[]).filter(x=>Date.now()-x.at<7*864e5);return T.length?`<div class="lab" style="margin-top:12px">Recently deleted (kept 7 days)</div><div id="trlist">${T.slice().reverse().map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${E(x.g.opp||'Game')}</b><div class="note">${x.g.plays.filter(p=>p.k==='p').length} plays · deleted ${new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${x.remote?' on another device':''}</div></div><button class="btn" data-rest="${E(x.g.id)}">Restore</button></div>`).join('')}</div>`:''})()}
  <button class="btn bad" id="skeep" style="margin-top:8px;width:100%">Delete all games except ${E(G().opp)}</button>${SIGNED?'':'<button class="btn" id="sdemo" style="margin-top:8px;width:100%">Add demo game</button>'}`;
  modal(`<div class="sp-head"><h3>Offense Setup</h3><span style="flex:1"></span><button class="btn" id="scancel">Cancel</button><button class="btn pri" id="ssave">Save</button></div><div class="sp-body">
- <div class="sp-card"><div class="lab">All tools</div>
-  <label class="sp-on" style="display:flex;gap:8px;margin-top:0"><input type="checkbox" id="s_notips" ${window.NOTIPS&&NOTIPS.get()?'checked':''}> Hide all tips (the hint lines in every tool, offense and defense)</label>
- </div>
  <div class="sp-card"><div class="lab">Players</div><p class="note">Your program's own letters. Each slot keeps its place on the field; change the letter your program uses.</p>
   <div class="lab">Wide receivers</div>${letRows('pWR',DW,'WR','pw')}<div class="lab">Tight ends</div>${letRows('pTE',DT,'TE','pt')}<div class="lab">Backs</div>${letRows('pRB',DR,'RB','pr')}
   <div class="lab" style="margin-top:10px">Passers (QB jersey numbers, comma-separated)</div><textarea id="s_passers" rows="1">${E((L.passers||[]).join(', '))}</textarea>
@@ -1234,7 +1231,6 @@ function openOSetup(){
   draw('')}}
 
  $s('ssave').onclick=()=>{
-  if(window.NOTIPS&&$s('s_notips'))NOTIPS.set($s('s_notips').checked);
   const rd=(pre,defs)=>defs.map((df,i)=>($s(pre+i).value.trim().toUpperCase()||(OWNTAB()?df:'')));
   const wr=rd('pw',DW),te=rd('pt',DT),rb=rd('pr',DR),all=[...wr,...te,...rb].filter(Boolean),dup=(OWNTAB()?[all]:[wr,te,rb].map(g=>g.filter(Boolean))).map(g=>g.find((x,i)=>g.indexOf(x)!==i)).find(Boolean);
   if(!OWNTAB()&&!all.length){$s('sp_err').textContent='Enter at least one letter.';$s('sp_err').scrollIntoView({block:'center'});return}

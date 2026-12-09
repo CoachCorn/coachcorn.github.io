@@ -33,10 +33,6 @@ main{padding:10px 12px;max-width:900px;margin:0 auto}
 <header><h1>Defensive Setup</h1><span style="flex:1"></span><span class="mut" id="meta"></span><button class="btn pri" id="done" style="display:none">Done</button></header>
 <main>
  <div class="card">
-  <div class="lab">All tools</div>
-  <label class="opt"><input type="checkbox" id="a_notips"><span><b>Hide all tips</b><br><span class="note">Hides the hint lines in every tool, offense and defense. Turn off to see them again.</span></span></label>
- </div>
- <div class="card">
   <div class="lab">Defensive strength</div>
   <p class="note" style="margin:0 0 8px">What "strength" means for your defense. Pressures and fronts that go to the strength use this.</p>
   <div id="smodes"></div>
@@ -72,9 +68,9 @@ const SIGNED=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));re
 const PROGRAM=SIGNED?(()=>{try{return(JSON.parse(localStorage.getItem('suite_sync'))||{}).program||'deer-creek'}catch(e){return'deer-creek'}})():'demo';
 /* Almanac starting choices (this device): the defensive almanac reads dalm_prefs */
 (function(){const g=id=>document.getElementById(id),rd=()=>{try{return JSON.parse(localStorage.getItem('dalm_prefs'))||{}}catch(e){return{}}};
- const init=()=>{const p=rd();g('a_noc').checked=!!p.startNochip;g('a_pred').checked=!p.predOff;g('a_scoutall').checked=!!p.scoutAll;g('a_notips').checked=NOTIPS.get();g('a_hash').value=p.hashDef==='none'?'none':'prev';
-  const sv=()=>{NOTIPS.set(g('a_notips').checked);try{localStorage.setItem('dalm_prefs',JSON.stringify({startNochip:g('a_noc').checked?1:0,predOff:g('a_pred').checked?0:1,scoutAll:g('a_scoutall').checked?1:0,hashDef:g('a_hash').value}));localStorage.removeItem('dalm_nochip')}catch(e){}};
-  ['a_noc','a_pred','a_scoutall','a_notips','a_hash'].forEach(i=>g(i).addEventListener('change',sv))};
+ const init=()=>{const p=rd();g('a_noc').checked=!!p.startNochip;g('a_pred').checked=!p.predOff;g('a_scoutall').checked=!!p.scoutAll;g('a_hash').value=p.hashDef==='none'?'none':'prev';
+  const sv=()=>{try{localStorage.setItem('dalm_prefs',JSON.stringify({startNochip:g('a_noc').checked?1:0,predOff:g('a_pred').checked?0:1,scoutAll:g('a_scoutall').checked?1:0,hashDef:g('a_hash').value}));localStorage.removeItem('dalm_nochip')}catch(e){}};
+  ['a_noc','a_pred','a_scoutall','a_hash'].forEach(i=>g(i).addEventListener('change',sv))};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 if(!SIGNED)DefVocab.demoGlossary(PROGRAM);
 const DCP=SIGNED&&PROGRAM==='deer-creek';const DV=DefVocab(PROGRAM,DCP);
