@@ -1174,7 +1174,8 @@ function openOSetup(){
   <div id="pw_rows">${((window.HC&&(HC.get()||{}).personnel)||[]).map(w=>`<div class="sp-row pw_r"><input class="sp-lab pw_n" placeholder="Word" value="${E(w.name)}" autocomplete="off"><input class="sp-num pw_c" maxlength="2" placeholder="11" value="${E(w.code)}" inputmode="numeric" autocomplete="off"><span class="note">p</span></div>`).join('')}</div>
   <button class="btn" id="pw_add" style="margin-top:6px">+ Add word</button><div id="pw_err" class="sp-err"></div></div>`:''}
  ${!OWNTAB()?`<div class="sp-card"><div class="lab">Gameplan</div><p class="note">The columns and rows every new gameplan starts with.</p><button class="btn" id="gc_open">Gameplan columns…</button>
-  <label class="sp-on" style="display:flex;gap:8px;margin-top:12px"><input type="checkbox" id="s_persd" ${(window.HC&&(HC.get()||{}).persDrawn)?'checked':''}> The drawing sets personnel (counts backs, tight ends and receivers from the formation). Off: you type the personnel word.</label></div>`:''}
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:12px"><input type="checkbox" id="s_persd" ${(window.HC&&(HC.get()||{}).persDrawn)?'checked':''}> The drawing sets personnel (counts backs, tight ends and receivers from the formation). Off: you type the personnel word.</label>
+  <label class="sp-on" style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="s_ur" ${L.hideUR?'':'checked'}> Show Undo / Redo buttons on the grid (Cmd/Ctrl+Z still works when hidden)</label></div>`:''}
  <div class="sp-card"><div class="lab">Game goals (WIG)</div><p class="note">Pick up to two goals your program tracks. Leave both on None to use 50 / 12 (50% efficient, 12% explosive). They show as tiles at the top of the Almanac log.</p>${gRow(0)}${gRow(1)}
   <div class="lab" style="margin-top:12px">Explosive play (yards)</div><div class="sp-row"><span class="sp-k">Run</span><input type="number" id="s_er" class="sp-num" value="${L.expRun}"><span class="sp-k">Pass</span><input type="number" id="s_ep" class="sp-num" value="${L.expPass}"></div>
   <label class="sp-on" style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="s_5012" ${L.show5012?'checked':''}> Show the 50 / 12 study tab in Film Room</label></div>
@@ -1242,7 +1243,7 @@ function openOSetup(){
   if($s('s_glf')&&!$s('s_glf').checked)off.glf=1;if($s('sl_glf')&&$s('sl_glf').value.trim())lab.glf=$s('sl_glf').value.trim();if($s('sl_ow').value.trim())lab.ow=$s('sl_ow').value.trim();
   L.slotOff=off;L.slotLab=lab;L.useOW=$s('s_ow').checked?1:0;
   L.goals=[0,1].map(i=>{const m=$s('g'+i+'m').value;if(!m)return null;const t=$s('g'+i+'t').value;return{m,t:t===''?GM[m].def:+t}}).filter(Boolean);
-  L.expRun=+$s('s_er').value||15;L.expPass=+$s('s_ep').value||15;L.show5012=$s('s_5012').checked?1:0;
+  L.expRun=+$s('s_er').value||15;L.expPass=+$s('s_ep').value||15;L.show5012=$s('s_5012').checked?1:0;if($s('s_ur'))L.hideUR=$s('s_ur').checked?0:1;
   L.startMgr=$s('s_mgr').checked?1:0;L.startNochip=$s('s_noc').checked?1:0;L.predOff=$s('s_pred').checked?0:1;L.hashDef=$s('s_hash').value;L.fibDef=$s('s_fib').value;
   A.fr=$s('s_fr').value.trim()||FR;
   save();modal_close();renderAll()};
