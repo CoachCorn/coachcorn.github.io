@@ -35,7 +35,7 @@ tr.r{cursor:pointer}tr.r:active{background:#223140}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;z-index:20;display:none}
 </style></head><body>
 <script src="version.js"></script><header><h1 id="ttl">Glossary</h1><span class="mut" id="meta"></span><span style="flex:1"></span>
- <button class="btn pri" id="add">+ Add term</button><button class="btn" id="hdraw" style="background:linear-gradient(135deg,#4c2fb8,#7c5cff);color:#fff;border-color:transparent;font-weight:800">Draw plays &amp; tags</button><button class="btn" id="ibm">Import / Backup</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
+ <button class="btn pri" id="add">+ Add term</button><button class="btn" id="hdraw" style="background:linear-gradient(135deg,#4c2fb8,#7c5cff);color:#fff;border-color:transparent;font-weight:800">Whiteboard</button><button class="btn" id="ibm">Import / Backup</button><button class="btn" id="himp">Import words from Hudl</button><button class="btn" id="simp">Import from sheet</button><button class="btn" id="ren">Rename categories</button><button class="btn" id="exp">Export</button>
  <label class="btn" id="impl" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></header>
 <main>
  <input id="q" type="search" placeholder="Search names, abbreviations, meanings" style="width:100%;font-size:16px">
@@ -501,14 +501,14 @@ const drawable=()=>TYPES.filter(([k])=>k!=='formation'&&canDraw(k)&&G.terms.some
 const undr=k=>G.terms.filter(t=>t.status==='active'&&t.type===k&&!drawn(t)).length;
 function drawStart(){if(!G){load();if(!G)return toast('No glossary loaded yet')}
  const gs=drawable();if(!gs.length)return toast('Nothing to draw yet');const cur=gs.some(([k])=>k===S.type)?S.type:(gs.find(([k])=>undr(k))||gs[0])[0];
- modal(`<h3 style="margin-top:0">Draw plays &amp; tags</h3><div class="note">Pick a group. Save moves to the next undrawn term, and you stay in the editor until you stop.</div>
+ modal(`<h3 style="margin-top:0">Whiteboard</h3><div class="note">Pick a group. Save moves to the next undrawn term, and you stay in the editor until you stop.</div>
   <select id="dtSel" style="width:100%;margin-top:10px;font-size:16px">${gs.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(l)} (${undr(k)} undrawn)</option>`).join('')}</select>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="dtGo">Start drawing</button><button class="btn" id="dtX">Cancel</button></div>`);
  $('dtX').onclick=()=>close();
  $('dtGo').onclick=()=>{const k=$('dtSel').value,ids=G.terms.filter(t=>t.status==='active'&&t.type===k&&!drawn(t)).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id);if(!ids.length)return toast('Everything in that group is already drawn');close();
   try{parent.postMessage({open:'gameplan',gpLib:'concept',gpBulk:{type:k,ids}},location.origin)}catch(x){}if(parent===window)toast('Open this from the suite to draw')}}
 $('hdraw').onclick=drawStart;
-const render0=render;render=function(){render0();if(G){const n=drawable().reduce((t,[k])=>t+undr(k),0);$('hdraw').textContent='Draw plays & tags'+(n?' ('+n+' undrawn)':'')}};
+const render0=render;render=function(){render0();if(G){const n=drawable().reduce((t,[k])=>t+undr(k),0);$('hdraw').textContent='Whiteboard'+(n?' ('+n+' undrawn)':'')}};
 
 $('ren').onclick=()=>{load();if(!G)G=GL.blank(PROGRAM);modal(`<h3 style="margin-top:0">Rename categories</h3><p class="note">Change what a category is called in this program's glossary. Leave a box empty to use the standard name. Only the label changes; your terms stay where they are.</p>
  <div style="max-height:56vh;overflow:auto">${TYPES.map(([k,l,d])=>`<div class="lab">${esc(d)}</div><input type="text" class="rn_i" data-k="${k}" style="width:100%" value="${esc(l===d?'':l)}" placeholder="${esc(d)}">`).join('')}</div>
