@@ -51,7 +51,11 @@ select,input,textarea{border:3px solid var(--line);border-radius:0;background:#1
   <label>Team<select id="team"></select></label>
   <label>Situation<select id="scen"></select></label>
   <label>Opponent<select id="opp"></select></label>
-  <label>Offense<select id="book"><option value="dc">Deer Creek (Kong, Crown, Trips)</option></select></label>
+  <div id="dsrcask" hidden style="border:3px solid var(--gold);padding:8px;margin-bottom:8px"><b>Where should results start?</b><div class="mute" id="dsrcq"></div><div class="row"><button class="go" id="dsrc_g">Generic estimates</button><button class="go" id="dsrc_o">Our logged plays</button></div></div>
+  <label>Offense<select id="book"><option value="dc">Deer Creek (Kong, Crown, Trips)</option><option value="gen">My glossary (any program)</option></select></label>
+  <label>How plays are decided<select id="engine"><option value="rules">Rules and tendencies (free, no AI)</option><option value="ai">AI (uses the app's AI account)</option></select></label>
+  <label>Results start from<select id="dsrc"><option value="generic">Generic estimates</option><option value="own">Our logged plays</option></select></label>
+  <div class="mute" id="engnote"></div>
   <div class="row"><button class="go" id="start">Kick it off</button></div>
   <div class="mute" id="teamdesc"></div>
  </div>
@@ -64,7 +68,7 @@ select,input,textarea{border:3px solid var(--line);border-radius:0;background:#1
    <div class="dd" id="dd"></div><div id="spot"></div>
    <div class="stage"><svg id="fieldsvg" role="img" aria-label="Top-down view of both formations" shape-rendering="crispEdges"></svg><div id="banner"></div></div>
    <div id="flabel" class="flabel"></div>
-   <div id="dcall" style="font-weight:700;padding:4px 8px 0;color:#ffd23f"></div><div id="dcalln" class="mute" style="padding:0 8px 6px"></div>
+   <div id="dbox" style="margin:8px 0 0;padding:8px 10px;border:3px solid var(--gold);background:#0b0f26"><div id="dlab" style="font-size:8px;letter-spacing:1px;color:var(--mute)"></div><div id="dcall" style="font-size:15px;font-weight:800;color:#fff;margin:4px 0"></div><div id="dcalln" style="font-size:12px;color:var(--gold)"></div></div>
   </div>
   <div class="card"><div id="usual"></div><div id="def" class="mute"></div></div>
   <div class="card" id="last" hidden></div>
@@ -126,6 +130,7 @@ select,input,textarea{border:3px solid var(--line);border-radius:0;background:#1
 </main>
 <script src="../shared/glossary.js"></script>
 <script src="../shared/fielddraw.js"></script>
+<script src="../shared/callit.js"></script>
 <script>
 // Labs: runs on the app's glossary, sign-in and AI server instead of claude.ai
 const syncState=()=>{try{const x=JSON.parse(localStorage.getItem('suite_sync'));return x&&x.token&&x.exp>Date.now()?x:null}catch(e){return null}};
@@ -282,6 +287,7 @@ function readPlay(call,book,hash){const w=String(call).toLowerCase().split(/[^a-
  if(num){const dir=num%2?-1:1;if(num<40)return R(num<17?"iz":num<21?"wz":num<23?"power":num<25?"gy":num<27?"gt":"power",dir);return P("flood",dir)}
  for(const [k,v] of[["zone","iz"],["power","power"],["counter","gt"],["sweep","sweep"],["draw","iz"],["sneak","sneak"]])if(has(k))return R(v,has("left")?-1:has("right")?1:fd);
  if(has("verts")||has("verticals"))return P("verts",fd);if(has("cross"))return P("cross",fd);
+ {const g=window.CALLIT&&CALLIT.read(call,GTERMS);if(g&&g.key&&g.key!=="other")return g.t==="run"?R(g.key,fd):P(g.key,fd)}
  return null}
 
 // ---- run the play
@@ -297,10 +303,10 @@ function SHAPES(_,bx){
   hitch:p=>[[p.x,-6],[inward(p,.8),-5]],slant:p=>[[p.x,-3],[inward(p,8),-9]],speed:p=>[[p.x,-4],[outward(p,6),-5]],bubble:p=>[[outward(p,1.5),p.y+1],[outward(p,6),.5],[outward(p,8),-2]],stalk:p=>[[p.x,-3]],
   postsp:p=>[[p.x,-10],[inward(p,6),-18]],spike:p=>[[p.x,-4],[inward(p,5),-2]]};
 }
-function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filter(p=>p.x<bx).sort((a,b)=>a.x-b.x),R=rec.filter(p=>p.x>=bx).sort((a,b)=>b.x-a.x),out=new Map(),d=spec.dir||1;
+function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filter(p=>p.x<bx).sort((a,b)=>a.x-b.x),R=rec.filter(p=>p.x>=bx).sort((a,b)=>b.x-a.x),out=new Map(),names=new Map(),d=spec.dir||1;
  const shape=SHAPES(null,bx),side=p=>p.x<bx?-1:1;
- const set=(p,n)=>{if(p&&!out.has(p))out.set(p,shape[n](p))};
- const done=res=>{for(const p of off){const n=!p.ol&&spec.routes&&spec.routes[p.n];if(n&&shape[n])out.set(p,shape[n](p))}return res};
+ const set=(p,n)=>{if(p&&!out.has(p)){out.set(p,shape[n](p));names.set(p,n)}};
+ const done=res=>{for(const p of off){const n=!p.ol&&spec.routes&&spec.routes[p.n];if(n&&shape[n]){out.set(p,shape[n](p));names.set(p,n)}}res.names=names;return res};
  const all=[...L,...R],outer=[L[0],R[0]].filter(Boolean),inner=all.filter(p=>!outer.includes(p)),c=spec.pass;
  if(spec.run){const bub=[...inner].sort((a,b)=>Math.abs(a.x-bx)-Math.abs(b.x-bx)).find(p=>Math.abs(p.x-bx)>6);if(bub)set(bub,"bubble");all.forEach(p=>set(p,"stalk"));return done({out,bub})}
  if(c==="verts"){outer.forEach(p=>set(p,"go"));inner.forEach(p=>set(p,"seam"))}
@@ -479,8 +485,8 @@ let scene=null;
 function paint(){if(!G||anim)return;const typed=callForm($("call").value,G.book);if(typed)G.form=typed;const off=offense(G.form,G.hash);
  const s=G.scout&&!G.over?sampleFor(G.scout,typed,G):null,look=lookFor(G,s);const def=defense(off,look,G.hash);scene={off,def,form:G.form,look,g:{yard:G.yard,hash:G.hash},view:drawField(G,off,def)};
  $("flabel").textContent=(typed?typed:G.form+(G.formSet||typed?" (last formation)":" (default)"))+" vs "+(look.dl===3?"3-down":G.opp)+" · you vs "+(G.oppName||"them")+"";
- const c=look.call;$("dcall").textContent=G.over?"":c?`DEFENSE: ${callName(c)}`:`DEFENSE: ${G.opp} ${G.over4?"over":"under"} · ${G.def.shell}`;
- $("dcalln").textContent=G.over?"":c?`Their most common call here: ${c.n} of ${c.of} plays`:"Generic look, not from a scout";
+ const c=look.call;$("dbox").hidden=!!G.over;$("dlab").textContent=c?"THEIR MOST LIKELY CALL":"GENERIC LOOK (NO SCOUT)";$("dcall").textContent=G.over?"":c?callName(c):`${G.opp} ${G.over4?"over":"under"} · ${G.def.shell}`;
+ $("dcalln").textContent=G.over?"":c?`${c.n} of ${c.of} scouted plays here`+(s&&s.basis?" · "+s.basis.replace(/ · /g,", "):""):"Not from a scout";
  // blitz path from the linebacker they bring
  const B=c&&c.blitz&&def.find(p=>p.n===({WILL:"W",MIKE:"M",SAM:"S",HAWK:"N",NICKEL:"N"})[c.blitz]);
  if(B){const x=B.x*10,y=(15+B.y)*10,bx=ballX(G.hash)*10,tx=bx+(x<bx?-30:30);scene.view.world.append(sv("line",{x1:x,y1:y+8,x2:tx,y2:155,stroke:"#ffd23f","stroke-width":3,"stroke-dasharray":"6 4"}),sv("path",{d:`M${tx-6} 150L${tx} 163L${tx+6} 150Z`,fill:"#ffd23f"}))}
@@ -528,9 +534,51 @@ function advance(r){const g=G;g.ready=false;let y=Math.round(Number(r.yards)||0)
  g.dist-=y;if(g.dist<=0){g.down=1;g.dist=Math.min(10,100-g.yard);return"First down."}
  g.down++;if(g.down>4){g.running=false;const s=g.yard;return"Turnover on downs. "+opponent(s)}return""}
 
+/* ---- Call It rules engine glue (shared/callit.js): plays a call from code, tendencies and the program's own logged plays ---- */
+const eng=()=>local("engine")==="ai"?"ai":"rules";
+function progName(){const x=syncState();return x?x.program||"deer-creek":"demo"}
+function almKey(){const p=progName();return p==="demo"?"almanac_demo":p==="deer-creek"?"almanac_v1":"almanac_v1_"+p}
+let _alm,_rows;
+function ownAlm(){if(_alm!==undefined)return _alm;try{_alm=JSON.parse(localStorage.getItem(almKey()))}catch(e){_alm=null}return _alm}
+function ownRows(){if(_rows)return _rows;try{_rows=window.CALLIT?CALLIT.fromAlmanac(ownAlm(),GTERMS):[]}catch(e){_rows=[]}return _rows}
+const RULES_HINT=["Mesh","Verticals","Cross","Flood","Slant","Hitch","Inside zone","Power","Sweep"];
+function rulesRead(call){const s0=readPlay(call,G.book,G.hash);if(s0&&(s0.run||s0.pass))return{t:s0.run?"run":"pass",key:s0.run||s0.pass};const g=CALLIT.read(call,GTERMS);return g?{t:g.t,key:g.key}:null}
+function callNameFor(type,key){try{for(const g of Object.values(parsePlan(plan)))for(const c of g){const r=rulesRead(c);if(r&&r.t===type&&r.key===key)return c}}catch(e){}return CALLIT.NAMES[key]||key}
+function rulesCands(){const ks=new Map(),add=(t,k)=>{if(k&&k!=="other")ks.set(t+":"+k,{type:t,key:k})};
+ try{for(const g of Object.values(parsePlan(plan)))for(const c of g){const r=rulesRead(c);if(r)add(r.t,r.key)}}catch(e){}
+ const cnt={};for(const r of ownRows())cnt[r.type+":"+r.key]=(cnt[r.type+":"+r.key]||0)+1;for(const k in cnt)if(cnt[k]>=3){const[t,key]=k.split(":");add(t,key)}
+ if(ks.size<6)["mesh","verts","cross","flood","slant","hitch","speed"].forEach(k=>add("pass",k)),["iz","power","sweep"].forEach(k=>add("run",k));
+ return[...ks.values()]}
+function rulesRun(call,act,row,bad){
+ const k=rulesRead(call);
+ if(!k)throw{message:`Call It couldn't read "${call}". Use a call from your glossary or a plain word like ${RULES_HINT.join(", ")}.`};
+ paint();
+ const T=teams.find(t=>t.name===G.team)||{},team=T.r||null,A=ownAlm(),L=(A&&A.lists)||{};
+ const cov=CALLIT.covKey(act.cov)||CALLIT.covKey(G.def&&G.def.shell)||null;
+ const rushN=row?parseInt(row.rush)||0:0,bz=row?(rushN>=5||!!(row.blitz&&!/^(none|no|n\/a|-|0)\b/i.test(row.blitz))):!!(G.def&&G.def.blitz&&G.def.blitz!=="none");
+ const rows=local("dsrc")==="own"?ownRows():null,expT=(k.t==="run"?L.expRun:L.expPass)||15;
+ const ctx={type:k.t,key:k.key,dn:G.down,dist:G.dist,cov,blitz:bz,team,rows};
+ const g=CALLIT.grade(ctx,rulesCands());
+ let receivers=[];const{spec}=specFor(call,G.book,G.hash,scene.form,k.t==="run"?"run":"complete");
+ if(k.t==="pass"){const R=routes(scene.off,spec,ballX(G.hash));
+  receivers=[...R.names].filter(([p,n])=>!p.ol&&!p.back&&p.n&&p.n!=="Q"&&n!=="stalk").map(([p,n])=>({n:p.n,shape:n,fam:CALLIT.FAM[n]||null}));
+  if(!receivers.length)receivers=scene.off.filter(p=>!p.ol&&!p.back&&p.n&&p.n!=="Q").map(p=>({n:p.n,shape:"route",fam:null}))}
+ const bp=scene.off.find(p=>p.n==="T")||scene.off.find(p=>p.back&&p.n!=="Q");
+ const o=CALLIT.play({...ctx,togo:100-G.yard,expT,bad,receivers,back:bp?bp.n:"T"});
+ const nm=CALLIT.NAMES[k.key]||call,cv=cov?CALLIT.COVNAME[cov]:"";
+ const why=(cv?`${nm} against ${cv}${bz?" with pressure":""}. `:`${nm}. `)+`Efficiency ${g.eff.toFixed(1)}/3 (about ${CALLIT.pct(g.rates.eff)} in this spot), explosive ${g.exp.toFixed(1)}/3 (about ${CALLIT.pct(g.rates.exp)}), best call ${g.best.toFixed(1)}/4. Based on ${g.rates.basis}.`+(k.key==="other"?" Call It didn't match this call to a standard concept, so it was graded as a generic "+k.t+".":"");
+ const bc=g.bestCall,better=!g.isBest&&bc&&bc.key!==k.key?`${callNameFor(bc.type,bc.key)} (about ${CALLIT.pct(bc.r.eff)} efficient here vs ${CALLIT.pct(g.rates.eff)} for yours)`:"";
+ return{...o,engine:"rules",type:k.t,key:k.key,grade:g.grade,why,better,parts:{eff:g.eff,exp:g.exp,best:g.best}}}
+function showGrade(entry,r){const c=$("last"),p=r.parts||{},d=el("div",null);d.style.cssText="margin-top:8px;padding-top:8px;border-top:2px solid var(--line)";
+ d.append(el("b",`Call grade ${entry.grade}/10 · Efficiency ${p.eff.toFixed(1)}/3 · Explosive ${p.exp.toFixed(1)}/3 · Best call ${p.best.toFixed(1)}/4`),el("div",entry.why,"mute"));
+ if(entry.better)d.append(el("div","Better: "+entry.better));c.append(d)}
+function engUI(){if(!$("engine"))return;const n=ownRows().length,rules=eng()==="rules";$("engine").value=eng();$("dsrc").value=local("dsrc")==="own"?"own":"generic";$("dsrc").options[1].textContent="Our logged plays ("+n+")";$("dsrc").disabled=!rules;
+ $("engnote").textContent=rules?(local("dsrc")==="own"?`Results come from your ${n} logged plays where there are enough similar ones, and from generic estimates where there are not. Under 8 similar plays is marked limited data.`:"Results come from generic estimates. Pick Our logged plays to use your Almanac."):"AI plays cost money on the app's AI account and need you signed in to the app.";
+ $("dsrcq").textContent=`Found ${n} logged plays in your Almanac. Generic starts everyone the same; logged plays make results follow what your offense has done.`;$("dsrcask").hidden=!(rules&&local("dsrc")==null&&n>0)}
+
 async function snap(){if(busy||!G||G.over)return;const call=$("call").value.trim();$("err").textContent="";
  if(!call){$("err").textContent="Pick a call first.";return}
- if(!sample){$("err").textContent="Sign in to the app (Home, then Account) to run plays.";return}
+ if(eng()==="ai"&&!sample){$("err").textContent="Sign in to the app (Home, then Account) to run plays.";return}
  busy=true;$("snap").disabled=true;$("snap").textContent="HUT! HUT!";$("fieldsvg").classList.add("live");
  const pace=Number($("pace").value),before={clock:G.clock,running:G.running,q:G.q};
  const bad=chance(.15)?pick(["a dropped ball or bobbled exchange","a missed block","holding on the offense (-10)","false start (-5)","a poor throw or missed read by the QB"]):null;
@@ -552,14 +600,15 @@ Execution: ${bad?"something goes wrong this play: "+bad+". Pick a believable ver
 Resolve the play realistically from the matchup. Not every play gains; the defense can win. Grade the CALL (1-10) against the best call for this exact situation and what the play was designed to do (third and manageable or getting a player the ball can be a good design), never against the outcome.
 Offense letters on the field: Q, T, M, F, X, Z. Make the description match who got the ball.
 Reply with only JSON: {"target":"letter of the ball carrier or intended receiver","result":"run"|"complete"|"incomplete"|"sack"|"interception"|"fumble"|"penalty","yards":integer net yards (negative for loss or penalty),"out_of_bounds":boolean,"description":"2 short sentences, what happened","grade":integer,"why":"one sentence","better":"a better call in the coach's terms, or empty"}`;
- try{const r=await sample.json(prompt,{cache:false});
+ try{const r=eng()==="rules"?rulesRun(call,act,row,bad):await sample.json(prompt,{cache:false});
   if(!r||typeof r.result!=="string")throw{message:"bad reply"};
   if(before.running){tick(Math.min(pace,G.clock));if(G.over){say("Time","The clock ran out before the snap.");draw();return}}
-  const entry={sit,front:act.front,coverage:act.cov,blitz:act.blitz,call,intent:$("intent").value.trim(),down:G.down,dist:G.dist,desc:String(r.description||""),result:r.result,yards:Math.round(Number(r.yards)||0),grade:Math.max(1,Math.min(10,Number(r.grade)||5)),why:String(r.why||""),better:String(r.better||"")};
+  const entry={sit,front:act.front,coverage:act.cov,blitz:act.blitz,call,intent:$("intent").value.trim(),down:G.down,dist:G.dist,desc:String(r.description||""),result:r.result,yards:Math.round(Number(r.yards)||0),grade:Math.max(1,Math.min(10,Number(r.grade)||5)),why:String(r.why||""),better:String(r.better||"")};entry.key=r.key;entry.type=r.type;entry.engine=r.engine||"ai";
   if(r.result!=="penalty"){paint();$("fieldsvg").classList.remove("live");$("fieldsvg").scrollIntoView({block:"nearest"});last={call,book:G.book,res:r.result,yards:entry.yards,target:String(r.target||"").trim().toUpperCase(),form:scene.form,look:scene.look,hash:G.hash,yard:G.yard,dist:G.dist};
    await runPlay(scene,call,G.book,r.result,entry.yards,last.target)}else last=null;
   const after=advance(r);G.log.push(entry);
   G.formSet=true;banner(/Touchdown/.test(after)?"TOUCHDOWN!":/Safety/.test(after)?"SAFETY!":/Turnover on downs/.test(after)?"STOPPED!":/Turnover/.test(after)?"TURNOVER!":r.result==="penalty"?"FLAG!":r.result==="sack"?"SACKED!":r.result==="incomplete"?"INCOMPLETE":/First down/.test(after)?"FIRST DOWN!":(entry.yards>0?"+":"")+entry.yards+" YDS");say(r.result==="penalty"?"Flag":`${entry.yards>0?"+":""}${entry.yards} yards`,`${entry.desc} ${after}`);
+  if(r.engine==="rules")showGrade(entry,r);
   if(last){const row=el("div",null,"row"),rb=el("button","Replay"),fb=el("button","Animation wrong?");rb.onclick=async()=>{await replay();draw()};fb.onclick=openFix;row.append(rb,fb);$("last").append(row)}
   $("call").value="";$("intent").value="";if(!G.over&&!G.pat)newDefense();draw()}
  catch(e){$("err").textContent=e&&e.code==="rate_limited"?"Too many plays too fast. Wait a minute, then snap again.":e&&e.code==="not_granted"?"Signed out. Sign in to the app again.":e&&e.message&&e.message!=="bad reply"?e.message:"That play didn't run. Tap Snap it again."}
@@ -586,7 +635,7 @@ async function endDrill(){if(busy||!G)return;const plays=G.log.filter(e=>e.grade
  const avg=plays.reduce((a,e)=>a+e.grade,0)/plays.length,first=plays.filter(e=>e.down===1);
  const stats=`${plays.length} plays · call grade ${Math.round(avg*10)}/100 · ${(plays.reduce((a,e)=>a+e.yards,0)/plays.length).toFixed(1)} yards per play · ${plays.filter(e=>e.yards>=15).length} explosive · ${first.filter(e=>e.yards>=4).length} of ${first.length} first downs plays gained 4+`;
  const rec={date:G.date,team:G.team,final:`${G.us}-${G.them}`,stats,summary:"",log:G.log};
- try{if(sample){const r=await sample(`You are grading a high school coach's play calling. Be direct and data-first, no hype. Judge decisions, not luck. Under 220 words, plain text, headings Highs, Lows, Tendencies, One thing to work on.\nStats: ${stats}\nLog: ${JSON.stringify(G.log)}`,{cache:false});rec.summary=r.text}}catch(e){rec.summary="The written summary didn't load. Your grades are below."}
+ try{if(eng()==="rules"){rec.summary=CALLIT.report(G.log)}else if(sample){const r=await sample(`You are grading a high school coach's play calling. Be direct and data-first, no hype. Judge decisions, not luck. Under 220 words, plain text, headings Highs, Lows, Tendencies, One thing to work on.\nStats: ${stats}\nLog: ${JSON.stringify(G.log)}`,{cache:false});rec.summary=r.text}}catch(e){rec.summary="The written summary didn't load. Your grades are below."}
  reportView(rec);busy=false;G.over=true;draw();saveGame(rec)}
 function listPast(items){$("past").replaceChildren(...items.map(r=>{const b=el("button",`${new Date(r.date).toLocaleDateString()} · ${r.team} · ${r.final}`);b.style.cssText="display:block;width:100%;margin:6px 0;text-align:left";b.onclick=()=>reportView(r);return b}))}
 let past=[];
@@ -613,7 +662,7 @@ $("tadd").onclick=()=>{if(!adding)$("tpick").add(new Option("New team",teams.len
 $("tfile").onchange=async e=>{const parts=[];try{for(const f of e.target.files)for(const x of await readSheets(f))parts.push(condense(x.text))}catch(x){$("tmsg").textContent=readErr(x);return}$("tdata").value=[$("tdata").value.trim(),...parts].filter(Boolean).join("\n\n");$("tmsg").textContent="Loaded. Check it, then save."};
 let armed=-1;$("tdel").onclick=()=>{if(adding){editTeam(0);$("tmsg").textContent="";return}const i=Number($("tpick").value);if(teams.length<2){$("tmsg").textContent="Keep at least one team.";return}if(armed!==i){armed=i;$("tmsg").textContent="Tap Delete again to remove "+teams[i].name+".";return}armed=-1;teams=teams.filter((x,k)=>k!==i);storeTeams(0,"Deleted and saved")};
 teams=local("teams")||DEFTEAMS;loadTeams();
-$("book").value=local("book")||"dc";loadPlan();past=local("past")||[];listPast(past);renderCalls();
+$("book").value=local("book")||(["deer-creek","corn"].includes(progName())?"dc":"gen");loadPlan();past=local("past")||[];listPast(past);renderCalls();
 $("lineup").onclick=()=>{G.ready=true;draw();$("situ").nextElementSibling.scrollIntoView({block:"nearest"})};
 $("repcopy").onclick=async()=>{try{await navigator.clipboard.writeText(reportText());$("repcount").textContent="Copied. Paste it to Claude."}catch(e){$("reptext").select();$("repcount").textContent="Selected. Copy it, then paste it to Claude."}};
 $("repclear").onclick=()=>{local("reports",[]);showReports()};showReports();
@@ -624,6 +673,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.
 $("save").onclick=savePlan;$("reset").onclick=()=>{$("plan").value=$("book").value==="dc"?DCSAMPLE:SAMPLE;savePlan()};function hidePlays(h){$("cats").style.display=$("calls").style.display=h?"none":"";$("hide").textContent=h?"Show plays":"Hide plays"}
 let hidden=!!local("hide");hidePlays(hidden);$("hide").onclick=()=>{hidden=!hidden;local("hide",hidden);hidePlays(hidden)};
 $("call").oninput=paint;
+$("engine").onchange=()=>{local("engine",$("engine").value);engUI()};$("dsrc").onchange=()=>{local("dsrc",$("dsrc").value);engUI()};$("dsrc_g").onclick=()=>{local("dsrc","generic");engUI()};$("dsrc_o").onclick=()=>{local("dsrc","own");engUI()};engUI();
 $("book").onchange=()=>{local("book",$("book").value);cat=null;$("saved").textContent="";loadPlan();renderCalls()};
 $("builder").onchange=()=>{cat=null;renderCalls()};$("call").onkeydown=e=>{if(e.key==="Enter")snap()};
 $("file").onchange=async e=>{const f=e.target.files[0];if(f){try{$("plan").value=(await readSheets(f))[0].text;$("saved").textContent="Loaded. Check it, then tap Use this sheet."}catch(x){$("saved").textContent=readErr(x)}}};
