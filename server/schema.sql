@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS programs (
   name TEXT NOT NULL,
   pass_salt TEXT NOT NULL,
   pass_hash TEXT NOT NULL,
-  created TEXT NOT NULL
+  created TEXT NOT NULL,
+  sport TEXT                    -- football (default when empty), strength
 );
 CREATE TABLE IF NOT EXISTS docs (
   program TEXT NOT NULL,
