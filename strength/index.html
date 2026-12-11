@@ -583,5 +583,5 @@ function updTag(){var t=document.getElementById("syTag");if(!t)return;var x=syS(
 function syStart(){if(syIn()){sySync();window._syTick=setInterval(function(){if(!document.hidden)sySync()},45000)}
   addEventListener("online",sySync);addEventListener("focus",function(){if(syIn())sySync()})}
 
-load();var EQ=new URLSearchParams(location.search);S.view=EQ.get("view")||"home";if(EQ.get("embed")==="1")document.documentElement.classList.add("embed");rosterIds();rebase();render();syStart();
+load();var EQ=new URLSearchParams(location.search);S.view=EQ.get("view")||"home";if(EQ.get("embed")==="1")document.documentElement.classList.add("embed");rosterIds();rebase();render();syStart();if(EQ.get("syncOnly")==="1"){var _sd=setInterval(function(){if(!SY.busy){clearInterval(_sd);try{parent.postMessage({sDone:1},location.origin)}catch(e){}}},300)}
 </script></body></html>
