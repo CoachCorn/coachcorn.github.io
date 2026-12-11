@@ -238,7 +238,7 @@
  async function syncDefense(s,list){let err=null;for(const f of [syncDefGames,syncScouts,syncDefPlans]){try{await f(s,list)}catch(e){err=err||e}}
   if(err)throw new Error('Defensive data did not sync: '+err.message)}
 
- async function syncNow(){const s0=st();if(busy||!s0.token||!(s0.exp>Date.now())||!navigator.onLine)return emit();busy=true;emit();
+ async function syncNow(){const s0=st();if(s0.sport==='strength')return emit();if(busy||!s0.token||!(s0.exp>Date.now())||!navigator.onLine)return emit();busy=true;emit();
   try{const s=st();const lr=await call('GET','/docs');if(lr.status!==200)throw new Error(lr.data.error||'Server error');
    const list=lr.data.docs||[];await syncGlossary(s,list);await syncGames(s,list);await syncSchedule(s,list);await syncGameplan(s,list);await syncFilm(s,list);let de=null;try{await syncReps(s,list)}catch(e){de='Mental Reps decks did not sync: '+e.message}try{await syncGScouts(s,list)}catch(e){de='Scouts did not sync: '+e.message}try{await syncDefense(s,list)}catch(e){de=e.message}try{await syncSettings(s,list)}catch(e){de=de||('Settings did not sync: '+e.message)}try{await syncRoster(s,list)}catch(e){de=de||('Roster did not sync: '+e.message)}
    const x=st();Object.assign(x,{glRev:s.glRev,glSig:s.glSig,games:s.games,gv:s.gv,schRev:s.schRev,schH:s.schH,gpRev:s.gpRev,gpH:s.gpH,film:s.film,m:s.m,last:Date.now(),error:de});put(x)}

@@ -20,6 +20,7 @@ button,input{font:inherit;color:var(--tx)}
 /* home */
 #home{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 .hero{position:relative;padding:max(34px,calc(env(safe-area-inset-top) + 22px)) 22px 70px;text-align:center;background:url(turf.jpg) center/cover;overflow:hidden}
+#home.ss .hero{background:linear-gradient(180deg,#14283f,#0f1720)}
 .hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,10,.35) 0%,rgba(8,14,10,.55) 55%,var(--bg) 100%)}
 .hero>*{position:relative;z-index:1}
 .hero .k{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
@@ -151,6 +152,26 @@ const IC={
  mreps:['#ff8a4c','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><path d="M7 12l2.5 2.5L13 10"/></svg>'],
  glossary:['#f2b632','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h4"/></svg>']};
 const signedIn=()=>{try{const x=JSON.parse(localStorage.getItem('suite_sync'));return !!(x&&x.token&&x.exp>Date.now())}catch(e){return false}};
+/* Strength side: its own set of tools for programs set up with sport = strength. No football pieces. */
+const sIc=(c,d)=>[c,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'];
+Object.assign(IC,{
+ sdash:sIc('#3b9cff','<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/>'),
+ sentry:sIc('#2fbf71','<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+ satt:sIc('#f2b632','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+ simport:sIc('#a78bfa','<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+ sroster:sIc('#ef5b5b','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"/>'),
+ sdata:sIc('#8ea0b2','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>')});
+const STOOLS=[
+ {id:'sdash',name:'Dashboard',desc:'Radar, points and tiers',src:'../strength/index.html?embed=1&view=dash'},
+ {id:'sentry',name:'Data entry',desc:'Log test results',src:'../strength/index.html?embed=1&view=entry'},
+ {id:'satt',name:'Attendance',desc:'Mark late or absent',src:'../strength/index.html?embed=1&view=att'},
+ {id:'simport',name:'Import',desc:'Roster or results from a sheet',src:'../strength/index.html?embed=1&view=import'},
+ {id:'sroster',name:'Roster',desc:'Add or import athletes',src:'../strength/index.html?embed=1&view=roster'},
+ {id:'sdata',name:'Backup & settings',desc:'Backup, colors, sync',src:'../strength/index.html?embed=1&view=data'}];
+const SSIDE=()=>{try{const x=JSON.parse(localStorage.getItem('suite_sync'));return !!(x&&x.token&&x.exp>Date.now()&&x.sport==='strength')}catch(e){return false}};
+function sInfo(){try{const b=JSON.parse(localStorage.getItem('strength_v1'))||{};const rec=b.recs||[];return{res:rec.length,ath:new Set(rec.map(r=>r.name)).size,ro:(b.roster||[]).length,goal:b.goal||90}}catch(e){return{res:0,ath:0,ro:0,goal:90}}}
+function sLast(){try{const l=JSON.parse(localStorage.getItem('strength_sync')).last,t=typeof l==='number'?l:Date.parse(l);return t>0?t:null}catch(e){return null}}
+function sDesc(t){const i=sInfo();return t.id==='sdash'&&i.ath?i.ath+' athlete'+(i.ath===1?'':'s')+' with results':t.id==='sentry'&&i.res?i.res+' result'+(i.res===1?'':'s')+' logged':t.id==='satt'?'Goal '+i.goal+'% \u00b7 mark late or absent':t.id==='sroster'&&i.ro?i.ro+' on the roster':t.desc}
 /* Defense tools: real pages signed in and in the demo (the demo has its own made-up opponent, game and plan). */
 const DTOOLS=[
  {id:'dalmanac',name:'Defensive Almanac',desc:'Sideline log, predicted call',src:'dalmanac.html'},
@@ -181,7 +202,7 @@ function frame(t){if(made[t.id])return made[t.id];let el;
  else{el=document.createElement('iframe');el.src=t.id==='mreps'?mrSrc():t.src;el.title=t.name;el.setAttribute('allow','clipboard-write');el.addEventListener('load',()=>hookEsc(el))}
  $('views').appendChild(el);return made[t.id]=el}
 let WBK=false;const wbTitle=()=>{if(CURT==='gameplan'){const t=TOOLS.find(x=>x.id==='gameplan');$('ttl').textContent=(EDOPEN||WBK)?'Whiteboard':(t?t.name:'Gameplan')}};
-function open(id){WBK=false;if(window.HC&&HC.gated()){gateCheck();return}const t=TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();
+function open(id){WBK=false;if(!SSIDE()&&window.HC&&HC.gated()){gateCheck();return}const t=(SSIDE()?STOOLS.find(x=>x.id===id):null)||TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();
  for(const k in made)made[k].classList.toggle('on',k===t.id);frame(t).classList.add('on');
  $('ttl').textContent=t.name;document.body.classList.add('tool');CURT=t.id;homeLabel();try{localStorage.setItem('suite_tab',t.id)}catch(e){}}
 /* Escape = the Home / Back button. A dialog that is open keeps Escape for itself; the Defensive Setup panel closes first. */
@@ -309,7 +330,7 @@ function picEditor(el){const slot=el.dataset.slot,tk=themeKey(),T=THEMES[tk];if(
    await upPic(slot,fi.files[0],el,true);FSET(slot,f.slice());draw()};fi.click()}}
 $('col').addEventListener('click',e=>{if(!HPEDIT)return;const el=e.target.closest('[data-slot]');if(el)picEditor(el)});
 function renderHome(){syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=almInfo(),ng=nextGame();
- document.body.classList.toggle('isdemo',!s.signedIn);$('pname').innerHTML=s.signedIn&&s.name?esc(s.name)+' Football':'<button class="demob" id="demob2">Demo mode</button>';if($('demob2'))$('demob2').onclick=signInModal;
+ document.body.classList.toggle('isdemo',!s.signedIn);const SS=SSIDE();$('home').classList.toggle('ss',SS);$('swit').style.display=SS?'none':''; $('pname').innerHTML=s.signedIn&&s.name?esc(s.name)+(SS?'':' Football'):'<button class="demob" id="demob2">Demo mode</button>';if($('demob2'))$('demob2').onclick=signInModal;
  $('psub').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const o=seasonO(),dd=ng?theirD(ng.opp):null,ini=n2=>String(n2).split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
  const card=`<div class="gcard"><div class="lab2">Upcoming game</div>${ng?`<div class="gtop"><span class="lg" style="background:${ng.logo?'#fff':(ng.color||'#3b4b5c')}">${ng.logo?`<img src="${ng.logo}" alt="">`:esc(ini(ng.opp))}</span><div><div class="op"><small>${ng.ha==='A'?'at':'vs.'}</small>${esc(ng.opp)}</div><div class="wh">${new Date(ng.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${ng.ha==='A'?'Away':ng.ha==='N'?'Neutral':'Home'}</div></div><span class="cd">${ng.when}</span></div>`
@@ -317,13 +338,14 @@ function renderHome(){syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=al
  <div class="gstats">${SIDE==='D'?`<div class="gs"><div class="k">Our defense</div><div class="v">–</div><div class="s">Coming with the defensive side</div></div><div class="gs"><div class="k">Their offense</div><div class="v">–</div><div class="s">Coming with the offense scout</div></div>`:`<div class="gs"><div class="k">Our offense</div>${o?`<div class="v">${o.eff}% efficient</div><div class="s">${o.ypp} yds/play · ${o.n} plays this season</div>`:`<div class="v">–</div><div class="s">No plays logged this season</div>`}</div>
  <div class="gs"><div class="k">Their defense</div>${dd?`<div class="v">${esc(dd.cov)} ${dd.covP}%</div><div class="s">${dd.pr!=null?dd.pr+'% bring 4+ · ':''}${dd.n} scout plays</div>`:`<div class="v">–</div><div class="s">${ng?'Load their scout in the Almanac':'Needs an upcoming game'}</div>`}</div>`}</div>
  <div class="gloss"><span class="gd ${n?'w':''}"></span>${n?`Glossary: <b style="color:var(--warn)">${n} term${n===1?'':'s'} to review</b>`:'Glossary up to date'}</div></div>`;
- $('week').innerHTML=card;
+ if(SS){const i=sInfo();$('week').innerHTML=`<div class="gcard"><div class="lab2">Strength program</div><div class="gstats"><div class="gs"><div class="k">Athletes tested</div><div class="v">${i.ath||'\u2013'}</div><div class="s">${i.res} result${i.res===1?'':'s'} logged</div></div><div class="gs"><div class="k">Roster</div><div class="v">${i.ro||'\u2013'}</div><div class="s">Attendance goal ${i.goal}%</div></div></div></div>`}else $('week').innerHTML=card;
  const desc=t=>t.id==='almanac'&&ai&&!ai.demo?`${esc(ai.opp)} · ${ai.n} play${ai.n===1?'':'s'}${ai.scout?' · scout loaded':''}`:t.desc;
- $('tiles').innerHTML=(SIDE==='D'?DTOOLS:TOOLS).map(t=>{const[c,svg]=IC[t.id];return`<button class="tile ${t.soon?'soon':''}" data-t="${t.id}"><span class="ic" style="background:${c}22;color:${c}">${svg}</span><span class="tx"><b>${t.name}${t.soon?'<span class="tag">SOON</span>':''}</b><span class="d">${desc(t)}</span></span><span class="go">›</span>${t.id==='glossary'&&n?`<span class="dot">${n}</span>`:''}</button>`}).join('');
+ $('tiles').innerHTML=(SS?STOOLS:SIDE==='D'?DTOOLS:TOOLS).map(t=>{const[c,svg]=IC[t.id];return`<button class="tile ${t.soon?'soon':''}" data-t="${t.id}"><span class="ic" style="background:${c}22;color:${c}">${svg}</span><span class="tx"><b>${t.name}${t.soon?'<span class="tag">SOON</span>':''}</b><span class="d">${SS?esc(sDesc(t)):desc(t)}</span></span><span class="go">›</span>${t.id==='glossary'&&n?`<span class="dot">${n}</span>`:''}</button>`}).join('');
  const ago=s.last?Math.round((Date.now()-s.last)/60000):null,cls=!s.signedIn?'':s.busy?'busy':s.error?'bad':'ok';
- const txt=s.signedIn?(s.busy?'Syncing…':s.error?esc(s.error):'Synced'+(ago==null?'':ago===0?' just now':' '+ago+' min ago'))+(navigator.onLine?'':' · offline'):'This device only · not syncing';
+ const sl=sLast(),sago=sl?Math.round((Date.now()-sl)/60000):null;
+ const txt=SS?(sl?'Synced'+(sago===0?' just now':' '+sago+' min ago'):'Syncs when you open a tool'):s.signedIn?(s.busy?'Syncing…':s.error?esc(s.error):'Synced'+(ago==null?'':ago===0?' just now':' '+ago+' min ago'))+(navigator.onLine?'':' · offline'):'This device only · not syncing';
  $('syncline').innerHTML=`<div class="sl1"><span class="sd ${cls}"></span><span>${txt}</span></div><div class="sl2"><button id="syncbtn">Account</button><button id="setbtn">Settings</button></div><div class="sl3">${typeof SUITE_VER!=='undefined'?SUITE_VER:''}</div>`;
- $('syncbtn').onclick=signInModal;$('setbtn').onclick=toSettings;
+ $('syncbtn').onclick=signInModal;$('setbtn').onclick=toSettings;if(SS)$('setbtn').style.display='none';
  document.querySelectorAll('[data-side]').forEach(b=>{b.classList.toggle('on',b.dataset.side===SIDE);b.setAttribute('aria-selected',b.dataset.side===SIDE);b.onclick=()=>setSide(b.dataset.side)});$('swit').classList.toggle('d',SIDE==='D');
  const tk=themeKey(),T=tk&&THEMES[tk],H=$('home');H.classList.toggle('th',!!T);
  {const sw=$('swit'),pc=T&&String(T.t1a||'').replace(/^rgba\((\d+),\s*(\d+),\s*(\d+),[^)]*\)$/,'rgb($1,$2,$3)');if(T&&/^rgb\(/.test(pc)){sw.style.setProperty('--pill',pc);sw.style.setProperty('--pillg',T.t1a);sw.style.setProperty('--swon','#fff')}else{['--pill','--pillg','--swon'].forEach(k=>sw.style.removeProperty(k))}}   /* the side switch wears the team's primary color */
@@ -424,9 +446,9 @@ function gpColsModal(){const first=HC.gatedGp(),cur=HC.gpCols()||{cols:[],rows:[
   if(!HC.setGpCols(cols,rows)){$('gc_e').textContent='Could not save on this device.';return}
   SUITESYNC.syncNow();closeM();renderHome();gateCheck()};
  const x=$('gc_x');if(x)x.onclick=closeM}
-function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;if(HC.gatedHudl())hudlModal();else if(HC.gatedLetters())lettersModal();else gpColsModal();return true}
+function gateCheck(){if(SSIDE())return false;if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;if(HC.gatedHudl())hudlModal();else if(HC.gatedLetters())lettersModal();else gpColsModal();return true}
 /* A program's sport decides what opens after sign-in. Football (and any program with no sport) stays here. Other sports open their own tool, which reads the same sign-in. */
-const SPORT_HOME={strength:'../strength/'};
+const SPORT_HOME={};
 function sportRoute(){if(/[?&]menu=1/.test(location.search))return false;const s=SUITESYNC.status();const h=s.signedIn&&SPORT_HOME[s.sport];if(!h)return false;location.replace(h);return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
@@ -442,7 +464,7 @@ function signInModal(){const s=SUITESYNC.status();
  <details><summary>First-time setup (creates the program or changes its passcode)</summary>
   <div class="lab">Admin key</div><input id="sa" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="lab">Program name</div><input id="sn2" value="" placeholder="e.g. Poteau Football">
-  <div class="lab">Sport</div><select id="ssp"><option value="">Keep as is (football for new programs)</option><option value="football">Football</option><option value="strength">Strength (opens the strength tool)</option></select>
+  <div class="lab">Sport</div><select id="ssp"><option value="">Keep as is (football for new programs)</option><option value="football">Football</option><option value="strength">Strength (its own side, no football tools)</option></select>
   <p class="note">Uses the program and passcode above. The program id is lowercase letters, numbers and dashes. The passcode needs 8+ characters. Changing it signs every device out.</p>
   <button class="btn" id="ss">Create / set passcode</button></details>
  <details><summary>AI usage by program (admin)</summary>
@@ -459,7 +481,7 @@ function signInModal(){const s=SUITESYNC.status();
   try{const own=['gp_cur','gp.demodeck','gp.lookcols','gp.hidechips','gp.grp','mr.demoset','dalm_prefs','dalm_nochip','dalm_mgr','alm_hdrc','alm_mgr','alm_nochip','almanac_logon','demoseedD_v1','demoseedD_fm1','home_pics_v1','demo_pics_focus_v1','stats_cmp_v1','stats_custom_v2','suite_tab','suite_side'];
    Object.keys(localStorage).filter(k=>k!=='suite_sync'&&(own.includes(k)||/demo/i.test(k)||k.indexOf('frd:')===0||k.indexOf('gpscout_v1_demo_')===0||/^(settings|roster|gscout|schedule|glossary|almanac)_v1_demo/.test(k))).forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.reload()};
- $('sg').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.login($('su').value,$('sp').value,$('sc').value);if(sportRoute())return;closeM();renderHome();SUITESYNC.syncNow();gateCheck()}catch(e){$('se').textContent=e.message}};
+ $('sg').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.login($('su').value,$('sp').value,$('sc').value);if(sportRoute())return;closeM();renderHome();if(!SSIDE())SUITESYNC.syncNow();gateCheck()}catch(e){$('se').textContent=e.message}};
  $('au').onclick=async()=>{const o=$('ao');o.textContent='';try{const j=await SUITESYNC.aiUsage($('su').value,$('ap').value,$('am').value.trim());const m=n=>'$'+n.toFixed(2);o.innerHTML=(j.rows.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>Program</th><th align=right>Calls</th><th align=right>'+esc(j.month)+'</th><th align=right>All time</th></tr>'+j.rows.map(r=>'<tr><td>'+esc(r.program)+'</td><td align=right>'+r.calls+'</td><td align=right>'+m(r.usd)+'</td><td align=right>'+m(r.usdAll)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td></td><td align=right><b>'+m(j.usd)+'</b></td><td></td></tr></table>':'No AI use in '+esc(j.month)+'.')+'<div style="margin-top:6px">'+esc(j.note||'')+'</div>'}catch(e){o.textContent=e.message}};
  $('ss').onclick=async()=>{$('se').textContent='';try{await SUITESYNC.setup($('su').value,$('sp').value.trim().toLowerCase(),$('sn2').value,$('sc').value,$('sa').value,$('ssp').value||undefined);$('se').style.color='var(--ok)';$('se').textContent='Program set. Now tap Sign in.'}catch(e){$('se').style.color='';$('se').textContent=e.message}}}
 (()=>{let x0=null,y0=null;const h=$('home');h.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
@@ -468,10 +490,10 @@ function signInModal(){const s=SUITESYNC.status();
 const pkey=()=>{const s=SUITESYNC.status();return s.signedIn&&s.program?s.program:'demo'};let PKEY=pkey();
 function resetFrames(){for(const k in made){try{made[k].remove()}catch(e){}delete made[k]}if(document.body.classList.contains('tool'))goHome()}
 SUITESYNC.onChange(()=>{const k=pkey();if(k!==PKEY){PKEY=k;resetFrames()}renderHome();gateCheck();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
-frame(TOOLS[0]); // load the Almanac in the background so it is ready (and so sync can reach it)
+if(!SSIDE())frame(TOOLS[0]); // load the Almanac in the background so it is ready (and so sync can reach it)
 let start='';try{start=localStorage.getItem('suite_tab')||''}catch(e){}
 renderHome();gateCheck();   // the app always opens on the home page
 barStatus();setInterval(()=>{if(!document.body.classList.contains('tool'))renderHome()},30000);
-if(!sportRoute())SUITESYNC.start();
+if(!SSIDE())SUITESYNC.start();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
