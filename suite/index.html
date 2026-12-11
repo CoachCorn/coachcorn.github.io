@@ -160,6 +160,9 @@ Object.assign(IC,{
  satt:sIc('#f2b632','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
  simport:sIc('#a78bfa','<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
  sroster:sIc('#ef5b5b','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"/>'),
+ stoday:sIc('#2fbf71','<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'),
+ swork:sIc('#f2b632','<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>'),
+ slive:sIc('#ef5b5b','<circle cx="12" cy="12" r="3"/><path d="M6 6a8 8 0 000 12M18 6a8 8 0 010 12"/>'),
  sdata:sIc('#8ea0b2','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>')});
 const STOOLS=[
  {id:'sdash',name:'Dashboard',desc:'Radar, points and tiers',src:'../strength/index.html?embed=1&view=dash'},
@@ -167,10 +170,21 @@ const STOOLS=[
  {id:'satt',name:'Attendance',desc:'Mark late or absent',src:'../strength/index.html?embed=1&view=att'},
  {id:'simport',name:'Import',desc:'Roster or results from a sheet',src:'../strength/index.html?embed=1&view=import'},
  {id:'sroster',name:'Roster',desc:'Add or import athletes',src:'../strength/index.html?embed=1&view=roster'},
+ {id:'stoday',name:'Today\'s workout',desc:'Pick your team and name, log your sets',src:'../strength/index.html?embed=1&view=today'},
+ {id:'swork',name:'Workouts',desc:'Build and schedule workouts by team',src:'../strength/index.html?embed=1&view=work'},
+ {id:'slive',name:'Live weight room',desc:'Squat depth and bar speed right now',src:'../strength/index.html?embed=1&view=live'},
  {id:'sdata',name:'Backup & settings',desc:'Backup, colors, sync',src:'../strength/index.html?embed=1&view=data'}];
 const SSIDE=()=>{try{const x=JSON.parse(localStorage.getItem('suite_sync'));return !!(x&&x.token&&x.exp>Date.now()&&x.sport==='strength')}catch(e){return false}};
 function sInfo(){try{const b=JSON.parse(localStorage.getItem('strength_v1'))||{};const rec=b.recs||[];return{res:rec.length,ath:new Set(rec.map(r=>r.name)).size,ro:(b.roster||[]).length,goal:b.goal||90}}catch(e){return{res:0,ath:0,ro:0,goal:90}}}
 function sLast(){try{const l=JSON.parse(localStorage.getItem('strength_sync')).last,t=typeof l==='number'?l:Date.parse(l);return t>0?t:null}catch(e){return null}}
+function pinHash(p){let h=5381;const s='strpin|'+p;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+function sPin(){try{return (JSON.parse(localStorage.getItem('strength_v1'))||{}).work.pin||''}catch(e){return ''}}
+function sWR(){try{return localStorage.getItem('strength_wr')==='1'&&!!sPin()}catch(e){return false}}
+function sLocked(){try{return sWR()&&!(+localStorage.getItem('strength_unlock')>Date.now())}catch(e){return false}}
+function sUnlock(){try{localStorage.setItem('strength_unlock',String(Date.now()+600000))}catch(e){}}
+function sLock(){try{localStorage.removeItem('strength_unlock')}catch(e){}}
+function sPinModal(then){modal(`<h3 style="margin-top:0">Staff only</h3><p class="note">Enter the staff PIN.</p><input id="spin" type="password" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:22px;width:160px"><div id="spe" style="color:var(--bad);min-height:18px;margin:6px 0"></div><p style="display:flex;gap:10px"><button class="btn pri" id="spok">Unlock</button><button class="btn" id="spx">Cancel</button></p>`);const go=()=>{if(pinHash($('spin').value)===sPin()){sUnlock();closeM();renderHome();if(then)then()}else{$('spe').textContent='That PIN is not right.';$('spin').value=''}};$('spok').onclick=go;$('spx').onclick=closeM;$('spin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('spin').focus(),50)}
+setInterval(()=>{if(SSIDE()&&!document.body.classList.contains('tool')){const l=sLocked();if(window._sl!==undefined&&window._sl!==l)renderHome();window._sl=l}},5000);
 const SIDS=STOOLS.map(t=>t.id);let SSF=null,SSTO=0;
 /* Strength tools are opened fresh each time and removed on Home, so two tools never hold different copies of the data. */
 function dropS(){SIDS.forEach(k=>{if(made[k]){try{made[k].remove()}catch(e){}delete made[k]}})}
@@ -207,7 +221,7 @@ function frame(t){if(made[t.id])return made[t.id];let el;
  else{el=document.createElement('iframe');el.src=t.id==='mreps'?mrSrc():t.src;el.title=t.name;el.setAttribute('allow','clipboard-write');el.addEventListener('load',()=>hookEsc(el))}
  $('views').appendChild(el);return made[t.id]=el}
 let WBK=false;const wbTitle=()=>{if(CURT==='gameplan'){const t=TOOLS.find(x=>x.id==='gameplan');$('ttl').textContent=(EDOPEN||WBK)?'Whiteboard':(t?t.name:'Gameplan')}};
-function open(id){WBK=false;if(!SSIDE()&&window.HC&&HC.gated()){gateCheck();return}const t=(SSIDE()?STOOLS.find(x=>x.id===id):null)||TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();if(SSIDE()&&SIDS.includes(t.id)){if(SSF)sDone();dropS()}
+function open(id){WBK=false;if(SSIDE()&&id!=='stoday'&&sLocked()){sPinModal(()=>open(id));return}if(SSIDE()&&sWR()&&id!=='stoday')sUnlock();if(!SSIDE()&&window.HC&&HC.gated()){gateCheck();return}const t=(SSIDE()?STOOLS.find(x=>x.id===id):null)||TOOLS.find(x=>x.id===id)||DTOOLS.find(x=>x.id===id);if(!t)return goHome();if(SSIDE()&&SIDS.includes(t.id)){if(SSF)sDone();dropS()}
  for(const k in made)made[k].classList.toggle('on',k===t.id);frame(t).classList.add('on');
  $('ttl').textContent=t.name;document.body.classList.add('tool');CURT=t.id;homeLabel();try{localStorage.setItem('suite_tab',t.id)}catch(e){}}
 /* Escape = the Home / Back button. A dialog that is open keeps Escape for itself; the Defensive Setup panel closes first. */
@@ -343,14 +357,14 @@ function renderHome(){syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=al
  <div class="gstats">${SIDE==='D'?`<div class="gs"><div class="k">Our defense</div><div class="v">–</div><div class="s">Coming with the defensive side</div></div><div class="gs"><div class="k">Their offense</div><div class="v">–</div><div class="s">Coming with the offense scout</div></div>`:`<div class="gs"><div class="k">Our offense</div>${o?`<div class="v">${o.eff}% efficient</div><div class="s">${o.ypp} yds/play · ${o.n} plays this season</div>`:`<div class="v">–</div><div class="s">No plays logged this season</div>`}</div>
  <div class="gs"><div class="k">Their defense</div>${dd?`<div class="v">${esc(dd.cov)} ${dd.covP}%</div><div class="s">${dd.pr!=null?dd.pr+'% bring 4+ · ':''}${dd.n} scout plays</div>`:`<div class="v">–</div><div class="s">${ng?'Load their scout in the Almanac':'Needs an upcoming game'}</div>`}</div>`}</div>
  <div class="gloss"><span class="gd ${n?'w':''}"></span>${n?`Glossary: <b style="color:var(--warn)">${n} term${n===1?'':'s'} to review</b>`:'Glossary up to date'}</div></div>`;
- if(SS){const i=sInfo();$('week').innerHTML=`<div class="gcard"><div class="lab2">Strength program</div><div class="gstats"><div class="gs"><div class="k">Athletes tested</div><div class="v">${i.ath||'\u2013'}</div><div class="s">${i.res} result${i.res===1?'':'s'} logged</div></div><div class="gs"><div class="k">Roster</div><div class="v">${i.ro||'\u2013'}</div><div class="s">Attendance goal ${i.goal}%</div></div></div></div>`}else $('week').innerHTML=card;
+ if(SS&&sLocked()){$('week').innerHTML=`<div class="gcard"><div class="lab2">Weight room</div><div class="gtop"><div class="wh">Open Today\u2019s workout, then pick your team and your name.</div></div></div>`}else if(SS){const i=sInfo();$('week').innerHTML=`<div class="gcard"><div class="lab2">Strength program</div><div class="gstats"><div class="gs"><div class="k">Athletes tested</div><div class="v">${i.ath||'\u2013'}</div><div class="s">${i.res} result${i.res===1?'':'s'} logged</div></div><div class="gs"><div class="k">Roster</div><div class="v">${i.ro||'\u2013'}</div><div class="s">Attendance goal ${i.goal}%</div></div></div></div>`}else $('week').innerHTML=card;
  const desc=t=>t.id==='almanac'&&ai&&!ai.demo?`${esc(ai.opp)} · ${ai.n} play${ai.n===1?'':'s'}${ai.scout?' · scout loaded':''}`:t.desc;
- $('tiles').innerHTML=(SS?STOOLS:SIDE==='D'?DTOOLS:TOOLS).map(t=>{const[c,svg]=IC[t.id];return`<button class="tile ${t.soon?'soon':''}" data-t="${t.id}"><span class="ic" style="background:${c}22;color:${c}">${svg}</span><span class="tx"><b>${t.name}${t.soon?'<span class="tag">SOON</span>':''}</b><span class="d">${SS?esc(sDesc(t)):desc(t)}</span></span><span class="go">›</span>${t.id==='glossary'&&n?`<span class="dot">${n}</span>`:''}</button>`}).join('');
+ $('tiles').innerHTML=(SS?(sLocked()?STOOLS.filter(t=>t.id==='stoday'):STOOLS):SIDE==='D'?DTOOLS:TOOLS).map(t=>{const[c,svg]=IC[t.id];return`<button class="tile ${t.soon?'soon':''}" data-t="${t.id}"><span class="ic" style="background:${c}22;color:${c}">${svg}</span><span class="tx"><b>${t.name}${t.soon?'<span class="tag">SOON</span>':''}</b><span class="d">${SS?esc(sDesc(t)):desc(t)}</span></span><span class="go">›</span>${t.id==='glossary'&&n?`<span class="dot">${n}</span>`:''}</button>`}).join('');
  const ago=s.last?Math.round((Date.now()-s.last)/60000):null,cls=!s.signedIn?'':s.busy?'busy':s.error?'bad':'ok';
  const sl=sLast(),sago=sl?Math.round((Date.now()-sl)/60000):null;
  const txt=SS?(sl?'Synced'+(sago===0?' just now':' '+sago+' min ago'):'Syncs when you open a tool'):s.signedIn?(s.busy?'Syncing…':s.error?esc(s.error):'Synced'+(ago==null?'':ago===0?' just now':' '+ago+' min ago'))+(navigator.onLine?'':' · offline'):'This device only · not syncing';
- $('syncline').innerHTML=`<div class="sl1"><span class="sd ${SS&&SSF?'busy':cls}"></span><span>${SS&&SSF?'Syncing\u2026':txt}</span></div><div class="sl2">${SS?'<button id="syncnow">Sync now</button>':''}<button id="syncbtn">Account</button><button id="setbtn">Settings</button></div><div class="sl3">${typeof SUITE_VER!=='undefined'?SUITE_VER:''}</div>`;
- $('syncbtn').onclick=signInModal;if($('syncnow'))$('syncnow').onclick=sSync;$('setbtn').onclick=toSettings;if(SS)$('setbtn').style.display='none';
+ $('syncline').innerHTML=`<div class="sl1"><span class="sd ${SS&&SSF?'busy':cls}"></span><span>${SS&&SSF?'Syncing\u2026':txt}</span></div><div class="sl2">${SS&&sLocked()?'<button id="staffbtn">Staff</button>':(SS?'<button id="syncnow">Sync now</button>':'')+(SS&&sWR()?'<button id="lockbtn">Lock now</button>':'')+'<button id="syncbtn">Account</button><button id="setbtn">Settings</button>'}</div><div class="sl3">${typeof SUITE_VER!=='undefined'?SUITE_VER:''}</div>`;
+ if($('syncbtn'))$('syncbtn').onclick=signInModal;if($('syncnow'))$('syncnow').onclick=sSync;if($('setbtn')){$('setbtn').onclick=toSettings;if(SS)$('setbtn').style.display='none'}if($('staffbtn'))$('staffbtn').onclick=()=>sPinModal();if($('lockbtn'))$('lockbtn').onclick=()=>{sLock();renderHome()};
  document.querySelectorAll('[data-side]').forEach(b=>{b.classList.toggle('on',b.dataset.side===SIDE);b.setAttribute('aria-selected',b.dataset.side===SIDE);b.onclick=()=>setSide(b.dataset.side)});$('swit').classList.toggle('d',SIDE==='D');
  const tk=themeKey(),T=tk&&THEMES[tk],H=$('home');H.classList.toggle('th',!!T);
  {const sw=$('swit'),pc=T&&String(T.t1a||'').replace(/^rgba\((\d+),\s*(\d+),\s*(\d+),[^)]*\)$/,'rgb($1,$2,$3)');if(T&&/^rgb\(/.test(pc)){sw.style.setProperty('--pill',pc);sw.style.setProperty('--pillg',T.t1a);sw.style.setProperty('--swon','#fff')}else{['--pill','--pillg','--swon'].forEach(k=>sw.style.removeProperty(k))}}   /* the side switch wears the team's primary color */
