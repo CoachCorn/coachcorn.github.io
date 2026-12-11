@@ -6,6 +6,7 @@ const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,
 const ub64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 const PROG=/^[a-z0-9][a-z0-9-]{1,40}$/, DOCKEY=/^(glossary|settings|roster|schedule|gameplan|dgameplan|dgame\/[A-Za-z0-9_.-]{1,80}|oscout\/[A-Za-z0-9_.-]{1,80}|gscout\/[A-Za-z0-9_.-]{1,80}|game\/[A-Za-z0-9_.-]{1,80}|film\/[A-Za-z0-9_.-]{1,80}|str\/(roster|settings|res\/[0-9]{4}|att\/[0-9]{4}-[0-9]{2}))$/;
+const SPORTS=['football','strength'];
 const MAX_BODY=1500000, TOKEN_DAYS=60, LOCK_FAILS=10, LOCK_MIN=15, PBKDF2_ITER=20000;
 
 async function pbkdf2(code,salt){const k=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
@@ -135,9 +136,15 @@ const routes={
   const b=await readJson(req),id=String(b.program||'').toLowerCase(),code=String(b.code||'');
   if(!PROG.test(id))return J(env,req,{error:'Program id: lowercase letters, numbers and dashes'},400);
   if(code.length<8)return J(env,req,{error:'Passcode needs at least 8 characters'},400);
-  const salt=b64u(crypto.getRandomValues(new Uint8Array(16))),hash=await pbkdf2(code,salt);
-  await env.DB.prepare('INSERT INTO programs(id,name,pass_salt,pass_hash,created) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,pass_salt=excluded.pass_salt,pass_hash=excluded.pass_hash')
-   .bind(id,String(b.name||id).slice(0,80),salt,hash,new Date().toISOString()).run();
+  const sport=b.sport==null||b.sport===''?null:String(b.sport).toLowerCase();
+  if(sport&&!SPORTS.includes(sport))return J(env,req,{error:'Sport must be one of: '+SPORTS.join(', ')},400);
+  const salt=b64u(crypto.getRandomValues(new Uint8Array(16))),hash=await pbkdf2(code,salt),nm=String(b.name||id).slice(0,80),now=new Date().toISOString();
+  /* sport is stored when the column exists. If the database could not be updated, football programs still work exactly as before. */
+  try{await env.DB.prepare('INSERT INTO programs(id,name,pass_salt,pass_hash,created,sport) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,pass_salt=excluded.pass_salt,pass_hash=excluded.pass_hash,sport=COALESCE(excluded.sport,programs.sport)')
+   .bind(id,nm,salt,hash,now,sport).run()}
+  catch(e){if(sport&&sport!=='football')return J(env,req,{error:'The database has no sport setting yet. Try again in a minute.'},500);
+   await env.DB.prepare('INSERT INTO programs(id,name,pass_salt,pass_hash,created) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,pass_salt=excluded.pass_salt,pass_hash=excluded.pass_hash')
+   .bind(id,nm,salt,hash,now).run()}
   await env.DB.prepare('DELETE FROM fails WHERE program=?').bind(id).run();
   return J(env,req,{ok:true,program:id})},
 
@@ -146,12 +153,13 @@ const routes={
   const since=Date.now()-LOCK_MIN*60000;
   const f=await env.DB.prepare('SELECT COUNT(*) n FROM fails WHERE program=? AND at>?').bind(id,since).first();
   if(f&&f.n>=LOCK_FAILS)return J(env,req,{error:'Too many wrong tries. Wait '+LOCK_MIN+' minutes.'},429);
-  const row=await env.DB.prepare('SELECT id,name,pass_salt,pass_hash FROM programs WHERE id=?').bind(id).first();
+  let row;try{row=await env.DB.prepare('SELECT id,name,pass_salt,pass_hash,sport FROM programs WHERE id=?').bind(id).first()}
+  catch(e){row=await env.DB.prepare('SELECT id,name,pass_salt,pass_hash FROM programs WHERE id=?').bind(id).first()}
   const h=row?await pbkdf2(code,row.pass_salt):await pbkdf2(code,'x');
   if(!row||!eq(h,row.pass_hash)){await env.DB.prepare('INSERT INTO fails(program,at) VALUES(?,?)').bind(id,Date.now()).run();return J(env,req,{error:'Unknown program or wrong passcode'},401)}
   await env.DB.prepare('DELETE FROM fails WHERE program=? AND at<?').bind(id,since).run();
   const exp=Date.now()+TOKEN_DAYS*86400000;
-  return J(env,req,{token:await sign(env,{p:id,h:row.pass_hash.slice(0,12),exp}),program:id,name:row.name,exp})},
+  return J(env,req,{token:await sign(env,{p:id,h:row.pass_hash.slice(0,12),exp}),program:id,name:row.name,sport:row.sport||'football',exp})},
 
  /* List documents (no bodies), optionally only those changed after ?since= */
  'GET /docs':async(env,req,url)=>{const p=await auth(env,req),since=url.searchParams.get('since')||'';
@@ -178,10 +186,13 @@ const routes={
 /* Create the tables on first use, so no manual database step is needed. */
 let schemaReady=false;
 async function ensureSchema(env){if(schemaReady)return;await env.DB.batch([
- env.DB.prepare('CREATE TABLE IF NOT EXISTS programs (id TEXT PRIMARY KEY, name TEXT NOT NULL, pass_salt TEXT NOT NULL, pass_hash TEXT NOT NULL, created TEXT NOT NULL)'),
+ env.DB.prepare('CREATE TABLE IF NOT EXISTS programs (id TEXT PRIMARY KEY, name TEXT NOT NULL, pass_salt TEXT NOT NULL, pass_hash TEXT NOT NULL, created TEXT NOT NULL, sport TEXT)'),
  env.DB.prepare('CREATE TABLE IF NOT EXISTS docs (program TEXT NOT NULL, key TEXT NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL, updated TEXT NOT NULL, device TEXT, PRIMARY KEY (program, key))'),
  env.DB.prepare('CREATE TABLE IF NOT EXISTS fails (program TEXT NOT NULL, at INTEGER NOT NULL)'),
- env.DB.prepare('CREATE INDEX IF NOT EXISTS fails_p ON fails(program, at)')]);schemaReady=true}
+ env.DB.prepare('CREATE INDEX IF NOT EXISTS fails_p ON fails(program, at)')]);
+ /* Databases made before the sport setting get the column once. Programs with no sport count as football. */
+ try{await env.DB.prepare('ALTER TABLE programs ADD COLUMN sport TEXT').run()}catch(e){}
+ schemaReady=true}
 export default{async fetch(req,env){const url=new URL(req.url);
  if(req.method!=='OPTIONS')try{await ensureSchema(env)}catch(e){return J(env,req,{error:'Database not connected'},500)}
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors(env,req)});

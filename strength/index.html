@@ -396,7 +396,7 @@ document.addEventListener("click",function(e){
   if(t.dataset.theme){S.theme={k:t.dataset.theme};applyTheme();save();return render()}
   if(t.id==="syIn"){var pv=document.getElementById("syProg").value,cv=document.getElementById("syCode").value,uv=document.getElementById("syUrl").value;SY.loginErr="";
     syLogin(uv,pv,cv).then(function(){SY.loginErr="";render();sySync();if(!window._syTick){window._syTick=setInterval(function(){if(!document.hidden)sySync()},45000)}}).catch(function(e){SY.loginErr=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?"Could not reach the server. Check the address and your connection.":e.message;render()});return}
-  if(t.id==="syOut"){var y=syS();delete y.token;delete y.exp;y.revs={};y.sig={};syP(y);SY.err="";return render()}
+  if(t.id==="syOut"){syClear(null);SY.err="";return render()}
   if(t.id==="syNow"){sySync();return render()}
   if(t.dataset.gp){S.gpick=S.gpick||{};S.gpick[S.sel]=t.dataset.gp;return render()}
   if(t.id==="rAdd"){var nm=document.getElementById("rnName").value.trim();if(!nm){S.msg="Enter a name.";return render()}
@@ -464,8 +464,12 @@ document.addEventListener("input",function(e){var t=e.target;if(t.id==="rq"){S.r
 
 /* ---------- sync with the program's server copy (local data is always saved first; sync is extra) ---------- */
 var SYK="strength_sync",DEFURL="https://kdnce.coachnoahcornell.workers.dev",SY={busy:false,timer:null,err:"",pend:false};
-function syS(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return{}}}
-function syP(x){try{localStorage.setItem(SYK,JSON.stringify(x))}catch(e){}}
+function syOwn(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return{}}}
+/* Signed in at the main app to a strength program? Use that sign-in, so the coach signs in once. Own sign-in wins if both exist. */
+function syS(){var o=syOwn();if(o.token&&o.exp>Date.now())return o;
+  try{var u=JSON.parse(localStorage.getItem("suite_sync"))||{};if(u.sport==="strength"&&u.token&&u.exp>Date.now())return Object.assign({},o,{url:u.url,program:u.program,name:u.name,token:u.token,exp:u.exp,device:o.device||u.device,_via:"suite"})}catch(e){}
+  return o}
+function syP(x){x=Object.assign({},x);if(x._via==="suite"){delete x.token;delete x.exp;delete x._via}try{localStorage.setItem(SYK,JSON.stringify(x))}catch(e){}}
 function syIn(){var x=syS();return!!(x.token&&x.exp>Date.now())}
 function canon(v){if(Array.isArray(v))return"["+v.map(canon).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+canon(v[k])}).join(",")+"}";return JSON.stringify(v===undefined?null:v)}
 function dj(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return(h>>>0).toString(36)+":"+str.length}
@@ -519,10 +523,12 @@ function applyDoc(K,M){
 function localKeys(){var k={"str/roster":1,"str/settings":1};S.recs.forEach(function(r){k[docKeyRec(r)]=1});attDates().forEach(function(d){k[attKey(d)]=1});Object.keys(S.tomb).forEach(function(i){if(S.tomb[i].k)k[S.tomb[i].k]=1});return Object.keys(k)}
 async function syCall(method,path,body,auth){var x=syS();if(!x.url)throw new Error("No server address");var h={"Content-Type":"application/json"};if(auth!==false)h.Authorization="Bearer "+x.token;
   var r=await fetch(x.url.replace(/\/$/,"")+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined});var j={};try{j=await r.json()}catch(e){}
-  if(r.status===401&&auth!==false){var y=syS();delete y.token;y.error="Signed out. Sign in again.";syP(y)}return{status:r.status,data:j}}
-async function syLogin(url,program,code){var x=syS();x.url=String(url||DEFURL).trim().replace(/\/$/,"");x.program=String(program).trim().toLowerCase();syP(x);
+  if(r.status===401&&auth!==false){syClear("Signed out. Sign in again.")}return{status:r.status,data:j}}
+function syClear(msg){var y=syOwn();delete y.token;delete y.exp;y.error=msg||null;y.revs={};y.sig={};syP(y);
+  try{var u=JSON.parse(localStorage.getItem("suite_sync"))||{};if(u.sport==="strength"&&u.token){delete u.token;delete u.exp;u.error=msg||null;localStorage.setItem("suite_sync",JSON.stringify(u))}}catch(e){}}
+async function syLogin(url,program,code){var x=syOwn();x.url=String(url||DEFURL).trim().replace(/\/$/,"");x.program=String(program).trim().toLowerCase();syP(x);
   var r=await syCall("POST","/login",{program:x.program,code:code},false);if(r.status!==200)throw new Error(r.data.error||"Sign in failed");
-  var y=syS();Object.assign(y,{token:r.data.token,exp:r.data.exp,name:r.data.name,error:null,revs:{},sig:{}});if(!y.device)y.device="dev-"+Math.random().toString(36).slice(2,8);syP(y)}
+  var y=syOwn();Object.assign(y,{token:r.data.token,exp:r.data.exp,name:r.data.name,error:null,revs:{},sig:{}});if(!y.device)y.device="dev-"+Math.random().toString(36).slice(2,8);syP(y)}
 function emptyDoc(K,d){if(K==="str/settings")return!d.u;if(K==="str/roster")return!d.roster.length&&!Object.keys(d.tomb).length;if(K.indexOf("str/res/")===0)return!d.recs.length&&!Object.keys(d.tomb).length;return!Object.keys(d.days).length&&!Object.keys(d.tomb).length}
 async function syncKey(K,srvRev,x){var rev=srvRev,srv=null,fetched=false,tries=0;
   while(tries++<4){
@@ -538,11 +544,11 @@ async function syncKey(K,srvRev,x){var rev=srvRev,srv=null,fetched=false,tries=0
   throw new Error("Could not settle "+K)}
 async function sySync(){if(SY.busy||!syIn())return;SY.busy=true;SY.err="";SY.changed=false;updTag();
   try{var L=await syCall("GET","/docs");if(L.status!==200)throw new Error(L.data.error||"Sync failed ("+L.status+")");
-    var x=syS();x.revs=x.revs||{};x.sig=x.sig||{};var sr={},keys={};(L.data.docs||[]).forEach(function(d){if(d.key.indexOf("str/")===0){sr[d.key]=d.rev;keys[d.key]=1}});
+    var x=syS();if(x.revProg!==x.program){x.revs={};x.sig={};x.revProg=x.program}x.revs=x.revs||{};x.sig=x.sig||{};var sr={},keys={};(L.data.docs||[]).forEach(function(d){if(d.key.indexOf("str/")===0){sr[d.key]=d.rev;keys[d.key]=1}});
     stamp();localKeys().forEach(function(k){keys[k]=1});
     for(var K in keys){stamp();var cur=dj(canon(buildDoc(K)));if((sr[K]||0)>0&&sr[K]===x.revs[K]&&x.sig[K]===cur)continue;if(!(sr[K]>0)&&x.sig[K]===cur&&x.revs[K]===0)continue;await syncKey(K,sr[K]||0,x)}
     if(SY.changed){applyRoster();rebase();persist()}
-    var y=syS();y.revs=x.revs;y.sig=x.sig;y.last=new Date().toISOString();y.error=null;syP(y)}
+    var y=syS();y.revs=x.revs;y.sig=x.sig;y.revProg=x.revProg;y.last=new Date().toISOString();y.error=null;syP(y)}
   catch(e){SY.err=String(e.message||e);if(/Failed to fetch|NetworkError|Load failed/i.test(SY.err))SY.err="Offline. Saved on this device; will sync when back online."}
   SY.busy=false;updTag();if(SY.changed){var a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render();else SY.pend=true}}
 function syncSoon(){if(!syIn())return;clearTimeout(SY.timer);SY.timer=setTimeout(sySync,2500)}
