@@ -68,6 +68,7 @@ select,input,textarea{border:3px solid var(--line);border-radius:0;background:#1
   </div>
   <div class="card"><div id="usual"></div><div id="def" class="mute"></div></div>
   <div class="card" id="last" hidden></div>
+  <div class="card" id="fixcard" hidden></div>
   <div class="card" id="pat" hidden><h2>Touchdown. Kick or go for two?</h2><div class="row"><button id="kick">Kick it</button><button id="two">Go for 2</button></div></div>
   <div class="card" id="callcard">
    <h2>Your call</h2>
@@ -93,6 +94,9 @@ select,input,textarea{border:3px solid var(--line);border-radius:0;background:#1
   <div class="row"><input type="file" id="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt"><button class="go" id="save">Use this sheet</button><button id="reset">Restore sample</button></div>
   <div class="mute" id="saved"></div>
  </div>
+ <div class="card"><h2>Animation reports</h2><div class="mute" id="repcount"></div>
+  <textarea id="reptext" rows="6" readonly></textarea>
+  <div class="row"><button id="repcopy">Copy all</button><button id="repclear">Clear reports</button></div></div>
  <div class="card"><label><input type="checkbox" id="builder"> Add build buttons (formations, motions, concepts)</label>
   <p class="mute">Off: you can also build a call from your base offense or type anything.</p></div>
 </section>
@@ -286,15 +290,19 @@ function at_(path,t){if(t<=path[0][0])return path[0];for(let i=1;i<path.length;i
 // waypoints [x, depth] run at a steady speed (yards per second) after the snap
 function walk(p,pts,speed,start){const path=[[0,p.x,p.y]];let t=start||.15,x=p.x,y=p.y;path.push([t,x,y]);for(const[nx,ny]of pts){const cx=clampX(nx);t+=Math.max(.05,Math.hypot(cx-x,ny-y)/speed);x=cx;y=ny;path.push([t,x,y])}return path}
 
-function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filter(p=>p.x<bx).sort((a,b)=>a.x-b.x),R=rec.filter(p=>p.x>=bx).sort((a,b)=>b.x-a.x),out=new Map(),d=spec.dir||1;
+function SHAPES(_,bx){
  const side=p=>p.x<bx?-1:1,inward=(p,n)=>p.x-side(p)*n,outward=(p,n)=>p.x+side(p)*n;
- const shape={go:p=>[[p.x,-7],[p.x,-24]],seam:p=>[[inward(p,1),-8],[inward(p,2),-24]],post:p=>[[p.x,-10],[inward(p,7),-20]],dig:p=>[[p.x,-13],[inward(p,12),-13]],curl:p=>[[p.x,-15],[inward(p,1),-12]],
+ return{go:p=>[[p.x,-7],[p.x,-24]],seam:p=>[[inward(p,1),-8],[inward(p,2),-24]],post:p=>[[p.x,-10],[inward(p,7),-20]],dig:p=>[[p.x,-13],[inward(p,12),-13]],curl:p=>[[p.x,-15],[inward(p,1),-12]],
   out:p=>[[p.x,-5],[outward(p,6),-5]],deepout:p=>[[p.x,-12],[outward(p,8),-14]],under:p=>[[inward(p,2),-3],[inward(p,24),-4]],over:p=>[[inward(p,3),-4],[inward(p,22),-6]],crossd:p=>[[inward(p,3),-8],[inward(p,22),-17]],
   hitch:p=>[[p.x,-6],[inward(p,.8),-5]],slant:p=>[[p.x,-3],[inward(p,8),-9]],speed:p=>[[p.x,-4],[outward(p,6),-5]],bubble:p=>[[outward(p,1.5),p.y+1],[outward(p,6),.5],[outward(p,8),-2]],stalk:p=>[[p.x,-3]],
   postsp:p=>[[p.x,-10],[inward(p,6),-18]],spike:p=>[[p.x,-4],[inward(p,5),-2]]};
+}
+function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filter(p=>p.x<bx).sort((a,b)=>a.x-b.x),R=rec.filter(p=>p.x>=bx).sort((a,b)=>b.x-a.x),out=new Map(),d=spec.dir||1;
+ const shape=SHAPES(null,bx),side=p=>p.x<bx?-1:1;
  const set=(p,n)=>{if(p&&!out.has(p))out.set(p,shape[n](p))};
+ const done=res=>{for(const p of off){const n=!p.ol&&spec.routes&&spec.routes[p.n];if(n&&shape[n])out.set(p,shape[n](p))}return res};
  const all=[...L,...R],outer=[L[0],R[0]].filter(Boolean),inner=all.filter(p=>!outer.includes(p)),c=spec.pass;
- if(spec.run){const bub=[...inner].sort((a,b)=>Math.abs(a.x-bx)-Math.abs(b.x-bx)).find(p=>Math.abs(p.x-bx)>6);if(bub)set(bub,"bubble");all.forEach(p=>set(p,"stalk"));return{out,bub}}
+ if(spec.run){const bub=[...inner].sort((a,b)=>Math.abs(a.x-bx)-Math.abs(b.x-bx)).find(p=>Math.abs(p.x-bx)>6);if(bub)set(bub,"bubble");all.forEach(p=>set(p,"stalk"));return done({out,bub})}
  if(c==="verts"){outer.forEach(p=>set(p,"go"));inner.forEach(p=>set(p,"seam"))}
  else if(c==="mesh"){const by=n=>all.find(p=>p.n===n);set(by("X"),"under");set(by("F"),"over");set(by("M"),"post");set(by("Z"),"dig")}
  else if(c==="cross"||c==="sail"){const far=d<0?R:L,near=d<0?L:R; // cross travels toward d
@@ -304,8 +312,8 @@ function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filte
  else if(c==="shock"){outer.forEach(p=>set(p,"curl"));inner.forEach(p=>set(p,"seam"))}
  else if(c==="flood"){const near=d<0?L:R,far=d<0?R:L;set(near[0],"go");set(near[1],"deepout");set(far[0],"post")}
  else if(c==="hitch"||c==="slant"||c==="speed"){all.forEach(p=>set(p,c))}
- else if(c==="bubble"){const b=inner[0]||outer[0];set(b,"bubble");all.forEach(p=>set(p,"stalk"));return{out,bub:b}}
- all.forEach((p,i)=>set(p,["hitch","out","dig","post"][i%4]));return{out}}
+ else if(c==="bubble"){const b=inner[0]||outer[0];set(b,"bubble");all.forEach(p=>set(p,"stalk"));return done({out,bub:b})}
+ all.forEach((p,i)=>set(p,["hitch","out","dig","post"][i%4]));return done({out})}
 
 function choreograph(off,def,spec,res,yards,target,bx){const paths=new Map(),T=off.find(p=>p.n==="T")||off.find(p=>p.back&&p.n!=="Q")||off.find(p=>p.n==="Q"),Q=off.find(p=>p.n==="Q")||T,C=off.find(p=>p.c);
  const isRun=!!spec.run,d=spec.dir||1,{out,bub}=routes(off,spec,bx),ols=off.filter(p=>p.ol);
@@ -317,7 +325,7 @@ function choreograph(off,def,spec,res,yards,target,bx){const paths=new Map(),T=o
    else if(spec.run==="wz"||spec.run==="jet")pts=[[p.x+d*2.2,0],[p.x+d*3.4,-2.5]];else if(spec.run==="iz"||spec.run==="sneak")pts=[[p.x+d*.8,-.6],[p.x+d*1.2,-2.5]];else pts=[[p.x-d*.9,-.6],[p.x-d*1.4,-2.2]]}
   paths.set(p,walk(p,pts,isRun?4:2.5))});
  for(const[p,pts]of out)paths.set(p,walk(p,pts,p===bub?7:isRun?3:7.5));
- off.filter(p=>p.back&&p!==Q&&p!==T).forEach(p=>paths.set(p,walk(p,isRun?[[bx+d*4,1.5],[bx+d*5,-3]]:[[p.x,p.y-1]],5)));
+ off.filter(p=>p.back&&p!==Q&&p!==T&&!out.has(p)).forEach(p=>paths.set(p,walk(p,isRun?[[bx+d*4,1.5],[bx+d*5,-3]]:[[p.x,p.y-1]],5)));
  const end={x:0,y:-yards},ball=[[0,C?C.x:bx,.4],[.15,C?C.x:bx,.4],[.35,Q.x,Q.y]];let holder=null,throwT=null,catchT=null,done;
  const lane={iz:1,wz:7,power:4,gy:5,gt:5,sweep:11,jet:14,sneak:0}[spec.run]??2;
  if(res==="sack"){const qy=Math.max(Q.y+1,-yards);paths.set(Q,walk(Q,[[Q.x,Q.y+1.5],[Q.x+d*1.5,qy]],4.5));if(T!==Q)paths.set(T,walk(T,[[T.x-d*2,T.y-1]],3));done=Math.max(1.5,paths.get(Q).at(-1)[0]);holder=Q;end.x=Q.x+d*1.5;end.y=qy}
@@ -357,7 +365,7 @@ function choreograph(off,def,spec,res,yards,target,bx){const paths=new Map(),T=o
 
 let anim=false;
 function runPlay(scene,call,book,res,yards,target){if(res==="penalty"||!scene)return Promise.resolve();
- const{off,def,g,view}=scene,bx=ballX(g.hash);let spec=readPlay(call,book,g.hash)||(res==="run"?{run:"iz",dir:fieldDir(g.hash)}:{pass:"other",dir:fieldDir(g.hash)});
+ const{off,def,g,view}=scene,bx=ballX(g.hash),{spec}=specFor(call,book,g.hash,scene.form,res);
  const gain=Math.max(-12,Math.min(yards,100-g.yard+1)),plan=choreograph(off,def,spec,res,gain,target,bx),slow=matchMedia("(prefers-reduced-motion:reduce)").matches;
  const move=t=>{for(const p of[...off,...def]){const path=plan.paths.get(p);if(!path)continue;const k=at_(path,t),run=t>.15&&t<path.at(-1)[0];p.el.setAttribute("transform",`translate(${(k[1]-p.x)*10},${(k[2]-p.y)*10+(run&&Math.floor(t*10)%2?-2:0)})`)}
   let bx_,by,lift=0;const last=plan.ball.at(-1);
@@ -370,6 +378,39 @@ function runPlay(scene,call,book,res,yards,target){if(res==="penalty"||!scene)re
   $("fieldsvg").onclick=finish;setTimeout(finish,plan.done*1000+2500);
   const step=now=>{if(over)return;t0??=now;const t=(now-t0)/1000;if(t>=plan.done){finish();return}move(t);requestAnimationFrame(step)};requestAnimationFrame(step)})}
 
+// ---- coach corrections and bug reports for the play animation
+const ROUTES={go:"Go",seam:"Seam",post:"Post",dig:"Dig",curl:"Curl (deep)",hitch:"Hitch",out:"Out (short)",deepout:"Out (deep)",speed:"Speed out",slant:"Slant",under:"Under cross",over:"Over cross",crossd:"Deep cross",bubble:"Bubble",stalk:"Stalk block",postsp:"Post (post-spike)",spike:"Spike"};
+const RUNS={iz:"Inside zone",wz:"Wide zone",power:"Power",gy:"GY counter",gt:"GT counter",sweep:"Sweep",jet:"Jet sweep",sneak:"QB sneak"};
+const normCall=c=>String(c).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const fixKey=(call,spec,form)=>spec&&spec.pass!=="other"&&(spec.run||spec.pass)?`${spec.run||spec.pass}|${spec.dir}|${form}`:`call|${normCall(call)}|${form}`;
+const fixes=()=>local("fixes")||{};
+function specFor(call,book,hash,form,res){const base=readPlay(call,book,hash)||(res==="run"?{run:"iz",dir:fieldDir(hash)}:{pass:"other",dir:fieldDir(hash)}),f=fixes()[fixKey(call,base,form)];
+ return{base,spec:f?{...base,...f.spec,routes:f.routes}:base,fix:f}}
+let last=null;
+function lastScene(){const l=last,off=offense(l.form,l.hash),def=defense(off,l.look,l.hash);return{off,def,form:l.form,g:{yard:l.yard,hash:l.hash},view:drawField({...G,yard:l.yard,dist:l.dist,hash:l.hash},off,def)}}
+function showLast(){const board=document.querySelector("#game .board");board.hidden=false;$("situ").hidden=true;const s=lastScene();$("dcall").textContent="Replay: "+last.call;$("dcalln").textContent="";$("flabel").textContent=last.form;return s}
+async function replay(){if(anim||!last)return;const s=showLast();$("fieldsvg").scrollIntoView({block:"nearest"});await runPlay(s,last.call,last.book,last.res,last.yards,last.target)}
+function closeFix(){$("fixcard").hidden=true;draw()}
+function openFix(){if(anim||busy||!last)return;const c=$("fixcard"),s=showLast(),{base,spec,fix}=specFor(last.call,last.book,last.hash,last.form,last.res),bx=ballX(last.hash);
+ const select=(map,val)=>{const e=el("select");for(const k in map)e.append(new Option(map[k],k));e.value=val;return e},row=(label,input)=>{const l=el("label",label);l.append(input);return l};
+ c.replaceChildren(el("h2","Fix this play"),el("div",`${last.call} · ${last.form}`,"mute"));
+ let runSel,dirSel;const picks={},before={};
+ if(spec.run){runSel=select(RUNS,spec.run);dirSel=select({"-1":"Left","1":"Right"},String(spec.dir||1));c.append(row("Scheme",runSel),row("Direction",dirSel))}
+ const r=routes(s.off,spec,bx).out,name=pts=>{const p=pts.p,t=JSON.stringify(pts.v);return Object.keys(ROUTES).find(k=>JSON.stringify(SHAPES(p,bx)[k](p))===t)||""};
+ for(const p of s.off.filter(p=>!p.ol&&p.n&&p.n!=="Q")){const cur=r.has(p)?name({p,v:r.get(p)}):"";picks[p.n]=select({"":"Leave as is",...ROUTES},cur);before[p.n]=cur;c.append(row(p.n,picks[p.n]))}
+ const note=el("textarea");note.rows=3;note.placeholder="What should have happened? (optional)";c.append(note);
+ const build=()=>{const routesOut={...(fix&&fix.routes)};for(const n in picks)if(picks[n].value&&picks[n].value!==before[n])routesOut[n]=picks[n].value;
+  const sp={};if(runSel){if(runSel.value!==base.run)sp.run=runSel.value;if(Number(dirSel.value)!==base.dir)sp.dir=Number(dirSel.value)}return{spec:sp,routes:routesOut}};
+ const report=f=>{const a=local("reports")||[];a.push({when:new Date().toISOString().slice(0,16),call:last.call,form:last.form,hash:last.hash,drew:spec.run?`${spec.run} ${spec.dir<0?"left":"right"}`:spec.pass,result:`${last.res} ${last.yards}`,note:note.value.trim(),fix:f});local("reports",a.slice(-100));showReports()};
+ const msg=el("div","","mute"),btns=el("div",null,"row"),btn=(t,fn,cls)=>{const b=el("button",t,cls);b.onclick=fn;btns.append(b)};
+ btn("Save fix and replay",async()=>{const f=build(),all=fixes();if(!Object.keys(f.spec).length&&!Object.keys(f.routes).length){msg.textContent="Nothing changed. Pick a different route or scheme, or use Report only.";return}
+  all[fixKey(last.call,base,last.form)]=f;local("fixes",all);report(f);msg.textContent="Saved. This play draws your way from now on.";await replay();$("dcalln").textContent=""},"go");
+ btn("Report only",()=>{if(!note.value.trim()){msg.textContent="Type what looked wrong first.";return}report(null);msg.textContent="Saved to your reports (Calls tab).";note.value=""});
+ if(fix)btn("Undo my fix",()=>{const all=fixes();delete all[fixKey(last.call,base,last.form)];local("fixes",all);openFix();replay()});
+ btn("Replay",replay);btn("Done",closeFix);
+ c.append(btns,msg);c.hidden=false;c.scrollIntoView({block:"nearest"})}
+function reportText(){return(local("reports")||[]).map(r=>`${r.when} | ${r.call} | ${r.form}, ${r.hash} hash | drew ${r.drew} | ${r.result} | ${r.note||"(no note)"}${r.fix?" | coach fix: "+JSON.stringify(r.fix):""}`).join("\n")}
+function showReports(){const a=local("reports")||[];$("repcount").textContent=a.length?`${a.length} saved on this device.`:"None yet. After a play, tap Animation wrong?";$("reptext").value=reportText();$("reptext").hidden=$("repcopy").hidden=$("repclear").hidden=!a.length}
 // ---- field drawing
 const NS="http://www.w3.org/2000/svg";
 function sv(tag,a,text){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;return e}
@@ -436,7 +477,7 @@ function lookFor(g,s){const l={dl:4,over:g.over4,shell:g.def.shell,nickel:g.opp=
 
 let scene=null;
 function paint(){if(!G||anim)return;const typed=callForm($("call").value,G.book);if(typed)G.form=typed;const off=offense(G.form,G.hash);
- const s=G.scout&&!G.over?sampleFor(G.scout,typed,G):null,look=lookFor(G,s);const def=defense(off,look,G.hash);scene={off,def,g:{yard:G.yard,hash:G.hash},view:drawField(G,off,def)};
+ const s=G.scout&&!G.over?sampleFor(G.scout,typed,G):null,look=lookFor(G,s);const def=defense(off,look,G.hash);scene={off,def,form:G.form,look,g:{yard:G.yard,hash:G.hash},view:drawField(G,off,def)};
  $("flabel").textContent=(typed?typed:G.form+(G.formSet||typed?" (last formation)":" (default)"))+" vs "+(look.dl===3?"3-down":G.opp)+" · you vs "+(G.oppName||"them")+"";
  const c=look.call;$("dcall").textContent=G.over?"":c?`DEFENSE: ${callName(c)}`:`DEFENSE: ${G.opp} ${G.over4?"over":"under"} · ${G.def.shell}`;
  $("dcalln").textContent=G.over?"":c?`Their most common call here: ${c.n} of ${c.of} plays`:"Generic look, not from a scout";
@@ -459,7 +500,7 @@ function draw(){const g=G;$("score").textContent=`US ${g.us}  THEM ${g.them}`;$(
  const goal=g.yard+g.dist>=100;$("dd").textContent=g.over?"Final":`${ORD[g.down]} & ${goal?"Goal":g.dist}`;
  $("spot").textContent=`Ball on ${yl(g.yard)} · ${g.hash} hash${g.hash==="Middle"?"":" (field is "+(g.hash==="Left"?"right":"left")+")"}`;
  const wait=!g.ready&&!g.pat&&!g.over,board=document.querySelector("#game .board"),usual=$("usual").parentNode;
- $("situ").hidden=!wait;board.hidden=usual.hidden=wait;$("pat").hidden=!g.pat;$("callcard").hidden=!!g.pat||g.over||wait;
+ $("fixcard").hidden=true;$("situ").hidden=!wait;board.hidden=usual.hidden=wait;$("pat").hidden=!g.pat;$("callcard").hidden=!!g.pat||g.over||wait;
  if(wait){$("sdd").textContent=$("dd").textContent;$("sspot").textContent=$("spot").textContent;
   $("sscore").textContent=`${$("score").textContent} · ${$("clock").textContent} · ${$("tos").textContent}`}
  else paint()}
@@ -515,9 +556,11 @@ Reply with only JSON: {"target":"letter of the ball carrier or intended receiver
   if(!r||typeof r.result!=="string")throw{message:"bad reply"};
   if(before.running){tick(Math.min(pace,G.clock));if(G.over){say("Time","The clock ran out before the snap.");draw();return}}
   const entry={sit,front:act.front,coverage:act.cov,blitz:act.blitz,call,intent:$("intent").value.trim(),down:G.down,dist:G.dist,desc:String(r.description||""),result:r.result,yards:Math.round(Number(r.yards)||0),grade:Math.max(1,Math.min(10,Number(r.grade)||5)),why:String(r.why||""),better:String(r.better||"")};
-  if(r.result!=="penalty"){paint();$("fieldsvg").classList.remove("live");$("fieldsvg").scrollIntoView({block:"nearest"});await runPlay(scene,call,G.book,r.result,entry.yards,String(r.target||"").trim().toUpperCase())}
+  if(r.result!=="penalty"){paint();$("fieldsvg").classList.remove("live");$("fieldsvg").scrollIntoView({block:"nearest"});last={call,book:G.book,res:r.result,yards:entry.yards,target:String(r.target||"").trim().toUpperCase(),form:scene.form,look:scene.look,hash:G.hash,yard:G.yard,dist:G.dist};
+   await runPlay(scene,call,G.book,r.result,entry.yards,last.target)}else last=null;
   const after=advance(r);G.log.push(entry);
   G.formSet=true;banner(/Touchdown/.test(after)?"TOUCHDOWN!":/Safety/.test(after)?"SAFETY!":/Turnover on downs/.test(after)?"STOPPED!":/Turnover/.test(after)?"TURNOVER!":r.result==="penalty"?"FLAG!":r.result==="sack"?"SACKED!":r.result==="incomplete"?"INCOMPLETE":/First down/.test(after)?"FIRST DOWN!":(entry.yards>0?"+":"")+entry.yards+" YDS");say(r.result==="penalty"?"Flag":`${entry.yards>0?"+":""}${entry.yards} yards`,`${entry.desc} ${after}`);
+  if(last){const row=el("div",null,"row"),rb=el("button","Replay"),fb=el("button","Animation wrong?");rb.onclick=async()=>{await replay();draw()};fb.onclick=openFix;row.append(rb,fb);$("last").append(row)}
   $("call").value="";$("intent").value="";if(!G.over&&!G.pat)newDefense();draw()}
  catch(e){$("err").textContent=e&&e.code==="rate_limited"?"Too many plays too fast. Wait a minute, then snap again.":e&&e.code==="not_granted"?"Signed out. Sign in to the app again.":e&&e.message&&e.message!=="bad reply"?e.message:"That play didn't run. Tap Snap it again."}
  finally{$("fieldsvg").classList.remove("live");busy=false;$("snap").disabled=false;$("snap").textContent="Snap it"}}
@@ -572,6 +615,8 @@ let armed=-1;$("tdel").onclick=()=>{if(adding){editTeam(0);$("tmsg").textContent
 teams=local("teams")||DEFTEAMS;loadTeams();
 $("book").value=local("book")||"dc";loadPlan();past=local("past")||[];listPast(past);renderCalls();
 $("lineup").onclick=()=>{G.ready=true;draw();$("situ").nextElementSibling.scrollIntoView({block:"nearest"})};
+$("repcopy").onclick=async()=>{try{await navigator.clipboard.writeText(reportText());$("repcount").textContent="Copied. Paste it to Claude."}catch(e){$("reptext").select();$("repcount").textContent="Selected. Copy it, then paste it to Claude."}};
+$("repclear").onclick=()=>{local("reports",[]);showReports()};showReports();
 $("start").onclick=start;$("snap").onclick=snap;$("kick").onclick=()=>pat(false);$("two").onclick=()=>pat(true);$("end").onclick=endDrill;
 $("quit").onclick=()=>{if(busy)return;G=null;$("game").hidden=true;$("setup").hidden=false};
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>special(b.dataset.s));
@@ -628,4 +673,26 @@ opps=local("opps")||[];loadOpps();
   const o=await col.collection("settings").doc("opps").get();if(o.exists){opps=o.data().list.map(x=>({name:x.name,rows:x.rows.map(r=>({...r})),jersey:x.jersey,helmet:x.helmet}));loadOpps()}
   const q=await col.collection("games").get();if(q.docs.length){past=q.docs.map(d=>d.data()).sort((a,b)=>a.date<b.date?1:-1).slice(0,25);listPast(past)}}catch(e){}})();
 glossFronts();
+// ---- load a plan saved in the app's Gameplan grid
+const gpProg=()=>{const x=syncState();return x?x.program||'deer-creek':'demo'};
+function gpPlans(){try{const st=JSON.parse(localStorage.getItem('gameplan_v1_'+gpProg()))||{},del=new Set(st.deleted||[]);return(st.rows||[]).filter(p=>!del.has(p.id)&&!p.deleted).sort((a,b)=>(b.upd||0)-(a.upd||0))}catch(e){return[]}}
+const gpName=p=>[p.name,p.opp&&!String(p.name||'').includes(p.opp)?p.opp:''].filter(Boolean).join(' · ')||'Unnamed plan';
+// same call order as the Almanac; grouped by the grid's row labels so they become the play button tabs
+function gpToText(p){let seq;try{seq=JSON.parse(localStorage.getItem(gpProg()==='deer-creek'?'almanac_v1':'almanac_v1_'+gpProg())).lists.callSeq}catch(e){}
+ seq=seq&&seq.length?seq:['ftag','motion','formation','tag','concept'];
+ const groups=new Map(),add=(g,c)=>{c=c.replace(/\s+/g,' ').trim();if(!c)return;if(!groups.has(g))groups.set(g,new Set());groups.get(g).add(c)};
+ const label=new Map((p.rows||[]).map(r=>[r.id,String(r.label||'').trim()||'Calls']));
+ for(const b of p.blocks||[]){for(const k in b.cells||{}){const sl=(b.cells[k]||{}).s||{};if(!Object.keys(sl).some(x=>sl[x]))continue;
+   const fm=String(b.name||'').trim().replace(/\s+(LT|RT|LEFT|RIGHT)$/i,''),bt=(b.ftags||[]).filter(x=>String(x).toUpperCase()!==String(sl.ftag||'').toUpperCase());
+   add(label.get(k.split('|')[0])||'Calls',seq.flatMap(x=>x==='ftag'?[...bt,sl.ftag]:x==='formation'?[sl.formation||fm]:[sl[x]]).filter(Boolean).join(' '))}
+  if(b.owc&&b.owc.c)for(const w in b.owc.c){add('One words',w);for(const k in b.owc.c[w])(b.owc.c[w][k]||[]).forEach(m=>add('One words',String(m)+' '+w))}}
+ return[...groups].map(([g,c])=>g.replace(/:+$/,'')+':\n'+[...c].join('\n')).join('\n')}
+(()=>{const card=el('div',null,'card'),sel=el('select'),go=el('button','Load gameplan','go'),msg=el('div','','mute'),row=el('div',null,'row');
+ card.append(el('h2','Saved gameplan'),sel,row,msg);row.append(go);$('sheet').prepend(card);
+ const fill=()=>{const ps=gpPlans(),cur=sel.value;sel.replaceChildren(...ps.map(p=>new Option(gpName(p),p.id)));if(ps.some(p=>p.id===cur))sel.value=cur;sel.hidden=row.hidden=!ps.length;
+  if(!ps.length)msg.textContent=syncState()?'No saved plans on this device yet. Open Gameplan so it can sync, then come back.':'Sign in to the app to load your saved gameplans.';else if(!msg.dataset.done)msg.textContent=''};
+ go.onclick=async()=>{const p=gpPlans().find(x=>x.id===sel.value);if(!p)return;const text=gpToText(p);
+  if(!text){msg.textContent='That plan has no calls yet.';return}
+  $('plan').value=text;await savePlan();msg.dataset.done=1;msg.textContent=`Loaded ${gpName(p)}: ${text.split('\n').filter(l=>!l.endsWith(':')).length} calls.`};
+ document.querySelector('nav [data-v=sheet]').addEventListener('click',fill);fill()})();
 </script></body></html>
