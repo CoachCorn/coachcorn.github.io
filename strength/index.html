@@ -22,7 +22,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 .tile{border-left:5px solid var(--grn);background:#F3F1EA;border-radius:6px;padding:10px;margin-bottom:10px}.tile h3{margin:0 0 6px;font-size:14px}.tile p{margin:2px 0}
 .note{color:var(--mut);font-size:12px}.ok{color:var(--grn)}.bad{color:var(--red)}
 </style></head><body>
-<header><h1>DC Strength Profile</h1><small>Deer Creek &middot; football pilot</small><span class="tag">PILOT &middot; DATA STAYS ON THIS DEVICE</span></header>
+<header><h1>DC Strength Profile</h1><small>Deer Creek &middot; football pilot</small><span class="tag" id="syTag">PILOT &middot; DATA STAYS ON THIS DEVICE</span></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <script>
@@ -58,7 +58,7 @@ function hexA(h,a){var n=parseInt(h.slice(1),16);return'rgba('+(n>>16&255)+','+(
 function oldG(){S.recs.forEach(function(r){if(OLDG[r.group]){r.group="None";r.groups=[];r.auto=false}});S.roster.forEach(function(r){r.group=posGroup(r.pos)});Object.keys(S.posmap).forEach(function(k){if(REAL.indexOf(S.posmap[k])<0)delete S.posmap[k]});Object.keys(S.over).forEach(function(k){if(OLDG[k.split("|")[0]])delete S.over[k]});if(S.roster.length)applyRoster()}
 function allM(){oldG();S.recs.forEach(function(r){r.gender="M"});S.roster.forEach(function(r){r.gender="M"})}
 function applyTheme(){var T=themeNow(),st=document.documentElement.style;st.setProperty("--g",T.m);st.setProperty("--g2",mixHex(T.m,"w",.18));st.setProperty("--gold",T.a);st.setProperty("--hs",mixHex(T.m,"w",.8))}
-var S={theme:{k:"blue"},recs:[],over:{},goal:90,roster:[],alias:{},posmap:{},log:{},logx:{},roll:null,_ai:null,view:"dash",sel:"",cmp:"starter",imp:null,edit:null,saved:"",msg:""};
+var S={tomb:{},logu:{},setu:0,_h:{},_k:{},_rk:{},theme:{k:"blue"},recs:[],over:{},goal:90,roster:[],alias:{},posmap:{},log:{},logx:{},roll:null,_ai:null,view:"dash",sel:"",cmp:"starter",imp:null,edit:null,saved:"",msg:""};
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function num(v){if(v==null||v==="")return null;var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:null}
@@ -70,12 +70,13 @@ function mean(a){a=a.filter(function(x){return x!=null});return a.length?a.reduc
 function gk(g,s){return g+"|"+s}
 
 /* ---------- storage ---------- */
-function save(){
-  var blob=JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme});
-  try{localStorage.setItem(LS,blob);S.saved="Saved on this device at "+new Date().toLocaleTimeString()+" (not synced)"}
+function persist(){
+  var blob=JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme,tomb:S.tomb,logu:S.logu,setu:S.setu});
+  try{localStorage.setItem(LS,blob);S.saved="Saved on this device at "+new Date().toLocaleTimeString()+(syIn()?"":" (not synced)")}
   catch(e){S.saved="Could not save in this browser. Use Download backup."}
 }
-function load(){try{var b=JSON.parse(localStorage.getItem(LS)||"null");if(b&&b.recs){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;allM()}}catch(e){}applyTheme()}
+function save(){rosterIds();stamp();persist();syncSoon()}
+function load(){try{var b=JSON.parse(localStorage.getItem(LS)||"null");if(b&&b.recs){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;S.tomb=b.tomb||{};S.logu=b.logu||{};S.setu=b.setu||0;allM()}}catch(e){}applyTheme()}
 
 /* ---------- data helpers ---------- */
 function latestByAthlete(filter){
@@ -119,7 +120,7 @@ function render(){
   document.getElementById("nav").innerHTML=nav.map(function(n){return '<button data-v="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+n[1]+'</button>'}).join("");
   var m=document.getElementById("main");
   m.innerHTML=(S.ask?'<div class="card bad" style="border:2px solid #B33"><b>'+esc(S.ask.msg)+'</b><div style="margin-top:8px"><button class="btn warn" id="askYes">Yes, do it</button> <button class="btn" id="askNo">Cancel</button></div></div>':"")+(S.msg?'<div class="card">'+esc(S.msg)+'</div>':"")+({dash:vDash,entry:vEntry,att:vAtt,import:vImport,roster:vRoster,data:vData}[S.view])();
-  S.msg="";
+  S.msg="";updTag();
 }
 function vDash(){
   var ath=athletes();
@@ -322,9 +323,12 @@ function vTheme(){var T=themeNow(),k=S.theme.k;
   return '<div class="card"><h3 style="margin-top:0">Colors</h3><p class="note">Deer Creek\'s district colors are blue, white and black. Pick a look, or choose your own two colors.</p><div class="row">'+
    Object.keys(THEMES).map(function(id){var t=THEMES[id];return '<button class="btn'+(k===id?' pri':'')+'" data-theme="'+id+'"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+t.m+';border:1px solid #888;vertical-align:-1px"></span> <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+t.a+';border:1px solid #888;vertical-align:-1px"></span> '+esc(t.n)+'</button>'}).join("")+'</div>'+
    '<div class="row" style="margin-top:10px"><label>Main color<input type="color" id="thM" value="'+T.m+'"></label><label>Accent color<input type="color" id="thA" value="'+T.a+'"></label><span class="note">'+(k==="custom"?"Custom colors in use.":"Changing either color switches to custom.")+'</span></div></div>';}
+function vSync(){var x=syS(),on=syIn();
+  if(on)return '<div class="card"><h3 style="margin-top:0">Sync</h3><p>Signed in to <b>'+esc(x.name||x.program)+'</b>. '+(SY.busy?"Syncing now.":SY.err?'<span class="bad">'+esc(SY.err)+'</span>':x.last?"Last synced "+esc(new Date(x.last).toLocaleString())+".":"Not synced yet.")+'</p><p class="note">Everything is saved on this device first and copied to the program\'s server. Anyone with the program passcode sees all of this data, so share it only with staff. Signing out leaves the data on this device.</p><div class="row"><button class="btn pri" id="syNow">Sync now</button><button class="btn" id="syOut">Sign out</button></div></div>';
+  return '<div class="card"><h3 style="margin-top:0">Sync (optional)</h3><p class="note">Sign in to the strength program to share this data between devices and staff. '+esc(x.error||"")+'</p><div class="row"><label>Program<input id="syProg" value="'+esc(x.program||"")+'" placeholder="e.g. dc-strength" autocapitalize="off"></label><label>Passcode<input id="syCode" type="password" autocomplete="current-password"></label><label>Server<input id="syUrl" value="'+esc(x.url||DEFURL)+'" size="34"></label><button class="btn pri" id="syIn">Sign in</button></div><p class="bad" id="syErr">'+esc(SY.loginErr||"")+'</p></div>'}
 function vData(){
-  var g=vTheme()+'<div class="card"><h3 style="margin-top:0">Save and keep your data</h3><p>'+esc(S.saved||"Autosaves in this browser after every change.")+'</p>'+
-   '<p class="note">Browser storage can be wiped by clearing site data or switching devices. Download a backup after each testing day. Cloud sync (the suite\'s passcode-protected storage) is not connected in this prototype.</p>'+
+  var g=vSync()+vTheme()+'<div class="card"><h3 style="margin-top:0">Save and keep your data</h3><p>'+esc(S.saved||"Autosaves in this browser after every change.")+'</p>'+
+   '<p class="note">Browser storage can be wiped by clearing site data or switching devices. Download a backup after each testing day, even when synced.</p>'+
    '<div class="row"><button class="btn pri" id="bkp">Download backup (.json)</button><button class="btn" id="csvx">Export all results (.csv)</button><label>Restore backup<input type="file" id="rst" accept=".json"></label></div></div>';
   var s='<div class="card"><h3 style="margin-top:0">Attendance goal</h3><label>Attendance % needed for the attendance point<input id="attGoal" inputmode="decimal" value="'+S.goal+'"></label><p class="note">Attendance is the 10th point. Ten Point means all 10, so nobody reaches it without meeting this goal.</p></div><div class="card"><h3 style="margin-top:0">Benchmarks by group</h3><p class="note">Default = median of the latest result for each athlete flagged Starter. Type a number to override; clear it to go back to the data.</p><div class="scroll"><table><tr><th>Group</th><th>Starters</th>'+TESTS.map(function(t){return '<th>'+esc(t.label)+'</th>'}).join("")+'</tr>';
   REAL.forEach(function(gr){["M"].forEach(function(ge){var B=benchmark(gr,ge),o=S.over[gk(gr,ge)]||{};
@@ -390,6 +394,10 @@ document.addEventListener("click",function(e){
   if(t.dataset.cmp){S.cmp=t.dataset.cmp;return render()}
   if(t.dataset.edit){S.edit=S.recs.filter(function(r){return r.id===t.dataset.edit})[0];S.view="entry";return render()}
   if(t.dataset.theme){S.theme={k:t.dataset.theme};applyTheme();save();return render()}
+  if(t.id==="syIn"){var pv=document.getElementById("syProg").value,cv=document.getElementById("syCode").value,uv=document.getElementById("syUrl").value;SY.loginErr="";
+    syLogin(uv,pv,cv).then(function(){SY.loginErr="";render();sySync();if(!window._syTick){window._syTick=setInterval(function(){if(!document.hidden)sySync()},45000)}}).catch(function(e){SY.loginErr=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?"Could not reach the server. Check the address and your connection.":e.message;render()});return}
+  if(t.id==="syOut"){var y=syS();delete y.token;delete y.exp;y.revs={};y.sig={};syP(y);SY.err="";return render()}
+  if(t.id==="syNow"){sySync();return render()}
   if(t.dataset.gp){S.gpick=S.gpick||{};S.gpick[S.sel]=t.dataset.gp;return render()}
   if(t.id==="rAdd"){var nm=document.getElementById("rnName").value.trim();if(!nm){S.msg="Enter a name.";return render()}
     var np=document.getElementById("rnPos").value.trim();S.roster.push({name:nm,pos:np,gender:"M",grade:document.getElementById("rnGr").value.trim(),starter:false,group:posGroup(np)});S.roster.sort(function(a,b){return a.name<b.name?-1:1});applyRoster();save();S.msg="Added "+nm+".";return render()}
@@ -403,7 +411,7 @@ document.addEventListener("click",function(e){
   if(t.id==="doImp"&&S.imp.kind==="roster"){var br=buildRoster(S.imp);S.roster=br.ok;var mm=applyRoster();save();S.msg="Roster imported: "+br.ok.length+" athletes. "+mm+" people with results matched and got groups.";S.imp=null;return render()}
   if(t.id==="doImp"){var b=buildImport(S.imp),keys={};b.ok.forEach(function(r){keys[r.name+"|"+r.gender+"|"+r.date]=1});
     S.recs=S.recs.filter(function(r){return!keys[r.name+"|"+r.gender+"|"+r.date]}).concat(b.ok);var mt=applyRoster();save();S.msg="Imported "+b.ok.length+" rows."+(S.roster.length?" "+mt+" people matched the roster.":" No roster yet, so groups are None.");S.imp=null;S.view=S.roster.length?"import":"dash";return render()}
-  if(t.id==="bkp"){download("strength-backup-"+today()+".json",JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme},null,1),"application/json");S.saved="Backup downloaded "+new Date().toLocaleTimeString();return render()}
+  if(t.id==="bkp"){download("strength-backup-"+today()+".json",JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme,tomb:S.tomb,logu:S.logu,setu:S.setu},null,1),"application/json");S.saved="Backup downloaded "+new Date().toLocaleTimeString();return render()}
   if(t.id==="csvx"){var h=FIELDS.join(",")+"\n";download("strength-results-"+today()+".csv",h+S.recs.map(function(r){return FIELDS.map(function(f){return csvCell(f==="starter"?(r.starter?"Y":""):r[f])}).join(",")}).join("\n"),"text/csv");return}
   if(t.dataset.tog!=null&&S.roll){var x=S.roll.list[+t.dataset.tog];S.roll.marks[x.name]=S.roll.marks[x.name]?0:1;return render()}
   if(t.dataset.late!=null&&S.roll){var xl=S.roll.list[+t.dataset.late],isL=S.roll.marks[xl.name]&&S.roll.late[xl.name];S.roll.marks[xl.name]=1;S.roll.late[xl.name]=isL?0:1;return render()}
@@ -448,10 +456,100 @@ document.addEventListener("change",function(e){
       if(window.XLSX)go();else loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",function(ok){if(ok)go();else{S.imp={err:"Excel reading needs a one-time internet connection to load its reader. Connect, or save the sheet as CSV and import that."};render()}})};rd2.readAsArrayBuffer(fl)}}
   if(t.dataset.pm){if(t.value){S.posmap[t.dataset.pm]=t.value;var n0=applyRoster();save();S.msg="Position "+t.dataset.pm+" set to "+t.value+"."}return render()}
   if(t.id==="rst"&&t.files[0]){var rd3=new FileReader();rd3.onload=function(){try{var b=JSON.parse(rd3.result);if(!b.recs||!Array.isArray(b.recs))throw 0;
-      if(true){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;allM();applyTheme();save();S.msg="Backup restored."}}catch(x){S.msg="That file is not a valid backup."}render()};rd3.readAsText(t.files[0])}
+      if(true){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;S.tomb=b.tomb||{};S.logu=b.logu||{};S.setu=b.setu||0;allM();applyTheme();save();S.msg="Backup restored."}}catch(x){S.msg="That file is not a valid backup."}render()};rd3.readAsText(t.files[0])}
 });
 document.addEventListener("input",function(e){var t=e.target;if(t.id==="rq"){S.rq=t.value;var p=t.selectionStart;render();var n=document.getElementById("rq");if(n){n.focus();n.setSelectionRange(p,p)}return}if(t.id==="thM"||t.id==="thA"){var T0=themeNow();S.theme={k:"custom",m:t.id==="thM"?t.value:T0.m,a:t.id==="thA"?t.value:T0.a};applyTheme();save();return}
   if(t.dataset&&t.dataset.nt!=null&&S.roll){S.roll.notes[S.roll.list[+t.dataset.nt].name]=t.value}
   if(t.id==="dayNote"&&S.roll)S.roll.dayNote=t.value});
-load();render();
+
+/* ---------- sync with the program's server copy (local data is always saved first; sync is extra) ---------- */
+var SYK="strength_sync",DEFURL="https://kdnce.coachnoahcornell.workers.dev",SY={busy:false,timer:null,err:"",pend:false};
+function syS(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return{}}}
+function syP(x){try{localStorage.setItem(SYK,JSON.stringify(x))}catch(e){}}
+function syIn(){var x=syS();return!!(x.token&&x.exp>Date.now())}
+function canon(v){if(Array.isArray(v))return"["+v.map(canon).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+canon(v[k])}).join(",")+"}";return JSON.stringify(v===undefined?null:v)}
+function dj(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return(h>>>0).toString(36)+":"+str.length}
+function recHash(r){var o={};Object.keys(r).forEach(function(k){if(k==="u"||k==="auto")return;if(r.auto&&(k==="group"||k==="groups"))return;o[k]=r[k]});return canon(o)}
+function rosHash(r){var o={};Object.keys(r).forEach(function(k){if(k==="u"||k==="group")return;o[k]=r[k]});return canon(o)}
+function docKeyRec(r){var y=yr(r.date);return"str/res/"+(/^\d{4}$/.test(y)?y:"0000")}
+function attKey(d){var m=String(d).slice(0,7);return"str/att/"+(/^\d{4}-\d{2}$/.test(m)?m:"0000-00")}
+function attDates(){var m={};Object.keys(S.log).forEach(function(d){m[d]=1});Object.keys(S.logx).forEach(function(d){m[d]=1});return Object.keys(m)}
+function attHash(d){return canon([S.log[d]||null,S.logx[d]||null])}
+function setHash(){return canon([S.goal,S.over])}
+function rosterIds(){S.roster.forEach(function(r){if(!r.id)r.id=(S._rk&&S._rk[nkey(r.name)])||uid()});S._rk={};S.roster.forEach(function(r){S._rk[nkey(r.name)]=r.id})}
+function rebase(){S._h={};S._k={};S.recs.forEach(function(r){S._h["r|"+r.id]=recHash(r);S._k["r|"+r.id]=docKeyRec(r)});
+  S.roster.forEach(function(r){S._h["p|"+r.id]=rosHash(r);S._k["p|"+r.id]="str/roster"});
+  attDates().forEach(function(d){S._h["a|"+d]=attHash(d);S._k["a|"+d]=attKey(d)});S._h.s=setHash()}
+/* Notice what changed since the last baseline: stamp edits with the time, remember deletions as tombstones. */
+function stamp(){var now=Date.now(),seen={};
+  S.recs.forEach(function(r){var k="r|"+r.id,h=recHash(r);seen[k]=1;if(S._h[k]!==h)r.u=now;S._h[k]=h;S._k[k]=docKeyRec(r)});
+  S.roster.forEach(function(r){var k="p|"+r.id,h=rosHash(r);seen[k]=1;if(S._h[k]!==h)r.u=now;S._h[k]=h;S._k[k]="str/roster"});
+  attDates().forEach(function(d){var k="a|"+d,h=attHash(d);seen[k]=1;if(S._h[k]!==h)S.logu[d]=now;S._h[k]=h;S._k[k]=attKey(d)});
+  Object.keys(S._h).forEach(function(k){if(k==="s"||seen[k])return;S.tomb[k]={t:now,k:S._k[k]};delete S._h[k];delete S._k[k];if(k.slice(0,2)==="a|")delete S.logu[k.slice(2)]});
+  var sh=setHash();if(S._h.s!==sh){S.setu=now;S._h.s=sh}}
+function mergeItems(la,lt,sa,st){var m={},t={};
+  [lt,st].forEach(function(x){Object.keys(x||{}).forEach(function(i){t[i]=Math.max(t[i]||0,x[i])})});
+  [sa,la].forEach(function(arr){(arr||[]).forEach(function(r){var c=m[r.id];if(!c||(r.u||0)>=(c.u||0))m[r.id]=r})});
+  Object.keys(m).forEach(function(i){if(t[i]&&t[i]>=(m[i].u||0))delete m[i]});
+  return{items:Object.keys(m).sort().map(function(i){return m[i]}),tomb:t}}
+function strip(r,all){var o={};Object.keys(r).forEach(function(k){if(all&&k==="group")return;if(!all&&r.auto&&(k==="group"||k==="groups"))return;o[k]=r[k]});return o}
+function tombFor(pfx,K){var o={};Object.keys(S.tomb).forEach(function(k){if(k.slice(0,2)===pfx&&S.tomb[k].k===K)o[k.slice(2)]=S.tomb[k].t});return o}
+function buildDoc(K){
+  if(K==="str/settings")return{goal:S.goal,over:S.over,u:S.setu};
+  if(K==="str/roster")return{roster:S.roster.slice().sort(function(a,b){return a.id<b.id?-1:1}).map(function(r){return strip(r,true)}),alias:S.alias,posmap:S.posmap,tomb:tombFor("p|",K)};
+  if(K.indexOf("str/res/")===0)return{recs:S.recs.filter(function(r){return docKeyRec(r)===K}).sort(function(a,b){return a.id<b.id?-1:1}).map(function(r){return strip(r,false)}),tomb:tombFor("r|",K)};
+  var days={};attDates().forEach(function(d){if(attKey(d)===K)days[d]={u:S.logu[d]||0,log:S.log[d]||null,logx:S.logx[d]||null}});return{days:days,tomb:tombFor("a|",K)}}
+function mergeDoc(K,L,R){if(!R)return L;
+  if(K==="str/settings")return(R.u||0)>(L.u||0)?R:L;
+  if(K==="str/roster"){var m=mergeItems(L.roster,L.tomb,R.roster,R.tomb);return{roster:m.items,alias:Object.assign({},R.alias,L.alias),posmap:Object.assign({},R.posmap,L.posmap),tomb:m.tomb}}
+  if(K.indexOf("str/res/")===0){var m2=mergeItems(L.recs,L.tomb,R.recs,R.tomb);return{recs:m2.items,tomb:m2.tomb}}
+  var days={},tomb={};[R.tomb,L.tomb].forEach(function(x){Object.keys(x||{}).forEach(function(d){tomb[d]=Math.max(tomb[d]||0,x[d])})});
+  [R.days,L.days].forEach(function(x){Object.keys(x||{}).forEach(function(d){var c=days[d];if(!c||(x[d].u||0)>=(c.u||0))days[d]=x[d]})});
+  Object.keys(days).forEach(function(d){if(tomb[d]&&tomb[d]>=(days[d].u||0))delete days[d]});return{days:days,tomb:tomb}}
+function applyDoc(K,M){
+  if(K==="str/settings"){if((M.u||0)>S.setu||(M.u||0)===S.setu){S.goal=M.goal;S.over=M.over||{};S.setu=M.u||0}return}
+  if(K==="str/roster"){Object.keys(M.tomb||{}).forEach(function(i){S.tomb["p|"+i]={t:M.tomb[i],k:K}});S.roster=M.roster.map(function(r){return Object.assign({},r)}).sort(function(a,b){return a.name<b.name?-1:1});S.roster.forEach(function(r){r.group=posGroup(r.pos)});S.alias=M.alias||{};S.posmap=M.posmap||{};return}
+  if(K.indexOf("str/res/")===0){Object.keys(M.tomb||{}).forEach(function(i){S.tomb["r|"+i]={t:M.tomb[i],k:K}});
+    var ix={};S.recs.forEach(function(r,n){ix[r.id]=n});
+    M.recs.forEach(function(r0){var r=Object.assign({},r0);if(r.auto&&!r.group){var lc=ix[r.id]!=null?S.recs[ix[r.id]]:null;r.group=lc&&lc.group||"None";r.groups=lc&&lc.groups||[]}if(ix[r.id]==null){S.recs.push(r)}else if((r.u||0)>(S.recs[ix[r.id]].u||0))S.recs[ix[r.id]]=r});
+    S.recs=S.recs.filter(function(r){var t=S.tomb["r|"+r.id];return!(t&&t.t>=(r.u||0))});return}
+  Object.keys(M.tomb||{}).forEach(function(d){S.tomb["a|"+d]={t:M.tomb[d],k:K}});
+  Object.keys(M.days).forEach(function(d){var x=M.days[d];if((x.u||0)>=(S.logu[d]||0)){if(x.log)S.log[d]=x.log;else delete S.log[d];if(x.logx)S.logx[d]=x.logx;else delete S.logx[d];S.logu[d]=x.u||0}});
+  Object.keys(M.tomb||{}).forEach(function(d){if(S.log[d]&&M.tomb[d]>=(S.logu[d]||0)){delete S.log[d];delete S.logx[d];delete S.logu[d]}})}
+function localKeys(){var k={"str/roster":1,"str/settings":1};S.recs.forEach(function(r){k[docKeyRec(r)]=1});attDates().forEach(function(d){k[attKey(d)]=1});Object.keys(S.tomb).forEach(function(i){if(S.tomb[i].k)k[S.tomb[i].k]=1});return Object.keys(k)}
+async function syCall(method,path,body,auth){var x=syS();if(!x.url)throw new Error("No server address");var h={"Content-Type":"application/json"};if(auth!==false)h.Authorization="Bearer "+x.token;
+  var r=await fetch(x.url.replace(/\/$/,"")+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined});var j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&auth!==false){var y=syS();delete y.token;y.error="Signed out. Sign in again.";syP(y)}return{status:r.status,data:j}}
+async function syLogin(url,program,code){var x=syS();x.url=String(url||DEFURL).trim().replace(/\/$/,"");x.program=String(program).trim().toLowerCase();syP(x);
+  var r=await syCall("POST","/login",{program:x.program,code:code},false);if(r.status!==200)throw new Error(r.data.error||"Sign in failed");
+  var y=syS();Object.assign(y,{token:r.data.token,exp:r.data.exp,name:r.data.name,error:null,revs:{},sig:{}});if(!y.device)y.device="dev-"+Math.random().toString(36).slice(2,8);syP(y)}
+function emptyDoc(K,d){if(K==="str/settings")return!d.u;if(K==="str/roster")return!d.roster.length&&!Object.keys(d.tomb).length;if(K.indexOf("str/res/")===0)return!d.recs.length&&!Object.keys(d.tomb).length;return!Object.keys(d.days).length&&!Object.keys(d.tomb).length}
+async function syncKey(K,srvRev,x){var rev=srvRev,srv=null,fetched=false,tries=0;
+  while(tries++<4){
+    if(rev>0&&!fetched){var g=await syCall("GET","/doc?key="+encodeURIComponent(K));if(g.status===200){srv=g.data.body;rev=g.data.rev}else if(g.status===404){srv=null;rev=0}else throw new Error(g.data.error||"Read failed");fetched=true}
+    stamp();var L=buildDoc(K),M=mergeDoc(K,L,srv),before=canon(L);
+    applyDoc(K,M);rebase();var after=buildDoc(K);if(canon(after)!==before)SY.changed=true;
+    if(!srv&&emptyDoc(K,after))return;
+    if(srv&&canon(M)===canon(srv)){x.revs[K]=rev;x.sig[K]=dj(canon(after));return}
+    var p=await syCall("PUT","/doc",{key:K,baseRev:rev,body:after,device:x.device||"dev"});
+    if(p.status===200){x.revs[K]=p.data.rev;x.sig[K]=dj(canon(after));return}
+    if(p.status===409){srv=p.data.body;rev=p.data.rev;fetched=true;continue}
+    throw new Error(p.data.error||"Write failed ("+p.status+")")}
+  throw new Error("Could not settle "+K)}
+async function sySync(){if(SY.busy||!syIn())return;SY.busy=true;SY.err="";SY.changed=false;updTag();
+  try{var L=await syCall("GET","/docs");if(L.status!==200)throw new Error(L.data.error||"Sync failed ("+L.status+")");
+    var x=syS();x.revs=x.revs||{};x.sig=x.sig||{};var sr={},keys={};(L.data.docs||[]).forEach(function(d){if(d.key.indexOf("str/")===0){sr[d.key]=d.rev;keys[d.key]=1}});
+    stamp();localKeys().forEach(function(k){keys[k]=1});
+    for(var K in keys){stamp();var cur=dj(canon(buildDoc(K)));if((sr[K]||0)>0&&sr[K]===x.revs[K]&&x.sig[K]===cur)continue;if(!(sr[K]>0)&&x.sig[K]===cur&&x.revs[K]===0)continue;await syncKey(K,sr[K]||0,x)}
+    if(SY.changed){applyRoster();rebase();persist()}
+    var y=syS();y.revs=x.revs;y.sig=x.sig;y.last=new Date().toISOString();y.error=null;syP(y)}
+  catch(e){SY.err=String(e.message||e);if(/Failed to fetch|NetworkError|Load failed/i.test(SY.err))SY.err="Offline. Saved on this device; will sync when back online."}
+  SY.busy=false;updTag();if(SY.changed){var a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render();else SY.pend=true}}
+function syncSoon(){if(!syIn())return;clearTimeout(SY.timer);SY.timer=setTimeout(sySync,2500)}
+function updTag(){var t=document.getElementById("syTag");if(!t)return;var x=syS();
+  t.textContent=!syIn()?"PILOT · DATA STAYS ON THIS DEVICE":SY.busy?"SYNCING…":SY.err?"SYNC PROBLEM · SAVED ON THIS DEVICE":"SYNCED"+(x.last?" · "+new Date(x.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"")+" · "+(x.name||x.program||"")}
+function syStart(){if(syIn()){sySync();window._syTick=setInterval(function(){if(!document.hidden)sySync()},45000)}
+  addEventListener("online",sySync);addEventListener("focus",function(){if(syIn())sySync()})}
+
+load();rosterIds();rebase();render();syStart();
 </script></body></html>
