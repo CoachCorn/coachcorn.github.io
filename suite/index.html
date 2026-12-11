@@ -174,7 +174,8 @@ function syncLab(){let on=false;try{on=localStorage.getItem('gp.labs')==='1'&&lo
 syncLab();
 const $=id=>document.getElementById(id),made={};
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const mrSrc=()=>SUITESYNC.status().signedIn?'../mental-reps/':'../mental-reps/?demo=1';
+/* Mental Reps: Deer Creek keeps its Google Sheet app, the demo keeps the sample app, every other program uses the decks kept in the suite. */
+const mrSrc=()=>{const s=SUITESYNC.status();return !s.signedIn?'../mental-reps/?demo=1':(s.program||'deer-creek')==='deer-creek'?'../mental-reps/':'reps.html'};
 function frame(t){if(made[t.id])return made[t.id];let el;
  if(t.soon){el=document.createElement('div');el.className='soonv';el.innerHTML='<h2>'+t.name+'</h2><p>'+t.soon+'</p>'}
  else{el=document.createElement('iframe');el.src=t.id==='mreps'?mrSrc():t.src;el.title=t.name;el.setAttribute('allow','clipboard-write');el.addEventListener('load',()=>hookEsc(el))}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mental Reps</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:dark;--bg:#0f1720;--card:#18232f;--line:#2a3948;--tx:#e8eef4;--mut:#8ea0b2;--acc:#ff8a4c;--ok:#2fbf71;--bad:#ef5b5b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px Barlow,system-ui,sans-serif}
+button,input{font:inherit;color:var(--tx)}
+h1,h2,.hd{font-family:'Russo One',sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.03em}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#0b1118;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;color:var(--acc)}.sp{flex:1}
+.btn{background:#223140;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;font-weight:600;font-size:14px;text-transform:uppercase}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1d0d02}.btn.bad{color:var(--bad)}
+input{background:#102030;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px;font-size:16px;width:100%;min-width:0}
+label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.mut{color:var(--mut)}
+.pad{padding:16px;display:flex;flex-direction:column;gap:14px;max-width:1100px;margin:0 auto}
+.deck{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ed{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}
+.lst{width:260px;display:flex;flex-direction:column;gap:8px}
+.lst .c{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 12px;min-height:52px;font-size:14px}
+.lst .c.on{border-color:var(--acc)}
+.frm{flex:1 1 440px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+img.dr{display:block;border-radius:10px;max-width:100%}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans button{background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:72px;padding:8px 12px;font-size:18px}
+.ans button.ok{background:#123524;border-color:var(--ok)}.ans button.no{background:#3a1717;border-color:var(--bad)}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20}.modal.show{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(900px,95vw);max-height:90vh;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0}
+.grid button{background:#111c28;border:1px solid var(--line);border-radius:10px;padding:6px}.grid img{width:100%}
+@media(max-width:700px){.lst{width:100%}.three,.ans{grid-template-columns:1fr}}
+</style><link rel="stylesheet" href="../shared/fonts.css"><script src="../shared/notips.js"></script></head><body>
+<div id="app"></div><div class="modal" id="modal"><div class="box" id="box"></div></div>
+<script src="../shared/glossary.js"></script><script src="../shared/fielddraw.js"></script><script src="../shared/reps.js"></script>
+<script>
+'use strict';
+const PROGRAM=(()=>{try{const s=JSON.parse(localStorage.getItem('suite_sync'));return s&&s.token&&s.exp>Date.now()?(s.program||'deer-creek'):'demo'}catch(e){return'demo'}})();
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const POS=['ALL','QB','RB','WR','TE','OL'];
+let view='list',deck=null,at=0,Q=null,armed='';
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pic=(c,w)=>c.img&&deck.imgs&&deck.imgs[c.img]?`<img class="dr" style="width:${w}px" src="${REPS.src(deck.imgs[c.img])}" alt="Play drawing">`:'';
+const good=c=>c.q.trim()&&c.a.trim();
+function persist(){if(deck&&!REPS.put(PROGRAM,deck))say('Not saved: this deck is too big or the device is full.')}
+function say(t){$('box').innerHTML=`<p>${esc(t)}</p><button class="btn pri" data-a="shut">OK</button>`;$('modal').classList.add('show')}
+const open=id=>{const d=REPS.load(PROGRAM).decks.find(x=>x.id===id);if(d)deck=JSON.parse(JSON.stringify(d));return !!d};
+const blank=()=>({id:REPS.uid(),q:'',a:'',wrong:['','',''],back:'',img:'',pos:'ALL',src:'hand'});
+function draw(){armed='';const A=$('app');
+ if(view==='list'){const D=REPS.load(PROGRAM).decks.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  A.innerHTML=`<header><h1>Decks</h1><span class="sp"></span><button class="btn pri" data-a="new">+ New deck</button></header><div class="pad">`+
+  (D.length?D.map(d=>{const n=d.cards.length,gp=d.cards.filter(c=>c.src==='gp').length;return`<div class="deck"><div style="flex:1 1 220px"><div class="hd" style="font-size:20px">${esc(d.name)}</div><div class="mut">${n} card${n===1?'':'s'} · ${!gp?'Made by hand':gp===n?'From gameplan':'Gameplan and hand'}</div></div><button class="btn" data-a="edit" data-id="${d.id}">Edit</button><button class="btn pri" data-a="quiz" data-id="${d.id}">Quiz</button></div>`}).join(''):`<div class="deck"><div>No decks yet. Tap <b>+ New deck</b>, or use <b>Send to Mental Reps</b> in the Gameplan.</div></div>`)+
+  `<div class="mut" style="font-size:13px">Decks sync to every device signed in to this program. Player links come later.</div></div>`;return}
+ if(view==='edit'){const c=deck.cards[at];
+  A.innerHTML=`<header><button class="btn" data-a="list">‹ Decks</button><input data-f="name" value="${esc(deck.name)}" aria-label="Deck name" style="width:min(320px,100%)"><span class="sp"></span><button class="btn bad" data-a="deldeck">Delete deck</button>${c?'<button class="btn" data-a="delcard">Delete card</button>':''}<button class="btn pri" data-a="save">Save</button></header>
+  <div class="ed"><div class="lst">${deck.cards.map((k,i)=>`<button class="c ${i===at?'on':''}" data-a="card" data-i="${i}">${i+1}. ${esc(k.q||'New card')}</button>`).join('')}<button class="btn" data-a="add">+ Add card</button></div>`+
+  (c?`<div class="frm"><label>Question<input data-f="q" value="${esc(c.q)}"></label>
+   <div class="row">${pic(c,320)}<button class="btn" data-a="pick">Pick a drawing</button>${c.img?'<button class="btn" data-a="nopic">Remove</button>':''}</div>
+   <label>Correct answer<input data-f="a" value="${esc(c.a)}" style="border-color:var(--ok)"></label>
+   <div class="three">${[0,1,2].map(i=>`<label>Wrong ${i+1}<input data-f="w${i}" value="${esc(c.wrong[i]||'')}"></label>`).join('')}</div>
+   <label>Why (shown after answering)<input data-f="back" value="${esc(c.back)}"></label>
+   <div class="row">${POS.map(p=>`<button class="btn ${c.pos===p?'pri':''}" data-a="pos" data-p="${p}">${p==='ALL'?'All':p}</button>`).join('')}</div></div>`:'<div class="frm mut">No cards yet. Tap + Add card.</div>')+'</div>';return}
+ /* quiz: nothing is saved */
+ const back=`<button class="btn" data-a="list">‹ Decks</button><h1>${esc(deck.name)}</h1><span class="sp"></span>`;
+ const used=[...new Set(deck.cards.map(c=>c.pos))].filter(p=>p!=='ALL'),chips=used.length?`<div class="row" style="justify-content:center">${['ALL',...used].map(p=>`<button class="btn ${Q.pos===p?'pri':''}" data-a="qpos" data-p="${p}">${p==='ALL'?'Everyone':esc(p)}</button>`).join('')}</div>`:'';
+ const c=Q.cards[Q.i];
+ if(!c){A.innerHTML=`<header>${back}</header><div class="pad" style="text-align:center">${chips}<h2>${Q.cards.length?Q.right+' of '+Q.cards.length+' right':'No finished cards in this deck yet'}</h2><div><button class="btn pri" data-a="again">Go again</button></div></div>`;return}
+ const done=Q.picked!==null;
+ A.innerHTML=`<header>${back}<span class="mut">Card ${Q.i+1} of ${Q.cards.length} · ${Q.right} right</span></header><div class="pad" style="max-width:860px">${Q.i===0&&!done?chips:''}<h2 style="margin:0;text-align:center;font-size:22px">${esc(c.q)}</h2><div style="align-self:center;max-width:100%">${pic(c,600)}</div>`+
+  (Q.opts.length>1?`<div class="ans">${Q.opts.map((o,i)=>`<button class="hd ${done&&o===c.a?'ok':done&&i===Q.picked?'no':''}" data-a="ans" data-i="${i}">${esc(o)}${done&&o===c.a?' ✓':''}</button>`).join('')}</div>`:
+   done?`<div class="ans"><button class="hd ok">${esc(c.a)}</button></div>`:`<div style="text-align:center"><button class="btn pri" data-a="show">Show answer</button></div>`)+
+  (done?`<div class="row" style="align-items:center"><span class="mut" style="flex:1">${esc(c.back)}</span>${Q.opts.length>1?'':'<button class="btn" data-a="got">I had it</button>'}<button class="btn pri" data-a="next">Next card</button></div>`:'')+'</div>'}
+function deal(){const c=Q.cards[Q.i];Q.picked=null;Q.opts=c?shuffle([c.a,...new Set(c.wrong.filter(w=>w.trim()&&w!==c.a))]):[]}
+function startQuiz(pos){const list=deck.cards.filter(good).filter(c=>pos==='ALL'||c.pos===pos||c.pos==='ALL');Q={pos,cards:shuffle(list),i:0,right:0};deal();view='quiz';draw()}
+/* formations drawn in the glossary and in gameplans */
+function drawings(){const out=[],seen=new Set();
+ const add=(name,d)=>{if(!d||!d.t)return;try{const svg=svgOf(d).replace('<svg viewBox','<svg width="'+VW+'" height="'+(VH-VT)+'" viewBox');if(!seen.has(svg)){seen.add(svg);out.push({name,svg})}}catch(e){}};
+ const g=window.GL&&GL.load(PROGRAM);if(g)(g.terms||[]).forEach(t=>{if(t.type==='formation'&&t.draw&&!t.retired)add(t.name,stdDraw(t))});
+ try{(JSON.parse(localStorage.getItem('gameplan_v1_'+PROGRAM)).rows||[]).forEach(p=>(p.blocks||[]).forEach(b=>add((b.name||'Formation')+' · '+(p.name||'gameplan'),b.draw)))}catch(e){}
+ return out}
+let PICKS=[];
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||!deck)return;const v=e.target.value,c=deck.cards[at];
+ if(f==='name'){deck.name=v||'Deck'}else if(f[0]==='w'&&f.length===2)c.wrong[+f[1]]=v;else c[f]=v;
+ persist();if(f==='q'){const b=document.querySelector('.lst .c.on');if(b)b.textContent=(at+1)+'. '+(v||'New card')}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,shut=()=>$('modal').classList.remove('show');
+ if(a==='shut')return shut();
+ if(a==='new'){deck={id:REPS.uid(),name:'New deck',imgs:{},cards:[blank()]};persist();at=0;view='edit'}
+ else if(a==='list'){view='list';deck=null}
+ else if(a==='edit'){if(!open(b.dataset.id))return;at=0;view='edit'}
+ else if(a==='quiz'){if(open(b.dataset.id))startQuiz('ALL');return}
+ else if(a==='card')at=+b.dataset.i;
+ else if(a==='add'){deck.cards.push(blank());at=deck.cards.length-1;persist()}
+ else if(a==='save'){persist();b.textContent='Saved ✓';return}
+ else if(a==='delcard'||a==='deldeck'){if(armed!==a){armed=a;b.textContent='Tap again to delete';return}
+  if(a==='deldeck'){REPS.remove(PROGRAM,deck.id);view='list';deck=null}else{deck.cards.splice(at,1);at=Math.max(0,at-1);persist()}}
+ else if(a==='pos'){deck.cards[at].pos=b.dataset.p;persist()}
+ else if(a==='nopic'){deck.cards[at].img='';persist()}
+ else if(a==='pick'){PICKS=drawings();$('box').innerHTML=`<h2 style="margin-top:0">Pick a drawing</h2>${PICKS.length?`<div class="grid">${PICKS.map((p,i)=>`<button data-a="use" data-i="${i}"><img class="dr" src="${REPS.src(p.svg)}" alt=""><div>${esc(p.name)}</div></button>`).join('')}</div>`:'<p class="mut">No formations drawn yet. Draw one in the Glossary (Whiteboard) or the Gameplan first.</p>'}<button class="btn" data-a="shut">Close</button>`;$('modal').classList.add('show');return}
+ else if(a==='use'){deck.cards[at].img=REPS.imgKey(deck,PICKS[+b.dataset.i].svg);persist();shut()}
+ else if(a==='ans'){if(Q.picked!==null)return;Q.picked=+b.dataset.i;if(Q.opts[Q.picked]===Q.cards[Q.i].a)Q.right++}
+ else if(a==='show')Q.picked=0;
+ else if(a==='got'){Q.right++;Q.i++;deal()}
+ else if(a==='next'){Q.i++;deal()}
+ else if(a==='again'){startQuiz(Q.pos);return}
+ else if(a==='qpos'){startQuiz(b.dataset.p);return}
+ draw()});
+/* another device or the Gameplan changed the decks: refresh, but never under someone's typing */
+function changed(){if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+ if(view==='list')return draw();if(view==='edit'){if(!open(deck.id)){view='list';deck=null}else at=Math.min(at,Math.max(0,deck.cards.length-1));draw()}}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.reps==='changed')changed()});
+addEventListener('storage',e=>{if(e.key===REPS.key(PROGRAM))changed()});
+draw();
+</script></body></html>
