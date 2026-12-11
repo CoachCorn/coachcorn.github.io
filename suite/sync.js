@@ -11,7 +11,7 @@
  const ALMK=()=>{const p=st().program||'deer-creek';return p==='deer-creek'?'almanac_v1':'almanac_v1_'+p};
  let busy=false,timer=null,listeners=[];
  const emit=()=>listeners.forEach(f=>{try{f(status())}catch(e){}});
- function status(){const s=st();return{signedIn:!!(s.token&&s.exp>Date.now()),url:s.url,program:s.program,name:s.name,last:s.last,error:s.error,busy}}
+ function status(){const s=st();return{signedIn:!!(s.token&&s.exp>Date.now()),sport:s.sport||'football',url:s.url,program:s.program,name:s.name,last:s.last,error:s.error,busy}}
  function device(){const s=st();if(!s.device){s.device='ipad-'+Math.random().toString(36).slice(2,8);put(s)}return s.device}
  async function call(method,path,body,auth=true){const s=st();if(!s.url)throw new Error('No server address');
   const h={'Content-Type':'application/json'};if(auth)h.Authorization='Bearer '+s.token;
@@ -21,9 +21,9 @@
   return{status:r.status,data:j}}
  async function login(url,program,code){const s=st();s.url=url.trim().replace(/\/$/,'');s.program=program.trim().toLowerCase();put(s);
   const r=await call('POST','/login',{program:s.program,code},false);if(r.status!==200)throw new Error(r.data.error||'Sign in failed');
-  const x=st();Object.assign(x,{token:r.data.token,exp:r.data.exp,name:r.data.name,error:null});put(x);emit();return r.data}
- async function setup(url,program,name,code,admin){const s=st();s.url=url.trim().replace(/\/$/,'');put(s);
-  const r=await fetch(s.url+'/setup',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':admin},body:JSON.stringify({program,name,code})});
+  const x=st();Object.assign(x,{token:r.data.token,exp:r.data.exp,name:r.data.name,sport:r.data.sport||'football',error:null});put(x);emit();return r.data}
+ async function setup(url,program,name,code,admin,sport){const s=st();s.url=url.trim().replace(/\/$/,'');put(s);
+  const r=await fetch(s.url+'/setup',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':admin},body:JSON.stringify({program,name,code,sport})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Setup failed');return j}
  async function aiUsage(url,admin,month){const u=String(url||st().url||'').trim().replace(/\/$/,'');const r=await fetch(u+'/aiusage'+(month?'?month='+encodeURIComponent(month):''),{headers:{'X-Admin-Key':admin}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not read usage');return j}
  function signOut(){const s=st();delete s.token;delete s.exp;s.error=null;put(s);emit()}
