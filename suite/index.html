@@ -427,7 +427,7 @@ function gpColsModal(){const first=HC.gatedGp(),cur=HC.gpCols()||{cols:[],rows:[
 function gateCheck(){if(!window.HC||!HC.gated()||$('modal').classList.contains('show'))return false;if(HC.gatedHudl())hudlModal();else if(HC.gatedLetters())lettersModal();else gpColsModal();return true}
 /* A program's sport decides what opens after sign-in. Football (and any program with no sport) stays here. Other sports open their own tool, which reads the same sign-in. */
 const SPORT_HOME={strength:'../strength/'};
-function sportRoute(){const s=SUITESYNC.status();const h=s.signedIn&&SPORT_HOME[s.sport];if(!h)return false;location.replace(h);return true}
+function sportRoute(){if(/[?&]menu=1/.test(location.search))return false;const s=SUITESYNC.status();const h=s.signedIn&&SPORT_HOME[s.sport];if(!h)return false;location.replace(h);return true}
 function signInModal(){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
   <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="sx">Close</button></p>`);
