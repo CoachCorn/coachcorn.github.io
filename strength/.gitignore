@@ -1,0 +1,10 @@
+# Student data never goes in this repo. Rosters, results and backups stay in the browser
+# (and later on the server). Block the usual export formats so nothing is committed by accident.
+*.csv
+*.xlsx
+*.xls
+*.json
+*.png
+*.jpg
+*.jpeg
+*.pdf

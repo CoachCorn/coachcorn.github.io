@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DC Strength Profile</title>
+<style>
+:root{--g:#0A2A66;--g2:#1E4FA3;--gold:#AEB9C6;--hs:#D6E0F2;--ink:#222;--mut:#666;--bg:#F6F4EE;--card:#fff;--line:#DDD;--red:#C0504D;--grn:#3C8D5A}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+header h1{font-size:18px;margin:0}header small{color:var(--hs)}header .tag{margin-left:auto;color:var(--gold);font-weight:700;font-size:12px}
+nav{display:flex;gap:6px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#fff}
+nav button,.btn{border:1px solid var(--g);background:#fff;color:var(--g);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+nav button.on,.btn.pri{background:var(--g);color:#fff}.btn.warn{border-color:var(--red);color:var(--red)}
+main{padding:14px 16px;max-width:1100px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select{font:inherit;padding:6px;border:1px solid #bbb;border-radius:5px;min-width:90px}input[type=checkbox]{min-width:0}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;white-space:nowrap}th{background:#EFEDE4}
+.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.tabs button{font-size:12px}
+.pts{background:var(--g);color:#fff;border-radius:8px;padding:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pts .big{font-size:30px;font-weight:800}.pts .sub{color:var(--hs);font-size:12px}.tier{display:flex;gap:6px;margin-left:auto}
+.tier div{background:var(--g2);border-radius:6px;padding:6px 8px;text-align:center;font-size:11px;font-weight:700}.tier div.on{background:var(--gold);color:var(--g)}
+.tile{border-left:5px solid var(--grn);background:#F3F1EA;border-radius:6px;padding:10px;margin-bottom:10px}.tile h3{margin:0 0 6px;font-size:14px}.tile p{margin:2px 0}
+.note{color:var(--mut);font-size:12px}.ok{color:var(--grn)}.bad{color:var(--red)}
+</style></head><body>
+<header><h1>DC Strength Profile</h1><small>Deer Creek &middot; football pilot</small><span class="tag">PILOT &middot; DATA STAYS ON THIS DEVICE</span></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+"use strict";
+var TESTS=[
+ {k:"bench",label:"Bench",unit:"lb",low:false},{k:"squat",label:"Squat",unit:"lb",low:false},
+ {k:"clean",label:"Clean",unit:"lb",low:false},{k:"forty",label:"40-yd",unit:"s",low:true},
+ {k:"vert",label:"Vertical",unit:"in",low:false},{k:"broad",label:"Broad",unit:"in",low:false},
+ {k:"fly10",label:"Flying 10",unit:"s",low:true},{k:"static10",label:"Static 10",unit:"s",low:true},{k:"rsi",label:"RSI",unit:"",low:false}];
+var GROUPS=["None","QB","RB","WR","TE","OL","DL","LB","CB","S","ST"],REAL=GROUPS.slice(1);
+var OLDG={"OL/DL":1,"RB/LB":1,"WR/DB":1,"QB/TE/Other":1};
+/* Deer Creek letters: Q, T (back), X, Z, F/M/A (TEs). Edit unknown positions on the Import page. */
+var POS2G={QB:"QB",Q:"QB",RB:"RB",HB:"RB",FB:"RB",T:"RB",TB:"RB",WR:"WR",X:"WR",Z:"WR",SL:"WR",SLOT:"WR",TE:"TE",F:"TE",M:"TE",A:"TE",
+ OL:"OL",C:"OL",G:"OL",OG:"OL",OT:"OL",LT:"OL",RT:"OL",LG:"OL",RG:"OL",DL:"DL",DE:"DL",DT:"DL",NT:"DL",DG:"DL",
+ LB:"LB",ILB:"LB",OLB:"LB",MLB:"LB",MIKE:"LB",WILL:"LB",SAM:"LB",CB:"CB",NB:"CB",S:"S",FS:"S",SS:"S",K:"ST",P:"ST",LS:"ST",PK:"ST"};
+function inG(r,g){var a=r.groups&&r.groups.length?r.groups:[r.group];return a.indexOf(g)>-1}
+function inAny(r,gs){gs=[].concat(gs);return gs.some(function(g){return inG(r,g)})}
+function gl(r){var a=r.groups&&r.groups.length?r.groups:[r.group];return a.join("/")}
+var RSYN={name:["name","athlete","player","student"],pos:["position","pos","positions","pos."],gender:["gender","sex"],grade:["grade","class","yr"],starter:["starter","is starter","started"]};
+var RFIELDS=["name","pos","gender","grade","starter"];
+var SYN={name:["name","athlete","player","student"],group:["group","position group","pos group","position","pos"],gender:["gender","sex"],grade:["grade","class","yr"],
+ date:["date","test date","tested","testing date"],starter:["starter","is starter","started"],bw:["bw","bodyweight","body weight","weight","wt"],att:["attendance","attendance %","att %","att","attend"],
+ bench:["bench","bench press","bp"],squat:["squat","back squat","bs"],clean:["clean","hang clean","power clean","hc"],
+ forty:["40","40yd","40 yd","40 yard","40-yd","40 yard dash","forty"],vert:["vertical","vert","vertical jump","vj"],broad:["broad","broad jump","bj"],
+ fly10:["flying 10","fly 10","fly10","flying10","flying 10 yd","f10"],static10:["static 10","static 10 yd","static10","static 10 yard","10 yd","10 yard","10yd","10 yard dash","10 yd dash","10","10 0"],rsi:["rsi","reactive strength index"]};
+var NT=TESTS.length;
+var FIELDS=["name","group","gender","grade","date","starter","bw","att"].concat(TESTS.map(function(t){return t.k}));
+var LS="strength_v1";
+var THEMES={blue:{n:"Deer Creek Blue",m:"#0A2A66",a:"#AEB9C6"},black:{n:"Deer Creek Black",m:"#141414",a:"#3F7FD8"},green:{n:"Green and gold (original)",m:"#1F3D2B",a:"#C8963E"}};
+function mixHex(h,w,t){var n=parseInt(h.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,W=w==="w"?255:0;function f(c){return Math.round(c+(W-c)*t)}return"#"+[f(r),f(g),f(b)].map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
+function themeNow(){var T=S.theme&&THEMES[S.theme.k]?THEMES[S.theme.k]:(S.theme&&S.theme.k==="custom"?{m:S.theme.m,a:S.theme.a}:THEMES.blue);return T}
+function hexA(h,a){var n=parseInt(h.slice(1),16);return'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+function oldG(){S.recs.forEach(function(r){if(OLDG[r.group]){r.group="None";r.groups=[];r.auto=false}});S.roster.forEach(function(r){r.group=posGroup(r.pos)});Object.keys(S.posmap).forEach(function(k){if(REAL.indexOf(S.posmap[k])<0)delete S.posmap[k]});Object.keys(S.over).forEach(function(k){if(OLDG[k.split("|")[0]])delete S.over[k]});if(S.roster.length)applyRoster()}
+function allM(){oldG();S.recs.forEach(function(r){r.gender="M"});S.roster.forEach(function(r){r.gender="M"})}
+function applyTheme(){var T=themeNow(),st=document.documentElement.style;st.setProperty("--g",T.m);st.setProperty("--g2",mixHex(T.m,"w",.18));st.setProperty("--gold",T.a);st.setProperty("--hs",mixHex(T.m,"w",.8))}
+var S={theme:{k:"blue"},recs:[],over:{},goal:90,roster:[],alias:{},posmap:{},log:{},logx:{},roll:null,_ai:null,view:"dash",sel:"",cmp:"starter",imp:null,edit:null,saved:"",msg:""};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(v){if(v==null||v==="")return null;var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:null}
+function uid(){return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function today(){return new Date().toISOString().slice(0,10)}
+function yr(d){return String(d||"").slice(0,4)}
+function median(a){a=a.filter(function(x){return x!=null}).sort(function(x,y){return x-y});if(!a.length)return null;var m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function mean(a){a=a.filter(function(x){return x!=null});return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
+function gk(g,s){return g+"|"+s}
+
+/* ---------- storage ---------- */
+function save(){
+  var blob=JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme});
+  try{localStorage.setItem(LS,blob);S.saved="Saved on this device at "+new Date().toLocaleTimeString()+" (not synced)"}
+  catch(e){S.saved="Could not save in this browser. Use Download backup."}
+}
+function load(){try{var b=JSON.parse(localStorage.getItem(LS)||"null");if(b&&b.recs){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;allM()}}catch(e){}applyTheme()}
+
+/* ---------- data helpers ---------- */
+function latestByAthlete(filter){
+  var m={};S.recs.forEach(function(r){if(filter&&!filter(r))return;var k=r.name+"|"+r.gender;if(!m[k]||r.date>=m[k].date)m[k]=r});
+  return Object.keys(m).map(function(k){return m[k]});
+}
+function athletes(){var m={};S.recs.forEach(function(r){m[r.name+"|"+r.gender]=r});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.name<b.name?-1:1})}
+function benchmark(group,gender){
+  var gs=[].concat(group),st=latestByAthlete(function(r){return r.starter&&inAny(r,gs)&&r.gender===gender}),o=gs.length===1?(S.over[gk(gs[0],gender)]||{}):{},b={},n=st.length;
+  TESTS.forEach(function(t){var v=o[t.k]!=null?o[t.k]:median(st.map(function(r){return r[t.k]}));b[t.k]=v});
+  return {b:b,n:n};
+}
+function avgFor(rows){var a={};TESTS.forEach(function(t){a[t.k]=mean(rows.map(function(r){return r[t.k]}))});return a}
+function pct(t,val,base){if(val==null||base==null||base===0||val===0)return null;return t.low?base/val*100:val/base*100}
+function pctRec(rec,base){return TESTS.map(function(t){return pct(t,rec[t.k],base[t.k])})}
+function points(rec,base){var tp=0,tt=0;TESTS.forEach(function(t){var x=pct(t,rec[t.k],base[t.k]);if(x!=null){tt++;if(x>=100)tp++}});
+  var ai=attInfo(rec),av=ai?ai.pct:rec.att,attKnown=av!=null,attMet=attKnown&&av>=S.goal;
+  return{p:tp+(attMet?1:0),tot:tt+(attKnown?1:0),tp:tp,tt:tt,attKnown:attKnown,attMet:attMet,attPct:av,attNote:ai?" ("+ai.p+" of "+ai.t+" days"+(ai.l?", "+ai.l+" late":"")+")":""}}
+/* 10 possible points: 9 tests + attendance. Ten Point = all 10, so it cannot be reached without the attendance goal. */
+function tier(p){return p>=NT+1?3:p>=7?2:p>=4?1:p>=1?0:-1}
+
+/* ---------- radar ---------- */
+function radar(series){
+  var W=440,H=440,cx=W/2,cy=H/2,R=150,N=TESTS.length,s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Radar chart">';
+  function pt(i,p){var a=-Math.PI/2+i*2*Math.PI/N,r=R*Math.min(p,125)/125;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+  [50,75,100,125].forEach(function(g){var d=TESTS.map(function(_,i){var q=pt(i,g);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
+    s+='<polygon points="'+d+'" fill="none" stroke="#DDD"/>';if(g<125)s+='<text x="'+(cx+3)+'" y="'+(cy-R*g/125+10)+'" font-size="9" fill="#888">'+g+'%</text>'});
+  TESTS.forEach(function(t,i){var q=pt(i,125),l=pt(i,142);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="#E5E5E5"/><text x="'+l[0]+'" y="'+l[1]+'" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">'+esc(t.label)+'</text>'});
+  series.forEach(function(se){
+    var d=se.vals.map(function(v,i){var q=pt(i,v==null?0:v);return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
+    s+='<polygon points="'+d+'" fill="'+(se.fill||"none")+'" stroke="'+se.color+'" stroke-width="'+(se.w||2)+'"'+(se.dash?' stroke-dasharray="6 4"':'')+'/>'});
+  s+='</svg><div class="note">'+series.map(function(se){return '<span style="color:'+se.color+'">&#9632;</span> '+esc(se.name)}).join(" &nbsp; ")+'<br>Outward = better. Timed tests are flipped. A missing test plots at zero.</div>';
+  return s;
+}
+
+/* ---------- views ---------- */
+function ask(msg,fn){S.ask={msg:msg,fn:fn};render();window.scrollTo(0,0)}
+function render(){
+  S._ai=null;
+  var nav=[["dash","Dashboard"],["entry","Data entry"],["att","Attendance"],["import","Import"],["roster","Roster"],["data","Backup & settings"]];
+  document.getElementById("nav").innerHTML=nav.map(function(n){return '<button data-v="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+n[1]+'</button>'}).join("");
+  var m=document.getElementById("main");
+  m.innerHTML=(S.ask?'<div class="card bad" style="border:2px solid #B33"><b>'+esc(S.ask.msg)+'</b><div style="margin-top:8px"><button class="btn warn" id="askYes">Yes, do it</button> <button class="btn" id="askNo">Cancel</button></div></div>':"")+(S.msg?'<div class="card">'+esc(S.msg)+'</div>':"")+({dash:vDash,entry:vEntry,att:vAtt,import:vImport,roster:vRoster,data:vData}[S.view])();
+  S.msg="";
+}
+function vDash(){
+  var ath=athletes();
+  if(!ath.length)return '<div class="card">No data yet. Add results under Data entry, import a sheet, or load the fake sample data under Backup & settings.</div>';
+  if(!S.sel||!ath.some(function(a){return a.name+"|"+a.gender===S.sel}))S.sel=ath[0].name+"|"+ath[0].gender;
+  var parts=S.sel.split("|"),name=parts[0],gender=parts[1];
+  var mine=S.recs.filter(function(r){return r.name===name&&r.gender===gender}).sort(function(a,b){return a.date<b.date?-1:1}),cur=mine[mine.length-1];
+  var TT=themeNow(),akey=name+"|"+gender,ro0=rosterFor(name),cg=cur.groups&&cur.groups.length?cur.groups:[cur.group],alts=(ro0&&posGroups(ro0.pos).length?posGroups(ro0.pos):cg).filter(function(g){return g!=="None"});if(!alts.length)alts=["None"];
+  var pk=(S.gpick&&S.gpick[akey])||"*",eg=pk==="*"?alts:[pk],egL=eg.join(" + ");
+  var B=benchmark(eg,gender),base=B.b,haveBase=TESTS.some(function(t){return base[t.k]!=null});
+  var fallback=false,noGroup=eg[0]==='None';
+  if(!haveBase){var pa=avgFor(latestByAthlete(function(r){return inAny(r,eg)&&r.gender===gender}));base=pa;fallback=true}
+  var sel='<div class="row"><label>Athlete<select id="selAth">'+ath.map(function(a){var k=a.name+"|"+a.gender;return '<option value="'+esc(k)+'"'+(k===S.sel?" selected":"")+'>'+esc(a.name)+' ('+esc(gl(a))+')</option>'}).join("")+'</select></label>'+
+   '</div>';
+  var oth=REAL.filter(function(g){return alts.indexOf(g)<0}),isOth=pk!=="*"&&alts.indexOf(pk)<0;
+  var gb='<div class="row" style="margin:6px 0 10px;gap:6px;align-items:center"><span class="note">Compare to:</span>'+alts.map(function(g){return '<button class="btn'+((alts.length>1?pk===g:true)&&!isOth?' pri':'')+'" data-gp="'+g+'">'+g+'</button>'}).join("")+(alts.length>1?'<button class="btn'+(pk==="*"?' pri':'')+'" data-gp="*">'+esc(alts.join("/"))+'</button>':'')+'<select id="gPick"><option value="">Other position...</option>'+oth.map(function(g){return '<option value="'+g+'"'+(pk===g?" selected":"")+'>'+g+'</option>'}).join("")+'</select></div>';
+  var tabs=[["starter","Starter Avg (benchmark)"],["pos","Position Avg"],["team","Team Avg"],["growth","Growth Over Time"]];
+  var tb='<div class="tabs">'+tabs.map(function(t){return '<button class="btn '+(S.cmp===t[0]?"pri":"")+'" data-cmp="'+t[0]+'">'+t[1]+'</button>'}).join("")+'</div>';
+  var series=[],note="";
+  var curP=pctRec(cur,base);
+  if(S.cmp==="starter"){series.push({name:"Starter benchmark = 100%",vals:TESTS.map(function(){return 100}),color:TT.a,dash:1,fill:hexA(TT.a,.15)});note="Benchmark from "+B.n+" starter(s) in "+esc(egL)+", latest result each, with any manual overrides."+(B.n<8?" Thin sample: adjust by hand if needed.":"")}
+  if(S.cmp==="pos"){var rows=latestByAthlete(function(r){return inAny(r,eg)&&r.gender===gender});series.push({name:"Position average ("+egL+", n="+rows.length+")",vals:pctRec(avgFor(rows),base),color:TT.a,dash:1,fill:hexA(TT.a,.15)});note="All athletes in the group, latest result each."}
+  if(S.cmp==="team"){var all=latestByAthlete(function(r){return r.gender===gender});series.push({name:"Team average (n="+all.length+")",vals:pctRec(avgFor(all),base),color:TT.a,dash:1,fill:hexA(TT.a,.15)});note="Everyone of the same gender in the data."}
+  var cols=[mixHex(TT.m,"w",.6),mixHex(TT.m,"w",.35),mixHex(TT.m,"w",.12)];
+  if(S.cmp==="growth"){var byY={};mine.forEach(function(r){byY[yr(r.date)]=r});var ys=Object.keys(byY).sort();
+    ys.slice(0,-1).forEach(function(y,i){series.push({name:y,vals:pctRec(byY[y],base),color:cols[i%3],w:1.5,dash:1})});note="Latest result in each year, drawn against the benchmark."}
+  series.push({name:cur.name+" ("+yr(cur.date)+")",vals:curP,color:TT.m,fill:hexA(TT.m,.30),w:2.5});
+  var pt=points(cur,base),ti=tier(pt.p),tn=["Spike","Six Point","Eight Point","Ten Point"];
+  var tiers='<div class="tier">'+tn.map(function(n,i){return '<div class="'+(i===ti?"on":"")+'">'+n+'<br>'+["1-3","4-6","7-"+NT,""+(NT+1)][i]+'</div>'}).join("")+'</div>';
+  var diffs=TESTS.map(function(t,i){return{t:t,p:curP[i]}}).filter(function(x){return x.p!=null});
+  var great=diffs.slice().sort(function(a,b){return b.p-a.p}).filter(function(x){return x.p>=100}).slice(0,3);
+  var need=diffs.slice().sort(function(a,b){return a.p-b.p}).filter(function(x){return x.p<100}).slice(0,3);
+  function gapTxt(x){var t=x.t,b=base[t.k],v=cur[t.k];return t.low?esc(t.label)+": "+v+t.unit+", target "+(+b.toFixed(2))+t.unit+" ("+(+(v-b).toFixed(2))+t.unit+" to drop)":esc(t.label)+": "+v+(t.unit?" "+t.unit:"")+", needs about +"+(+(b-v).toFixed(b<10?2:1))+" to reach "+(+b.toFixed(b<10?2:1))}
+  var bwRows=latestByAthlete(function(r){return r.starter&&inAny(r,eg)&&r.gender===gender&&r.bw!=null}).map(function(r){return r.bw}).sort(function(a,b){return a-b});
+  var bwTxt="No starter bodyweights in the data yet.";
+  if(bwRows.length>=3){var lo=bwRows[Math.floor((bwRows.length-1)*.25)],hi=bwRows[Math.ceil((bwRows.length-1)*.75)];
+    bwTxt="Current: "+(cur.bw!=null?cur.bw+" lb":"not entered")+"<br>Starter range (middle half, n="+bwRows.length+"): "+lo+" to "+hi+" lb"+(cur.bw!=null?"<br>"+(cur.bw<lo?(lo-cur.bw).toFixed(0)+" lb under the low end":cur.bw>hi?(cur.bw-hi).toFixed(0)+" lb over the high end":"inside the range"):"")}
+  return sel+tb+gb+'<div class="grid"><div class="card">'+radar(series)+'<p class="note">'+note+'</p>'+(noGroup?'<p class="bad">This athlete has no group yet. Import the roster so positions assign a group.</p>':(fallback?'<p class="bad">No starters flagged for this group yet, so 100% = position average.</p>':''))+'</div><div>'+
+   '<div class="pts"><div><div class="sub">POINT COUNT</div><div class="big">'+(ti>=0?tn[ti]:"No points yet")+'</div><div class="sub">'+pt.p+' of '+(NT+1)+' points: '+pt.tp+' of '+NT+' tests at benchmark'+(pt.tt<NT?" ("+(NT-pt.tt)+" missing)":"")+'<br>Attendance: '+(pt.attKnown?pt.attPct+"%"+pt.attNote+" (goal "+S.goal+"%) "+(pt.attMet?"+1 point":"no point"):"not entered")+(pt.tp===NT&&!pt.attMet?'<br><b style="color:var(--gold)">All '+NT+' tests hit, but Ten Point needs the attendance goal.</b>':'')+'</div></div>'+tiers+'</div><br>'+
+   '<div class="tile"><h3>Where he\'s great</h3>'+(great.length?great.map(function(x){return '<p>'+esc(x.t.label)+': '+(x.p-100).toFixed(0)+'% past benchmark</p>'}).join(""):'<p class="note">Nothing at benchmark yet.</p>')+'</div>'+
+   '<div class="tile" style="border-color:var(--red)"><h3>Where he needs to improve</h3>'+(need.length?need.map(function(x){return '<p>'+gapTxt(x)+'</p>'}).join(""):'<p class="note">Nothing below benchmark.</p>')+'</div>'+
+   '<div class="tile" style="border-color:var(--gold)"><h3>Bodyweight vs. starters (coach view)</h3><p>'+bwTxt+'</p></div></div></div>';
+}
+
+/* ---------- attendance log: present or absent only ---------- */
+function attIndex(){
+  if(S._ai)return S._ai;var ix={};
+  Object.keys(S.log).forEach(function(d){var m=S.log[d];Object.keys(m).forEach(function(nm){var k=nkey(nm);k=S.alias[k]||k;var o=ix[k]=ix[k]||{p:0,t:0,l:0};o.t++;if(m[nm])o.p++;var x=S.logx[d]&&S.logx[d].people&&S.logx[d].people[nm];if(x&&x.l&&m[nm])o.l++})});
+  return S._ai=ix}
+function attInfo(rec){var k=nkey(rec.name);k=S.alias[k]||k;var ro=rosterFor(rec.name);if(ro)k=nkey(ro.name);var o=attIndex()[k]||attIndex()[nkey(rec.name)];
+  return o&&o.t?{p:o.p,t:o.t,l:o.l||0,pct:Math.round(o.p/o.t*1000)/10}:null}
+function peopleList(grp){
+  var src=S.roster.length?S.roster.map(function(r){var g=posGroups(r.pos);return{name:r.name,gs:g,group:g.join("/")||"None"}}):athletes().map(function(r){var g=(r.groups&&r.groups.length?r.groups:[r.group]).filter(function(x){return x!=="None"});return{name:r.name,gs:g,group:g.join("/")||"None"}});
+  return src.filter(function(x){return!grp||grp==="All"||(grp==="None"?!x.gs.length:x.gs.indexOf(grp)>-1)}).sort(function(a,b){return a.name<b.name?-1:1})}
+function loadRoll(date,grp){var list=peopleList(grp),saved=S.log[date]||{},marks={},late={},notes={},ex=(S.logx[date]&&S.logx[date].people)||{};
+  list.forEach(function(x){marks[x.name]=saved[x.name]!=null?saved[x.name]:1;var e=ex[x.name];if(e){if(e.l)late[x.name]=1;if(e.n)notes[x.name]=e.n}});
+  S.roll={date:date,grp:grp,list:list,marks:marks,late:late,notes:notes,open:{},dayNote:(S.logx[date]&&S.logx[date].day)||"",existing:!!S.log[date]}}
+function vAtt(){
+  if(!S.roll)loadRoll(today(),"All");
+  var R=S.roll,np=R.list.length,pres=R.list.filter(function(x){return R.marks[x.name]}).length;
+  if(!np&&!Object.keys(S.log).length)return '<div class="card">No people to list yet. Import the roster or add results first.</div>';
+  var absn=R.list.filter(function(x){return!R.marks[x.name]}).length,latn=R.list.filter(function(x){return R.marks[x.name]&&R.late[x.name]}).length;
+  var h='<div class="card"><h3 style="margin-top:0">Take attendance</h3><p class="note">Everyone is present unless you mark them. Late counts as present. Notes never change the percentage.</p><div class="row"><label>Date<input type="date" id="rollDate" value="'+esc(R.date)+'"></label><label>Group<select id="rollGrp">'+["All"].concat(REAL,["None"]).map(function(g){return '<option'+(g===R.grp?" selected":"")+'>'+g+'</option>'}).join("")+'</select></label>'+
+   '<button class="btn" id="allPres">Reset all to present</button></div>'+
+   '<p>'+(np-absn)+' present ('+latn+' late), '+absn+' absent, of '+np+(R.existing?' <span class="note">(this date is already saved; saving again replaces it for these people)</span>':'')+'</p>'+
+   '<div class="scroll"><table><tr><th style="width:34%">Name</th><th style="width:150px">Late / Absent</th><th>Notes</th></tr>'+
+   R.list.map(function(x,i){var on=R.marks[x.name],lt=on&&R.late[x.name],nt=R.notes[x.name]||"";
+     return '<tr style="'+(on?(lt?'background:#FBF1DD':''):'background:#F8E3E2')+'"><td><b>'+esc(x.name)+'</b> <span class="note">'+esc(x.group==="None"?"":x.group)+'</span></td><td>'+
+      '<button class="btn" data-late="'+i+'" style="padding:3px 10px;'+(lt?'background:var(--gold);color:var(--g);border-color:var(--gold)':'')+'">Late</button> '+
+      '<button class="btn" data-abs="'+i+'" style="padding:3px 10px;'+(on?'':'background:#C0504D;color:#fff;border-color:#C0504D')+'">Absent</button></td>'+
+      '<td><input data-nt="'+i+'" placeholder="Note" value="'+esc(nt)+'" style="width:100%;min-width:0"></td></tr>'}).join("")+'</table></div>'+
+   '<label style="margin-top:10px">Notes for the day<textarea id="dayNote" rows="2" style="font:inherit;padding:6px;border:1px solid #bbb;border-radius:5px">'+esc(R.dayNote)+'</textarea></label>'+
+   '<p><button class="btn pri" id="saveRoll">Save '+esc(R.date)+'</button>'+(R.existing?' <button class="btn warn" id="delRoll">Delete this day</button>':'')+'</p></div>';
+  var ix=attIndex(),days=Object.keys(S.log).length,rows=athletes().map(function(a){var i=attInfo(a);return{n:a.name,g:gl(a),i:i}}).filter(function(x){return x.i}).sort(function(a,b){return a.i.pct-b.i.pct});
+  h+='<div class="card scroll"><h3 style="margin-top:0">Attendance so far ('+days+' day'+(days===1?"":"s")+' logged, goal '+S.goal+'%)</h3>'+
+   (rows.length?'<table><tr><th>Name</th><th>Group</th><th>Days</th><th>Present</th><th>Late</th><th>%</th><th>Goal</th></tr>'+rows.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+esc(x.g)+'</td><td>'+x.i.t+'</td><td>'+x.i.p+'</td><td>'+(x.i.l||'')+'</td><td>'+x.i.pct+'</td><td class="'+(x.i.pct>=S.goal?"ok":"bad")+'">'+(x.i.pct>=S.goal?"met":"not met")+'</td></tr>'}).join("")+'</table>':'<p class="note">Nothing yet. Save a day above. Only people who also have test results appear here.</p>')+'</div>';
+  return h}
+function vEntry(){
+  var e=S.edit||{id:"",name:"",group:GROUPS[0],gender:"M",grade:"",date:today(),starter:false,bw:""};
+  TESTS.forEach(function(t){if(e[t.k]==null)e[t.k]=""});
+  var f='<div class="card"><h3 style="margin-top:0">'+(S.edit&&S.edit.id?"Edit result":"Add a result")+'</h3><form id="frm"><div class="row">'+
+   '<label>Name<input name="name" required value="'+esc(e.name)+'" list="names"></label><datalist id="names">'+athletes().map(function(a){return '<option value="'+esc(a.name)+'">'}).join("")+'</datalist>'+
+   '<label>Group<select name="group">'+GROUPS.map(function(g){return '<option'+(g===e.group?" selected":"")+'>'+g+'</option>'}).join("")+'</select></label>'+
+   '<label>Grade<input name="grade" size="3" value="'+esc(e.grade)+'"></label><label>Test date<input type="date" name="date" value="'+esc(e.date)+'"></label>'+
+   '<label>Bodyweight (lb)<input name="bw" inputmode="decimal" value="'+esc(e.bw)+'"></label><label>Attendance % (only if not using the log)<input name="att" inputmode="decimal" value="'+esc(e.att==null?"":e.att)+'"></label><label>Starter?<input type="checkbox" name="starter"'+(e.starter?" checked":"")+'></label></div><div class="row" style="margin-top:8px">'+
+   TESTS.map(function(t){return '<label>'+esc(t.label)+(t.unit?" ("+t.unit+")":"")+'<input name="'+t.k+'" inputmode="decimal" value="'+esc(e[t.k])+'"></label>'}).join("")+
+   '</div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">'+(S.edit&&S.edit.id?"Save changes":"Add result")+'</button>'+(S.edit?'<button class="btn" type="button" id="cancelEdit">Cancel</button>':"")+'</div></form></div>';
+  var rows=S.recs.slice().sort(function(a,b){return a.date<b.date?1:-1});
+  var t='<div class="card scroll"><table><tr><th>Date</th><th>Name</th><th>Grp</th><th>Gr</th><th>St</th><th>BW</th><th>Att %</th>'+TESTS.map(function(t){return '<th>'+esc(t.label)+'</th>'}).join("")+'<th></th></tr>'+
+   rows.map(function(r){return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.grade)+'</td><td>'+(r.starter?"Y":"")+'</td><td>'+esc(r.bw==null?"":r.bw)+'</td><td>'+esc(r.att==null?"":r.att)+'</td>'+TESTS.map(function(t){return '<td>'+esc(r[t.k]==null?"":r[t.k])+'</td>'}).join("")+'<td><button class="btn" data-edit="'+r.id+'">Edit</button> <button class="btn warn" data-del="'+r.id+'">Delete</button></td></tr>'}).join("")+'</table>'+(rows.length?"":'<p class="note">No results yet.</p>')+'</div>';
+  return f+t;
+}
+function guess(h,kind){var FL=kind==="roster"?RFIELDS:FIELDS,SY=kind==="roster"?RSYN:SYN;var n=String(h||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(),best=null;
+  FL.forEach(function(f){SY[f].forEach(function(s){if(n===s)best=best||f})});
+  if(!best)FL.forEach(function(f){SY[f].forEach(function(s){if(s.length>3&&n.indexOf(s)>-1)best=best||f})});return best==='gender'?null:best}
+function vImport(){
+  var h='<div class="card"><h3 style="margin-top:0">1. Roster (positions and groups)</h3><p class="note">Name plus position. Groups are assigned from the position, and test results are matched to the roster by name. Importing a roster replaces the old roster.</p><input type="file" id="fileR" accept=".csv,.xlsx,.xls"> <span class="note">'+(S.roster.length?S.roster.length+' on the roster':'No roster yet')+'</span></div>'+
+   '<div class="card"><h3 style="margin-top:0">2. Test results</h3><p class="note">Nothing is uploaded anywhere: files are read in this browser. Group defaults to None and is filled in from the roster. Rows with the same name and date replace the older entry.</p><input type="file" id="file" accept=".csv,.xlsx,.xls"></div>';
+  var im=S.imp;if(!im)return h+vMatch();
+  if(im.err)return h+'<div class="card bad">'+esc(im.err)+'</div>'+vMatch();
+  var ro=im.kind==="roster",FL=ro?RFIELDS:FIELDS;
+  var opts='<option value="">(skip)</option>'+FL.filter(function(f){return f!=="gender"}).map(function(f){return '<option value="'+f+'">'+f+'</option>'}).join("");
+  var map='<div class="card"><h3 style="margin-top:0">Match columns: '+(ro?"roster":"test results")+' ('+im.rows.length+' rows in "'+esc(im.fname)+'")</h3><div class="row">'+im.head.map(function(c,i){return '<label>'+esc(c||"(blank)")+'<select data-col="'+i+'">'+opts.replace('value="'+(im.map[i]||"__")+'"','value="'+im.map[i]+'" selected')+'</select></label>'}).join("")+'</div>'+
+   (ro?'':'<div class="row" style="margin-top:8px"><label>Default group (if no group column)<select id="dGrp">'+GROUPS.map(function(g){return '<option'+(g===im.dGrp?" selected":"")+'>'+g+'</option>'}).join("")+'</select></label><label>Default date<input type="date" id="dDate" value="'+esc(im.dDate)+'"></label></div>')+'</div>';
+  var pv;
+  if(ro){var br=buildRoster(im),un={};br.ok.forEach(function(r){if(r.group==="None")un[r.pos||"(blank)"]=1});
+    pv='<div class="card scroll"><b>Preview (first 8 of '+br.ok.length+' roster rows; '+br.skipped+' skipped for missing name)</b><table><tr><th>Name</th><th>Position</th><th>Group</th><th>Grade</th></tr>'+
+     br.ok.slice(0,8).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.pos)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.grade)+'</td></tr>'}).join("")+'</table>'+
+     (Object.keys(un).length?'<p class="bad">Positions with no group yet: '+esc(Object.keys(un).join(", "))+'. You can assign them after importing.</p>':"")+
+     '<p><button class="btn pri" id="doImp"'+(br.ok.length?"":" disabled")+'>Import roster ('+br.ok.length+')</button> <button class="btn" id="cancelImp">Cancel</button></p></div>'}
+  else{var built=buildImport(im);
+    pv='<div class="card scroll"><b>Preview (first 8 of '+built.ok.length+' usable rows; '+built.skipped+' skipped for missing name)</b><table><tr><th>Name</th><th>Grp</th><th>Date</th>'+FIELDS.slice(7).map(function(f){return '<th>'+esc(f)+'</th>'}).join("")+'</tr>'+
+     built.ok.slice(0,8).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.date)+'</td>'+FIELDS.slice(7).map(function(f){return '<td>'+esc(r[f]==null?"":r[f])+'</td>'}).join("")+'</tr>'}).join("")+'</table>'+
+     (built.bad.length?'<p class="bad">'+built.bad.length+' cell(s) were not numbers and were left blank, e.g. '+esc(built.bad.slice(0,3).join("; "))+'</p>':"")+
+     '<p><button class="btn pri" id="doImp"'+(built.ok.length?"":" disabled")+'>Import '+built.ok.length+' rows</button> <button class="btn" id="cancelImp">Cancel</button></p></div>'}
+  return h+map+pv+vMatch();
+}
+/* ---- roster matching ---- */
+function nparts(n){var s=String(n||"").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,"").replace(/[^a-z, ]/g," ").replace(/\s+/g," ").trim(),first,last;
+  if(s.indexOf(",")>-1){var q=s.split(",");last=q[0].trim();first=(q[1]||"").trim().split(" ")[0]||""}else{var w=s.split(" ");first=w[0]||"";last=w.slice(1).join(" ")}
+  return{last:last.replace(/ /g,""),first:first.replace(/ /g,"")}}
+function nkey(n){var p=nparts(n);return p.last+"|"+p.first}
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++){m[i]=[i]}for(j=1;j<=b.length;j++)m[0][j]=j;
+  for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function rosterIndex(){var ix={};S.roster.forEach(function(r){ix[nkey(r.name)]=r});return ix}
+function rosterFor(name,ix){ix=ix||rosterIndex();var k=nkey(name);if(ix[k])return ix[k];var al=S.alias[k];return al&&ix[al]?ix[al]:null}
+function candidate(name,ix){var p=nparts(name),best=null,bs=99;
+  S.roster.forEach(function(r){var q0=nparts(r.name);[q0,{last:q0.first,first:q0.last}].forEach(function(q,o){var d=lev(p.last,q.last);if(d>1)return;
+    var f=(p.first&&q.first&&(p.first.indexOf(q.first)===0||q.first.indexOf(p.first)===0))?0:lev(p.first,q.first);
+    if(f>2)return;var sc=d*2+f+o;if(sc<bs){bs=sc;best=r}})});return best}
+function posKnown(k){return S.posmap[k]||POS2G[k]||null}
+function posTokens(pos){var out=[];String(pos==null?"":pos).toUpperCase().split(/[\/,;&+\-\s]+/).forEach(function(ch){ch=ch.replace(/[^A-Z]/g,"");if(!ch)return;
+  if(posKnown(ch)){out.push(ch);return}
+  var i=0,tmp=[],ok=true;while(i<ch.length){var hit=null;for(var l=Math.min(4,ch.length-i);l>=1;l--){var c=ch.substr(i,l);if(posKnown(c)){hit=c;break}}if(!hit){ok=false;break}tmp.push(hit);i+=hit.length}
+  if(ok&&tmp.length)out=out.concat(tmp);else out.push(ch)});return out}
+function posGroups(pos){var g=[];posTokens(pos).forEach(function(t){var x=posKnown(t);if(x&&g.indexOf(x)<0)g.push(x)});return g}
+function posGroup(pos){return posGroups(pos)[0]||"None"}
+function buildRoster(im){var ok=[],skipped=0;
+  im.rows.forEach(function(row){var r={name:"",pos:"",gender:"",grade:"",starter:false};
+    im.head.forEach(function(c,i){var f=im.map[i],v=row[i];if(!f)return;
+      if(f==="name")r.name=String(v==null?"":v).trim();else if(f==="pos")r.pos=String(v==null?"":v).trim();
+      else if(f==="gender")r.gender="M";else if(f==="grade")r.grade=String(v==null?"":v).trim();
+      else if(f==="starter")r.starter=/^(y|yes|true|1|x|s)/i.test(String(v==null?"":v).trim())});
+    if(!r.name){skipped++;return}r.group=posGroup(r.pos);ok.push(r)});return{ok:ok,skipped:skipped}}
+function applyRoster(){var ix=rosterIndex(),n=0,seen={};
+  S.recs.forEach(function(r){var ro=rosterFor(r.name,ix);if(!ro)return;
+    if(r.group==="None"||r.auto){var gg2=posGroups(ro.pos);r.group=gg2[0]||"None";r.groups=gg2;r.auto=true}
+    r.gender="M"
+    if(ro.grade&&(!r.grade||r.auto))r.grade=ro.grade;
+    if(ro.starter)r.starter=true;
+    if(!seen[r.name+"|"+r.gender]){seen[r.name+"|"+r.gender]=1;n++}});return n}
+function vMatch(){
+  if(!S.roster.length)return '';
+  var ix=rosterIndex(),names={};S.recs.forEach(function(r){names[r.name]=1});
+  var un=Object.keys(names).filter(function(n){return!rosterFor(n,ix)}).sort();
+  var inRes={};Object.keys(names).forEach(function(n){var r=rosterFor(n,ix);if(r)inRes[nkey(r.name)]=1});
+  var noRes=S.roster.filter(function(r){return!inRes[nkey(r.name)]}).length;
+  var unpos={};S.roster.forEach(function(r){var tk=posTokens(r.pos);if(!tk.length){if(String(r.pos||"").trim()==="")unpos["(blank)"]=1;return}tk.forEach(function(t){if(!posKnown(t))unpos[t]=1})});
+  var h='<div class="card"><h3 style="margin-top:0">Roster matching</h3><p>'+S.roster.length+' on roster. '+(Object.keys(names).length-un.length)+' of '+Object.keys(names).length+' people with results matched. '+noRes+' roster names have no results yet.</p>';
+  var up=Object.keys(unpos).filter(function(k){return k!=="(blank)"});
+  if(up.length)h+='<p><b>Positions with no group:</b> '+up.map(function(k){return esc(k)+' <select data-pm="'+esc(k)+'"><option value="">choose</option>'+REAL.map(function(g){return '<option>'+g+'</option>'}).join("")+'</select>'}).join(" &nbsp; ")+'</p>';
+  if(Object.keys(unpos).length&&unpos["(blank)"])h+='<p class="bad">Some roster rows have a blank position.</p>';
+  if(un.length){h+='<p><b>Results with no exact roster match ('+un.length+'):</b> confirm the close ones.</p><table><tr><th>Name in results</th><th>Closest roster name</th><th></th></tr>'+un.slice(0,40).map(function(n){var c=candidate(n,ix);
+    return '<tr><td>'+esc(n)+'</td><td>'+(c?esc(c.name)+" ("+esc(c.pos||"?")+")":'<span class="note">no close match</span>')+'</td><td>'+(c?'<button class="btn" data-alias="'+esc(nkey(n))+'" data-to="'+esc(nkey(c.name))+'">Same person</button>':"")+'</td></tr>'}).join("")+'</table>'+(un.length>40?'<p class="note">Showing 40 of '+un.length+'.</p>':"")}
+  else h+='<p class="ok">Every person with results is on the roster.</p>';
+  return h+'</div>';
+}
+function normDate(v,def){
+  if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
+  if(typeof v==="number"&&v>20000&&v<80000)return new Date(Math.round((v-25569)*86400000)).toISOString().slice(0,10);
+  var s=String(v==null?"":v).trim();if(!s)return def;var d=new Date(s);if(!isNaN(d))return d.toISOString().slice(0,10);
+  var y=s.match(/^(\d{4})$/);return y?y[1]+"-08-01":def;
+}
+function buildImport(im){
+  var ok=[],bad=[],skipped=0;
+  im.rows.forEach(function(row,ri){
+    var r={id:uid(),name:"",group:im.dGrp,gender:im.dGen,grade:"",date:im.dDate,starter:false,bw:null};
+    im.head.forEach(function(c,i){var f=im.map[i];if(!f)return;var v=row[i];
+      if(f==="name")r.name=String(v==null?"":v).trim();
+      else if(f==="group"){var gg=posGroups(v);r.group=gg[0]||"None";r.groups=gg}
+      else if(f==="gender"){r.gender="M"}
+      else if(f==="grade")r.grade=String(v==null?"":v).trim();
+      else if(f==="date")r.date=normDate(v,im.dDate);
+      else if(f==="starter")r.starter=/^(y|yes|true|1|x|s)/i.test(String(v==null?"":v).trim());
+      else{var n=num(v);if(v!==""&&v!=null&&n==null)bad.push("row "+(ri+2)+" "+f+"='"+v+"'");r[f]=n}});
+    if(!r.name){skipped++;return}ok.push(r)});
+  return{ok:ok,bad:bad,skipped:skipped};
+}
+function vRoster(){
+  var q=(S.rq||"").toLowerCase(),rows=S.roster.map(function(r,i){return{r:r,i:i}}).filter(function(x){return!q||x.r.name.toLowerCase().indexOf(q)>-1});
+  var gs=function(v){return '<option value=""'+(!v?" selected":"")+'>not set</option><option'+(v==="M"?" selected":"")+'>M</option><option'+(v==="F"?" selected":"")+'>F</option>'};
+  var h='<div class="card"><h3 style="margin-top:0">Roster</h3><p class="note">Edit any name, position or grade here. Positions can be combined (TE/DE or TEDE); the first one sets the main group.  Results stay matched when you rename someone.</p>'+
+   '<div class="row"><label>Name<input id="rnName" placeholder="Last, First"></label><label>Position<input id="rnPos" placeholder="e.g. WR or TE/DE" size="10"></label><label>Grade<input id="rnGr" size="4"></label><button class="btn pri" id="rAdd">Add athlete</button></div></div>';
+  h+='<div class="card scroll"><div class="row" style="margin-bottom:8px"><label>Search<input id="rq" value="'+esc(S.rq||"")+'" placeholder="type a name"></label><span class="note">'+S.roster.length+' on the roster'+(q?', showing '+rows.length:'')+'</span></div>';
+  if(!S.roster.length)return h+'<p class="note">No roster yet. Import one on the Import tab or add athletes above.</p></div>';
+  h+='<table><tr><th>Name</th><th>Position</th><th>Group(s)</th><th>Grade</th><th>Starter</th><th></th></tr>'+rows.map(function(x){var r=x.r,g=posGroups(r.pos);
+   return '<tr><td><input data-rf="name" data-ri="'+x.i+'" value="'+esc(r.name)+'" size="22"></td><td><input data-rf="pos" data-ri="'+x.i+'" value="'+esc(r.pos)+'" size="8"></td><td class="note">'+(g.length?esc(g.join(" + ")):'<span class="bad">None</span>')+'</td><td><input data-rf="grade" data-ri="'+x.i+'" value="'+esc(r.grade||"")+'" size="4"></td><td><input type="checkbox" data-rf="starter" data-ri="'+x.i+'"'+(r.starter?" checked":"")+'></td><td><button class="btn warn" data-rdel="'+x.i+'">Remove</button></td></tr>'}).join("")+'</table></div>';
+  return h}
+function vTheme(){var T=themeNow(),k=S.theme.k;
+  return '<div class="card"><h3 style="margin-top:0">Colors</h3><p class="note">Deer Creek\'s district colors are blue, white and black. Pick a look, or choose your own two colors.</p><div class="row">'+
+   Object.keys(THEMES).map(function(id){var t=THEMES[id];return '<button class="btn'+(k===id?' pri':'')+'" data-theme="'+id+'"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+t.m+';border:1px solid #888;vertical-align:-1px"></span> <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+t.a+';border:1px solid #888;vertical-align:-1px"></span> '+esc(t.n)+'</button>'}).join("")+'</div>'+
+   '<div class="row" style="margin-top:10px"><label>Main color<input type="color" id="thM" value="'+T.m+'"></label><label>Accent color<input type="color" id="thA" value="'+T.a+'"></label><span class="note">'+(k==="custom"?"Custom colors in use.":"Changing either color switches to custom.")+'</span></div></div>';}
+function vData(){
+  var g=vTheme()+'<div class="card"><h3 style="margin-top:0">Save and keep your data</h3><p>'+esc(S.saved||"Autosaves in this browser after every change.")+'</p>'+
+   '<p class="note">Browser storage can be wiped by clearing site data or switching devices. Download a backup after each testing day. Cloud sync (the suite\'s passcode-protected storage) is not connected in this prototype.</p>'+
+   '<div class="row"><button class="btn pri" id="bkp">Download backup (.json)</button><button class="btn" id="csvx">Export all results (.csv)</button><label>Restore backup<input type="file" id="rst" accept=".json"></label></div></div>';
+  var s='<div class="card"><h3 style="margin-top:0">Attendance goal</h3><label>Attendance % needed for the attendance point<input id="attGoal" inputmode="decimal" value="'+S.goal+'"></label><p class="note">Attendance is the 10th point. Ten Point means all 10, so nobody reaches it without meeting this goal.</p></div><div class="card"><h3 style="margin-top:0">Benchmarks by group</h3><p class="note">Default = median of the latest result for each athlete flagged Starter. Type a number to override; clear it to go back to the data.</p><div class="scroll"><table><tr><th>Group</th><th>Starters</th>'+TESTS.map(function(t){return '<th>'+esc(t.label)+'</th>'}).join("")+'</tr>';
+  REAL.forEach(function(gr){["M"].forEach(function(ge){var B=benchmark(gr,ge),o=S.over[gk(gr,ge)]||{};
+    s+='<tr><td>'+gr+'</td><td>'+B.n+'</td>'+TESTS.map(function(t){var auto=median(latestByAthlete(function(r){return r.starter&&inG(r,gr)&&r.gender===ge}).map(function(r){return r[t.k]}));
+      return '<td><input style="min-width:0;width:64px" data-ov="'+esc(gk(gr,ge))+'" data-t="'+t.k+'" value="'+(o[t.k]!=null?o[t.k]:"")+'" placeholder="'+(auto==null?"":+auto.toFixed(2))+'"></td>'}).join("")+'</tr>'})});
+  s+='</table></div></div>';
+  var d='<div class="card"><h3 style="margin-top:0">Sample data</h3><p class="note">Loads made-up athletes to try the screens. Never mix with real data.</p><button class="btn" id="smp">Load fake sample data</button> <button class="btn warn" id="clrR">Clear roster only</button> <button class="btn warn" id="clrT">Clear test results only</button> <button class="btn warn" id="clr">Delete everything on this device</button></div>';
+  return g+s+d;
+}
+
+/* ---------- events ---------- */
+function download(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function csvCell(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function parseCSV(t){var rows=[],r=[],c="",q=false;t=t.replace(/^﻿/,"");
+  for(var i=0;i<t.length;i++){var ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}else c+=ch}
+  if(c!==""||r.length){r.push(c);rows.push(r)}return rows.filter(function(x){return x.some(function(y){return String(y).trim()!==""})})}
+function autoRoster(rows,fname){
+  var best=0,bs=-1;
+  for(var i=0;i<Math.min(rows.length,15);i++){var sc=0;rows[i].forEach(function(h){var n=String(h||"").toLowerCase();if(guess(h,"roster")||/first|last|pos|jersey|#/.test(n))sc++});if(sc>bs){bs=sc;best=i}}
+  var head=rows[best].map(function(h){return String(h==null?"":h).trim()}),data=rows.slice(best+1),map=[],used={},fi=-1,li=-1;
+  head.forEach(function(h,i){var n=h.toLowerCase();
+    if(/(^|[^a-z])first( |$)|^first/.test(n)&&/name|^first/.test(n)&&fi<0)fi=i;
+    else if(/last|surname/.test(n)&&li<0)li=i;
+    var g=guess(h,"roster");if(!g&&/pos/.test(n))g="pos";
+    if(g&&!used[g]&&!(g==="name"&&(i===fi||i===li))){map[i]=g;used[g]=1}else map[i]=""});
+  function col(i){return data.map(function(r){return String(r[i]==null?"":r[i]).trim()}).filter(Boolean)}
+  if(!used.pos){var bi=-1,bp=0;head.forEach(function(h,i){var c=col(i);if(!c.length||map[i])return;var hit=c.filter(function(v){return POS2G[v.toUpperCase().replace(/[^A-Z]/g,"")]}).length/c.length;if(hit>bp){bp=hit;bi=i}});if(bp>=.5){map[bi]="pos";used.pos=1}}
+  var nameFn=null;
+  if(used.name){var ni=map.indexOf("name");nameFn=function(r){return String(r[ni]==null?"":r[ni]).trim()}}
+  else if(fi>-1&&li>-1){nameFn=function(r){var a=String(r[fi]==null?"":r[fi]).trim(),b=String(r[li]==null?"":r[li]).trim();return a&&b?b+", "+a:a||b}}
+  else{var bn=-1,bsx=0;head.forEach(function(h,i){var c=col(i);if(!c.length||map[i])return;var hit=c.filter(function(v){return /^[A-Za-z'.\- ]+,\s*[A-Za-z'.\- ]+$/.test(v)||/^[A-Za-z'.\-]+( [A-Za-z'.\-]+)+$/.test(v)}).length/c.length;if(hit>bsx){bsx=hit;bn=i}});if(bsx>=.6){nameFn=function(r){return String(r[bn]==null?"":r[bn]).trim()}}}
+  if(!nameFn)return false;
+  var ro=[],sk=0;
+  data.forEach(function(row){var r={name:nameFn(row),pos:"",gender:"",grade:"",starter:false};
+    head.forEach(function(c,i){var f=map[i],v=row[i];if(!f||f==="name")return;v=String(v==null?"":v).trim();
+      if(f==="pos")r.pos=v;else if(f==="gender")r.gender="M";else if(f==="grade")r.grade=v;else if(f==="starter")r.starter=/^(y|yes|true|1|x|s)/i.test(v)});
+    if(!r.name){sk++;return}r.group=posGroup(r.pos);ro.push(r)});
+  if(!ro.length)return false;
+  S.roster=ro;var mm=applyRoster();save();var noPos=ro.filter(function(r){return r.group==="None"}).length;
+  S.msg="Roster imported: "+ro.length+" athletes from "+fname+". "+mm+" people with results matched and got groups."+(noPos?" "+noPos+" have no group yet (no position or an unknown one), see below.":"");S.imp=null;render();return true}
+function startImport(rows,fname,kind){
+  if(rows.length<2){S.imp={err:"That file has no data rows."};return render()}
+  if(kind==="roster"&&autoRoster(rows,fname))return;
+  var head=rows[0].map(function(h){return String(h==null?"":h)}),map=[],used={};
+  head.forEach(function(h,i){var g=guess(h,kind);if(g&&!used[g]){map[i]=g;used[g]=1}else map[i]=""});
+  S.imp={kind:kind||"results",fname:fname,head:head,rows:rows.slice(1),map:map,dGrp:"None",dGen:"M",dDate:today()};
+  render()}
+function loadScript(src,cb){var s=document.createElement("script");s.src=src;s.onload=function(){cb(true)};s.onerror=function(){cb(false)};document.head.appendChild(s)}
+function sample(){
+  var first=["Aiden","Ben","Cade","Dane","Eli","Finn","Gage","Hank","Ivan","Jace","Kyle","Luke","Mack","Nash","Owen","Pete","Reid","Seth","Tate","Vic","Wade","Zane","Brock","Colt"];
+  var out=[],seed=7;function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  var L={bench:255,squat:360,clean:240,forty:5.1,vert:26,broad:100,fly10:1.25,static10:2.05,rsi:1.5,bw:250},B={bench:225,squat:330,clean:215,forty:4.85,vert:29,broad:108,fly10:1.12,static10:1.95,rsi:1.9,bw:195},W={bench:190,squat:280,clean:190,forty:4.7,vert:31,broad:112,fly10:1.05,static10:1.85,rsi:2.1,bw:180};
+  var plist=["QB","RB","WR","TE","OL","DL","LB","CB","S"],spec={OL:L,DL:L,RB:B,LB:B,TE:B,WR:W,CB:W,S:W,QB:W};
+  for(var i=0;i<24;i++){var gr=plist[i%9],sp=spec[gr],nm=first[i]+" Sample";
+    [2024,2025,2026].forEach(function(y,yi){var f=0.88+yi*0.06+rnd()*0.08,r={id:uid(),name:nm,group:gr,groups:i===5?["TE","LB"]:[gr],gender:"M",grade:String(9+yi),date:y+"-12-01",starter:i%2===0&&yi>0,bw:Math.round(sp.bw*(0.9+yi*0.04+rnd()*0.04)),att:Math.round(82+rnd()*18)};
+      TESTS.forEach(function(t){var v=t.low?sp[t.k]/(f+(rnd()-.5)*.06):sp[t.k]*(f+(rnd()-.5)*.1);r[t.k]=t.k==="forty"||t.k==="fly10"||t.k==="static10"||t.k==="rsi"?+v.toFixed(2):Math.round(v)});out.push(r)})}
+  S.recs=out.concat(S.recs);save();S.msg="Loaded 72 fake results for 24 sample athletes.";S.view="dash";render()}
+
+document.addEventListener("click",function(e){
+  var t=e.target;if(t.dataset.v){S.view=t.dataset.v;if(S.view==="att")S.roll=null;return render()}
+  if(t.dataset.cmp){S.cmp=t.dataset.cmp;return render()}
+  if(t.dataset.edit){S.edit=S.recs.filter(function(r){return r.id===t.dataset.edit})[0];S.view="entry";return render()}
+  if(t.dataset.theme){S.theme={k:t.dataset.theme};applyTheme();save();return render()}
+  if(t.dataset.gp){S.gpick=S.gpick||{};S.gpick[S.sel]=t.dataset.gp;return render()}
+  if(t.id==="rAdd"){var nm=document.getElementById("rnName").value.trim();if(!nm){S.msg="Enter a name.";return render()}
+    var np=document.getElementById("rnPos").value.trim();S.roster.push({name:nm,pos:np,gender:"M",grade:document.getElementById("rnGr").value.trim(),starter:false,group:posGroup(np)});S.roster.sort(function(a,b){return a.name<b.name?-1:1});applyRoster();save();S.msg="Added "+nm+".";return render()}
+  if(t.dataset.rdel!=null){var ri=+t.dataset.rdel,rn=S.roster[ri]&&S.roster[ri].name;return ask("Remove "+rn+" from the roster? Their test results stay.",function(){S.roster.splice(ri,1);save()})}
+  if(t.id==="askNo"){S.ask=null;return render()}
+  if(t.id==="askYes"){var f=S.ask&&S.ask.fn;S.ask=null;if(f)f();return render()}
+  if(t.dataset.del){var did=t.dataset.del;return ask("Delete this result?",function(){S.recs=S.recs.filter(function(r){return r.id!==did});save()})}
+  if(t.id==="cancelEdit"){S.edit=null;return render()}
+  if(t.id==="cancelImp"){S.imp=null;return render()}
+  if(t.dataset.alias){S.alias[t.dataset.alias]=t.dataset.to;applyRoster();save();S.msg="Matched.";return render()}
+  if(t.id==="doImp"&&S.imp.kind==="roster"){var br=buildRoster(S.imp);S.roster=br.ok;var mm=applyRoster();save();S.msg="Roster imported: "+br.ok.length+" athletes. "+mm+" people with results matched and got groups.";S.imp=null;return render()}
+  if(t.id==="doImp"){var b=buildImport(S.imp),keys={};b.ok.forEach(function(r){keys[r.name+"|"+r.gender+"|"+r.date]=1});
+    S.recs=S.recs.filter(function(r){return!keys[r.name+"|"+r.gender+"|"+r.date]}).concat(b.ok);var mt=applyRoster();save();S.msg="Imported "+b.ok.length+" rows."+(S.roster.length?" "+mt+" people matched the roster.":" No roster yet, so groups are None.");S.imp=null;S.view=S.roster.length?"import":"dash";return render()}
+  if(t.id==="bkp"){download("strength-backup-"+today()+".json",JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme},null,1),"application/json");S.saved="Backup downloaded "+new Date().toLocaleTimeString();return render()}
+  if(t.id==="csvx"){var h=FIELDS.join(",")+"\n";download("strength-results-"+today()+".csv",h+S.recs.map(function(r){return FIELDS.map(function(f){return csvCell(f==="starter"?(r.starter?"Y":""):r[f])}).join(",")}).join("\n"),"text/csv");return}
+  if(t.dataset.tog!=null&&S.roll){var x=S.roll.list[+t.dataset.tog];S.roll.marks[x.name]=S.roll.marks[x.name]?0:1;return render()}
+  if(t.dataset.late!=null&&S.roll){var xl=S.roll.list[+t.dataset.late],isL=S.roll.marks[xl.name]&&S.roll.late[xl.name];S.roll.marks[xl.name]=1;S.roll.late[xl.name]=isL?0:1;return render()}
+  if(t.dataset.abs!=null&&S.roll){var xa=S.roll.list[+t.dataset.abs];if(S.roll.marks[xa.name]){S.roll.marks[xa.name]=0;S.roll.late[xa.name]=0}else S.roll.marks[xa.name]=1;return render()}
+  if(t.dataset.note!=null&&S.roll){var xn=S.roll.list[+t.dataset.note];S.roll.open[xn.name]=!S.roll.open[xn.name];return render()}
+  if(t.id==="allPres"){S.roll.list.forEach(function(x){S.roll.marks[x.name]=1;S.roll.late[x.name]=0});return render()}
+  if(t.id==="saveRoll"){var R=S.roll,day=S.log[R.date]=S.log[R.date]||{};R.list.forEach(function(x){day[x.name]=R.marks[x.name]?1:0});
+    var lx=S.logx[R.date]=S.logx[R.date]||{day:"",people:{}};lx.day=R.dayNote||"";
+    R.list.forEach(function(x){var late=R.marks[x.name]&&R.late[x.name]?1:0,n=(R.notes[x.name]||"").trim();if(late||n)lx.people[x.name]={l:late,n:n};else delete lx.people[x.name]});
+    if(!lx.day&&!Object.keys(lx.people).length)delete S.logx[R.date];save();S.msg="Saved attendance for "+R.date+": "+R.list.filter(function(x){return R.marks[x.name]}).length+" present of "+R.list.length+".";loadRoll(R.date,R.grp);return render()}
+  if(t.id==="delRoll"){var dd=S.roll.date,dg=S.roll.grp;return ask("Delete all attendance saved for "+dd+"?",function(){delete S.log[dd];delete S.logx[dd];save();S.msg="Deleted that day.";loadRoll(dd,dg)})}
+  if(t.id==="smp")return sample();
+  if(t.id==="clrR")return ask("Clear the roster and name matches? Test results stay.",function(){S.roster=[];S.alias={};S.posmap={};save();S.msg="Roster cleared."})
+  if(t.id==="clrT")return ask("Clear all test results? The roster stays.",function(){S.recs=[];S.over={};save();S.msg="Test results cleared."})
+  if(t.id==="clr")return ask("Delete ALL strength data on this device (roster, results, attendance)? Download a backup first.",function(){S.recs=[];S.over={};S.roster=[];S.alias={};S.posmap={};S.log={};S.logx={};save();S.msg="Deleted."})
+});
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="frm")return;e.preventDefault();var f=e.target.elements,id=S.edit&&S.edit.id,r={id:id||uid(),name:f.name.value.trim(),group:f.group.value,gender:"M",grade:f.grade.value.trim(),date:f.date.value||today(),starter:f.starter.checked,bw:num(f.bw.value),att:num(f.att.value)};
+  var any=false;TESTS.forEach(function(t){r[t.k]=num(f[t.k].value);if(r[t.k]!=null)any=true});
+  if(!r.name){S.msg="Name is required.";return render()}if(!any){S.msg="Enter at least one test result.";return render()}
+  if(id)S.recs=S.recs.map(function(x){return x.id===id?r:x});else S.recs.push(r);
+  S.edit=null;save();S.msg=(id?"Updated ":"Added ")+r.name+".";render()});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset.rf&&S.roster[+t.dataset.ri]){var rr=S.roster[+t.dataset.ri],f=t.dataset.rf,v=t.type==="checkbox"?t.checked:t.value.trim();
+    if(f==="name"){if(!v){S.msg="Name can't be blank.";return render()}if(v!==rr.name){var ok0=nkey(rr.name),nk=nkey(v);Object.keys(S.alias).forEach(function(k){if(S.alias[k]===ok0)S.alias[k]=nk});S.alias[ok0]=nk;rr.name=v}}
+    else if(f==="pos"){rr.pos=v;rr.group=posGroup(v)}
+    else rr[f]=v;
+    applyRoster();save();return render()}
+  if(t.id==="selAth"){S.sel=t.value;return render()}
+  if(t.id==="gPick"){if(t.value){S.gpick=S.gpick||{};S.gpick[S.sel]=t.value}return render()}
+  if(t.id==="rollDate"){loadRoll(t.value||today(),S.roll.grp);return render()}
+  if(t.id==="rollGrp"){loadRoll(S.roll.date,t.value);return render()}
+  if(t.dataset.col!=null&&S.imp){S.imp.map[+t.dataset.col]=t.value;return render()}
+  if(t.id==="dGrp"){S.imp.dGrp=t.value;return render()}if(t.id==="dGen"){S.imp.dGen=t.value;return render()}if(t.id==="dDate"){S.imp.dDate=t.value||today();return render()}
+  if(t.id==="attGoal"){var gv=num(t.value);if(gv!=null&&gv>0&&gv<=100){S.goal=gv;save()}return render()}
+  if(t.dataset.ov){var o=S.over[t.dataset.ov]=S.over[t.dataset.ov]||{},v=num(t.value);if(v==null)delete o[t.dataset.t];else o[t.dataset.t]=v;save();return render()}
+  if((t.id==="file"||t.id==="fileR")&&t.files[0]){var kind=t.id==="fileR"?"roster":"results",fl=t.files[0],ext=fl.name.split(".").pop().toLowerCase();
+    if(ext==="csv"){var rd=new FileReader();rd.onload=function(){startImport(parseCSV(String(rd.result)),fl.name,kind)};rd.readAsText(fl)}
+    else{var rd2=new FileReader();rd2.onload=function(){
+      function go(){try{var wb=XLSX.read(rd2.result,{type:"array",cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];startImport(XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true}),fl.name+" ("+wb.SheetNames[0]+")",kind)}catch(err){S.imp={err:"Could not read that Excel file: "+err.message+". Save it as CSV and try again."};render()}}
+      if(window.XLSX)go();else loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",function(ok){if(ok)go();else{S.imp={err:"Excel reading needs a one-time internet connection to load its reader. Connect, or save the sheet as CSV and import that."};render()}})};rd2.readAsArrayBuffer(fl)}}
+  if(t.dataset.pm){if(t.value){S.posmap[t.dataset.pm]=t.value;var n0=applyRoster();save();S.msg="Position "+t.dataset.pm+" set to "+t.value+"."}return render()}
+  if(t.id==="rst"&&t.files[0]){var rd3=new FileReader();rd3.onload=function(){try{var b=JSON.parse(rd3.result);if(!b.recs||!Array.isArray(b.recs))throw 0;
+      if(true){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;allM();applyTheme();save();S.msg="Backup restored."}}catch(x){S.msg="That file is not a valid backup."}render()};rd3.readAsText(t.files[0])}
+});
+document.addEventListener("input",function(e){var t=e.target;if(t.id==="rq"){S.rq=t.value;var p=t.selectionStart;render();var n=document.getElementById("rq");if(n){n.focus();n.setSelectionRange(p,p)}return}if(t.id==="thM"||t.id==="thA"){var T0=themeNow();S.theme={k:"custom",m:t.id==="thM"?t.value:T0.m,a:t.id==="thA"?t.value:T0.a};applyTheme();save();return}
+  if(t.dataset&&t.dataset.nt!=null&&S.roll){S.roll.notes[S.roll.list[+t.dataset.nt].name]=t.value}
+  if(t.id==="dayNote"&&S.roll)S.roll.dayNote=t.value});
+load();render();
+</script></body></html>
