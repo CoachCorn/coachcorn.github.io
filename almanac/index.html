@@ -236,7 +236,8 @@ function load(){if(!SIGNED&&window.DemoSeed)DemoSeed.ensure();try{A=JSON.parse(l
  if(A.v<15){const L=A.lists;if(L.expRun==12||L.expRun==null)L.expRun=15;if(L.expPass==16||L.expPass==null)L.expPass=15;A.v=15}
  try{glInit()}catch(e){GLO=null}
  try{if(!SIGNED&&GLO&&window.DemoSeedD&&DemoSeedD.aliasesInto(GLO))GL.save(GLO)}catch(e){}
- if(!A.games.length||(!SIGNED&&!A.sampled&&!A.games.some(g=>g.demo)))buildDemo(true);
+ if(!A.games.length){if(SIGNED&&!DCP)blankGame();else buildDemo(true)}else if(!SIGNED&&!A.sampled&&!A.games.some(g=>g.demo))buildDemo(true);
+ pruneBlank();
  if(!A.cur||!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;save()}
 const newPid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* Every play and marker carries a permanent id and the time it was logged, so two iPads' copies of a game can be merged play by play. */
@@ -255,7 +256,7 @@ function trashGames(ids,remote){const at=Date.now(),W=7*864e5;A.trash=(A.trash||
 function restoreGame(id){const i=(A.trash||[]).findIndex(x=>x.g.id===id);if(i<0)return;const g=A.trash[i].g;A.trash.splice(i,1);A.delGames=(A.delGames||[]).filter(x=>x.id!==id);g.upd=Date.now();
  const j=A.games.findIndex(x=>x.id===id);if(j>=0)A.games[j]=g;else A.games.push(g);A.cur=g.id;d=freshDraft(lastNext());save();renderAll();toast('Restored '+(g.opp||'the game'))}
 function save(){try{stampPlays()}catch(e){}try{glCapture()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}}
-function newGame(name,quiet){const g={id:'g'+Date.now(),opp:name,program:CONFIG.program,plays:[]};A.games.push(g);A.cur=g.id;d=freshDraft(null);if(!quiet){save();renderAll()}}
+function newGame(name,quiet){const g={id:'g'+Date.now(),opp:name,program:CONFIG.program,plays:[]};A.games.push(g);A.cur=g.id;pruneBlank();d=freshDraft(null);if(!quiet){save();renderAll()}}
 const G=()=>A.games.find(g=>g.id===A.cur);
 const esc2=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let d,edit=null,TQ='',TFOC=false,SQ={target:'',player:'',ftags:'',motions:'',formations:''},FOCID=null;
@@ -959,7 +960,7 @@ function glRemoved(k,before,after){if(!glOn()||!GLX_MAP[k])return;const m=GLX_MA
  if(ch)GL.save(GLO)}
 /* Sync (from the suite shell): add or replace games that came from another device. */
 window.syncBusy=()=>edit!==null||!!(d&&(d.formation||d.call||d.owc||d.result||d.glf||(d.tags&&d.tags.length)||(d.ftags&&d.ftags.length)||d.motion));
-window.syncUpsert=games=>{A.delGames=(A.delGames||[]).filter(x=>!games.some(g=>g.id===x.id));for(const g of games){const i=A.games.findIndex(x=>x.id===g.id);if(i>=0)A.games[i]=g;else A.games.push(g)}
+window.syncUpsert=games=>{A.delGames=(A.delGames||[]).filter(x=>!games.some(g=>g.id===x.id));for(const g of games){const i=A.games.findIndex(x=>x.id===g.id);if(i>=0)A.games[i]=g;else A.games.push(g)}pruneBlank();
  if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;const ae=document.activeElement,keep=ae&&ae.id&&document.getElementById('entry').contains(ae)?ae.id:null;if(edit===null&&!QB.trim())d=freshDraft(lastNext());save();KEEPSCROLL=true;FOCID=keep;renderAll();toast(games.length+' game'+(games.length===1?'':'s')+' synced from another device')};
 window.syncRemove=ids=>{trashGames(ids,true);if(!A.games.length)newGame('Game 1',true);if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0].id;d=freshDraft(lastNext());save();renderAll();toast(ids.length+' game'+(ids.length===1?'':'s')+' deleted on another device. Setup > Recently deleted can restore it.')};
 addEventListener('storage',e=>{if(window.GL&&e.key===GL.key(CONFIG.program)){GLO=GL.load(CONFIG.program)||GLO;glApply();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(x){}renderAll()}});
@@ -1255,6 +1256,9 @@ function openOSetup(){
   save();modal_close();renderAll()};
 }
 document.getElementById('setup').onclick=openOSetup;
+/* A new (non-Deer Creek) program starts with one empty placeholder game so the Almanac has something to open. It never syncs or counts in stats, and goes away as soon as a real game exists. */
+function blankGame(){A.games.push({id:'g'+Date.now(),opp:'No game yet: tap + Game',program:CONFIG.program,demo:true,blank:true,plays:[]});A.cur=A.games[0].id}
+function pruneBlank(){if(A.games.some(g=>!g.blank)){A.games=A.games.filter(g=>!g.blank);if(!A.games.find(g=>g.id===A.cur))A.cur=A.games[0]&&A.games[0].id}}
 function buildDemo(quiet){
  let sd=20261119;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const pick=a=>a[Math.floor(rnd()*a.length)],ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
