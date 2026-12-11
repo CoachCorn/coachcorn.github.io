@@ -137,7 +137,9 @@ body.loginon #home,body.loginon #bar,body.loginon #views{display:none!important}
 #login .lgn{margin:0 0 4px;font-size:16px;line-height:1.45;color:#4B5360}
 #login label{font-size:14px;font-weight:700;margin-bottom:-6px}
 #login .lg-in{display:block;width:100%;height:52px;background:#fff;border:1.5px solid #757B86;border-radius:10px;padding:0 14px;font-size:17px;color:#14181F}
-#login .lg-in[hidden]{display:none}
+#login .lg-pop{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#login .lg-pop[hidden]{display:none}
+#login .lg-pb{background:#F4F1EA;border-radius:14px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
 #login .lg-in:focus,#login .lg-pw:focus-within{outline:3px solid #1F6B4A;outline-offset:0}
 #login .lg-pw{display:flex;align-items:center;background:#fff;border:1.5px solid #757B86;border-radius:10px;height:52px;padding-right:6px}
 #login .lg-pw .lg-in{border:0;background:transparent;height:48px;outline:0;flex:1;min-width:0}
@@ -161,11 +163,12 @@ body.loginon #home,body.loginon #bar,body.loginon #views{display:none!important}
   <label for="lg_c">Passcode</label><div class="lg-pw"><input id="lg_c" class="lg-in" type="password" placeholder="8 or more characters" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"><button type="button" id="lg_t">Show</button></div>
   <div id="lg_e" class="lg-err" role="alert" hidden></div>
   <button class="lg-go" id="lg_go" type="submit">Sign in</button>
-  <div class="lg-srv">Server: <span id="lg_h"></span> · <button type="button" class="lg-link" id="lg_ch">Change</button></div>
-  <input id="lg_u" class="lg-in" type="text" placeholder="https://…" aria-label="Server address" autocapitalize="off" autocorrect="off" spellcheck="false" hidden>
+  <div class="lg-srv"><button type="button" class="lg-link" id="lg_ch">Server (info)</button></div>
   <div class="lg-or">or</div>
   <button type="button" class="lg-demo" id="lg_d">Try the demo (sample data only)</button>
-  <div class="lg-set">Setting up a new program? <button type="button" class="lg-link" id="lg_s">First-time setup</button></div></form></div></div>
+  <div class="lg-set">Setting up a new program? <button type="button" class="lg-link" id="lg_s">First-time setup</button></div></form></div>
+ <div class="lg-pop" id="lg_pop" role="dialog" aria-modal="true" aria-labelledby="lg_pt" hidden><div class="lg-pb"><h3 id="lg_pt" style="margin:0">Server</h3><p class="lgn" style="margin:0">Scissortail syncs this device with your program's server, so every coach sees the same plans. Leave this as it is unless your head coach gives you a different address.</p>
+  <label for="lg_u">Server address</label><input id="lg_u" class="lg-in" type="text" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="lg-go" id="lg_pd">Done</button></div></div></div>
 <div id="home">
  <div class="dbar">DEMO MODE<small>Made-up program. Sign in to see your team.</small></div>
  <div class="ph" id="ph"><div class="hd"><img src="icon-192.png" alt=""><div><div class="app" id="appn">KDNCE</div><div class="pn" id="pn2"></div><div class="dt" id="dt2"></div><div class="facts" id="facts"></div></div></div>
@@ -542,10 +545,10 @@ SUITESYNC.onChange(()=>{const k=pkey();if(k!==PKEY){PKEY=k;resetFrames()}renderH
 const demoOn=()=>{try{return sessionStorage.getItem('suite_demo')==='1'||/[?&]demo=1/.test(location.search)}catch(e){return /[?&]demo=1/.test(location.search)}};
 function setDemo(on){try{on?sessionStorage.setItem('suite_demo','1'):sessionStorage.removeItem('suite_demo')}catch(e){}}
 function loginSync(){const s=SUITESYNC.status();if(s.signedIn)setDemo(false);const L=!s.signedIn&&!demoOn();document.body.classList.toggle('loginon',L);
- if(L){const u=s.url||DEFAULT_SERVER;$('lg_h').textContent=u.replace(/^https?:\/\//,'');if(!$('lg_u').value)$('lg_u').value=u;if(!$('lg_p').value&&s.program)$('lg_p').value=s.program}}
+ if(L){const u=s.url||DEFAULT_SERVER;if(!$('lg_u').value)$('lg_u').value=u;if(!$('lg_p').value&&s.program)$('lg_p').value=s.program}}
 (()=>{const T=$('lg_t'),C=$('lg_c'),E=$('lg_e');
  T.onclick=()=>{const sh=C.type==='password';C.type=sh?'text':'password';T.textContent=sh?'Hide':'Show'};
- $('lg_ch').onclick=()=>{$('lg_u').hidden=false;$('lg_u').focus()};
+ const P=$('lg_pop');$('lg_ch').onclick=()=>{P.hidden=false;$('lg_u').focus()};$('lg_pd').onclick=()=>{P.hidden=true;$('lg_ch').focus()};P.addEventListener('keydown',e=>{if(e.key==='Escape')$('lg_pd').click()});P.addEventListener('click',e=>{if(e.target===P)$('lg_pd').click()});
  $('lg_d').onclick=()=>{setDemo(true);renderHome()};
  $('lg_s').onclick=()=>signInModal(true);
  $('lgf').onsubmit=async ev=>{ev.preventDefault();E.hidden=true;const p=$('lg_p').value.trim(),c=C.value;
