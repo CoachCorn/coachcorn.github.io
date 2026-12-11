@@ -351,7 +351,10 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(
 addEventListener('storage',e=>{if((e.key==='gp.labs'||e.key==='gp.callit')&&!document.body.classList.contains('tool'))renderHome();if(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('schedule_v1_')===0)&&!document.body.classList.contains('tool'))renderHome()});
 addEventListener('online',()=>{renderHome();barStatus()});addEventListener('offline',()=>{renderHome();barStatus()});
 /* sign in */
-function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show')}
+function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('show');
+ /* The first-time setup screens cannot be closed. A device signed in to the wrong program can still leave from here. */
+ if(h.indexOf('Before anything opens')>=0&&SUITESYNC.status().signedIn){const b=document.createElement('p');b.style.cssText='margin-top:14px;text-align:center';b.innerHTML='<button class="btn" id="gate_out">Wrong program? Sign out this device</button>';$('mbox').appendChild(b);
+  $('gate_out').onclick=()=>{SUITESYNC.signOut();closeM();renderHome()}}}
 function closeM(){$('modal').classList.remove('show');$('modal').style.zIndex=''}
 $('modal').onclick=e=>{if(e.target.id==='modal'&&!(window.HC&&HC.gated()))closeM()};
 /* Password boxes get a Show / Hide button. */
