@@ -240,7 +240,8 @@ let GLO=null;function glossary(){try{GLO=window.GL?GL.load(PROGRAM):null}catch(e
 /* ---- standard formation drawings, kept on the glossary's formation terms (term.draw = {t,side,pers}) ---- */
 function fmParse(name){const m=String(name||'').trim().match(/^(.*?)\s+(LT|RT|LEFT|RIGHT)$/i);if(!m)return{base:String(name||'').trim(),side:''};const x=m[2].toUpperCase();return{base:m[1].trim(),side:(x==='LT'||x==='LEFT')?'LT':'RT'}}
 /* Lite and Heavy are formation tags that move the tackle: adding the tag moves him, removing it puts him back */
-function tagDraw(d,name,on){const u=String(name).toUpperCase(),t=d&&d.t;if(!t||!t.LT||!t.RT)return;if(u!=='LITE'&&u!=='HEAVY')return;if(typeof E!=='undefined'&&E&&d===E.d)snap();if(on)LOOK.ftag[u](t);else{const bd=baseDraw().t,k=u==='LITE'?'LT':'RT';t[k].x=bd[k].x;t[k].y=bd[k].y}}
+function tagDraw(d,name,on){const t=d&&d.t;if(!t||!t.LT||!t.RT)return;const ft=ftTerm(name);if(!ft)return;if(typeof E!=='undefined'&&E&&d===E.d)snap();
+ if(on)ftApply(t,ft.rt);else{const bd=baseDraw().t;ft.rt.moves.forEach(m=>{const q=t[m.k];if(!q)return;if(m.add)q.on=0;else if(bd[m.k]){q.x=bd[m.k].x;q.y=bd[m.k].y}})}}
 const SEQ0=['ftag','motion','formation','tag','concept'];
 function seqKeys(){const A=almData(),q=(A&&A.lists&&A.lists.callSeq)||[],o=q.filter(k=>SEQ0.includes(k));SEQ0.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 const bTags=(b,s)=>((b&&b.ftags)||[]).filter(x=>String(x).toUpperCase()!==String((s&&s.ftag)||'').toUpperCase());
@@ -403,18 +404,11 @@ function editRow(i){const p=plan(),r=p.rows[i];dialog({title:'Row',fields:[{labe
  {t:'Delete row',cls:'bad',fn:()=>{p.rows.splice(i,1);touch(p);render()}},{t:'Cancel'}]})}
 $('alm').onclick=()=>{const p=plan();if(!p)return toast('Make a plan first');if(window.parent===window)return toast('Open Gameplan from the suite to send it to the Almanac');parent.postMessage({toAlmanac:p.id},location.origin)};
 /* ---------- Draw all looks (first version: formation tags and motions only; routes and play tags are listed but not drawn yet) ---------- */
-// Rules taught by Noah: Heavy, Lite, Outside, Stooge, Map. g:true = a first guess that still needs his definition.
+// Built-in rules left: Map and the guessed motions. Formation tags have none. g:true = a first guess that still needs his definition.
 const dir=(t)=>t.H&&t.H.x>t.Q.x?-1:1;   // motion goes away from the side the player starts on
 const on=(t,k,x,y)=>{const p=t[k]||(t[k]={x,y,on:1});if(!p.on){p.on=1;p.x=x;p.y=y}return p};
 const LOOK={
- ftag:{
-  HEAVY:t=>{t.RT.x=t.LT.x-OLSP;t.RT.y=LOS},
-  LITE:t=>{t.LT.x=t.RT.x+OLSP;t.LT.y=LOS},
-  OUTSIDE:t=>{t.Z.x=HASHR+8;t.Z.y=LOS;t.X.x=HASHR-24;t.X.y=LOS},
-  STOOGE:t=>{const h=on(t,'H',t.Q.x+30,t.Q.y);h.x=t.Q.x+30;h.y=t.Q.y},
-  TIGHT:{g:1,fn:t=>{const h=on(t,'H',t.RT.x+30,LOS),y=on(t,'Y',t.RT.x+60,LOS);h.x=t.RT.x+36;h.y=LOS+26;y.x=t.RT.x+30;y.y=LOS;t.Z.x=t.RT.x+62;t.Z.y=LOS}},
-  STACK:{g:1,fn:t=>{const h=on(t,'H',t.Z.x,t.Z.y+24);h.x=t.Z.x;h.y=t.Z.y+24}},
-  BUNCH:{g:1,fn:t=>{const h=on(t,'H',t.Z.x-20,t.Z.y+12),y=on(t,'Y',t.Z.x-20,t.Z.y-12);t.Z.y=LOS;y.x=t.Z.x-28;y.y=LOS;h.x=t.Z.x-14;h.y=LOS+24}}},
+ ftag:{},   // no built-in formation tag rules: each one is drawn by the coach in the formation tag illustrator (planned) or read from its glossary wording
  motion:{
   MAP:(t,L)=>{const m=t.M,x0=HASHX-45;m.x=x0;L.push({pts:[[x0,m.y],[HASHR+5*YD,LOS+20]],dot:1,arrow:1,col:'#3b9cff'})},
   JET:{g:1,fn:(t,L)=>{const h=on(t,'H',385,128+OFF),d=dir(t),x1=d<0?HASHX-30:HASHR+30;L.push({pts:[[h.x,h.y],[t.Q.x,LOS+38],[x1,LOS+38]],dot:1,arrow:1,col:'#3b9cff'})}},
@@ -543,6 +537,7 @@ function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.loo
   if(k==='ftag'&&/pinch/i.test(v)){const z=PSW.filter(q=>t[q]).map(q=>[q,t[q].x,t[q].y]);pend=()=>z.forEach(([q,x,y])=>{if(t[q]&&(Math.abs(t[q].x-x)>2||Math.abs(t[q].y-y)>2))pinched.push(q)})}   /* the WR a Pinch tag moves is the pinched WR */
   if(k==='concept'){const st0=rdStruct(rdCtx(d)),ct=conTermSt(v,st0);if(ct)defs[defs.length-1].df=((ct.meaning&&ct.meaning.text)||'')+(ct.type?'  ['+ct.type+' concept'+(hasRt(ct)?', hand drawing':'')+']':'');if(ct&&hasRt(ct)){ccs.push(ct);did.push(v)}else if(ct&&ct.type==='run'&&olRules(df).length){runs.push(df);guess.push(v)}else if(ct&&ct.type==='pass'&&rdParse(ct.meaning&&ct.meaning.text,st0,ct.name,rdBank)){pcs.push({v,ct});guess.push(v)}else{not.push(v);const why=!ct?'“'+v+'” is not a pass or run concept in the glossary (check its type, and the spelling)':ct.type==='pass'?(!(ct.meaning&&ct.meaning.text)?'its definition is empty. Open it in the Glossary, build the routes and Save':'its definition has no “#1 route, #2 route…” list I can read for '+st0+' formations'):ct.type==='run'?'no blocking rules found in its definition':'';if(why)part.push({v,bad:[],why})}continue}
   if(k==='tag'){const tg=pendTg;pendTg=null;if(df&&olRules(df).length){tagTx.push(df);tagNm.push(v)}else if(df||tagCh(v)||(c&&c.tagRt&&c.tagRt[v])){let trt=null,dfl='';try{const tt=GL.find(glossary(),'tag',v);trt=(c&&c.tagRt&&c.tagRt[v])||tt&&tt.status==='active'&&tt.rt||null;dfl=tt&&tt.status==='active'&&tt.dflt||''}catch(e){}rtags.push({v,df,tg,trt,dfl})}else not.push(v);continue}
+  if(k==='ftag'){const ft=ftTerm(v);if(ft){const r=ftApply(t,ft.rt);if(r.ok){did.push(v);mt[v]=ft.rt.moves.map(m=>lab(m.k)).join(', ');continue}not.push(v);part.push({v,bad:r.bad});continue}}   /* a formation tag the coach drew wins over the words */
   const pr=df?parseDef(df):null,B=LOOK[k][String(v).toUpperCase()],bf=B&&(typeof B==='function'?B:B.fn);
   if(pr&&pr.steps.length&&!pr.bad.length){try{pr.steps.forEach(fn=>fn(t,L));gl.push(v);continue}catch(e){}}
   if(bf){try{bf(t,L);(B.g?guess:did).push(v);if(pr&&pr.bad.length)part.push({v,bad:pr.bad});continue}catch(e){}}
@@ -635,7 +630,7 @@ $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Sta
 /* ---------- formation library (#19a) and printing formations (#19) ---------- */
 const LIB={q:'',f:'all',ty:'all',sel:new Set(),pp:10,kind:'formation',on:''};
 /* screens and RPOs draw like pass concepts (a route per receiver by number, blockers by letter); RPOs and screens also show a defense so blocks have a target */
-const PLT=['pass','screen','rpo3','rpo2','rpo1','rpobox'],isPL=t=>!!t&&PLT.includes(t.type),needsDef=t=>!!t&&(t.type==='run'||t.type==='passpro'||(isPL(t)&&t.type!=='pass')),ppCode=t=>!!t&&t.type==='passpro'&&typeof ppRules==='function'&&ppRules(stMean(t)).r.length>0,TL={passpro:'Pass pro',screen:'Screens',rpo3:'3 man RPOs',rpo2:'2 man RPOs',rpo1:'1 man RPOs',rpobox:'Box RPOs'};
+const PLT=['pass','screen','rpo3','rpo2','rpo1','rpobox'],isPL=t=>!!t&&PLT.includes(t.type),needsDef=t=>!!t&&(t.type==='run'||t.type==='passpro'||(isPL(t)&&t.type!=='pass')),ppCode=t=>!!t&&t.type==='passpro'&&typeof ppRules==='function'&&ppRules(stMean(t)).r.length>0,TL={ftag:'Formation tag',passpro:'Pass pro',screen:'Screens',rpo3:'3 man RPOs',rpo2:'2 man RPOs',rpo1:'1 man RPOs',rpobox:'Box RPOs'};
 /* a pass concept to the left is drawn with the ball on the right hash (field to the left); to the right, the left hash. The base drawing has the ball on the left hash, so a left concept mirrors the formation about the hashes. */
 function libFlip(d){const t=d.t,m=HASHX+HASHR,cl=x=>Math.max(14,Math.min(VW-14,Math.round(m-x)));Object.keys(t).forEach(k=>{if(t[k]&&typeof t[k].x==='number')t[k].x=cl(t[k].x)});
  const xs=OLK.map(k=>t[k]&&t[k].x).filter(x=>x!=null).sort((a,b)=>a-b);OLK.forEach((k,i)=>{if(t[k]&&xs[i]!=null)t[k].x=xs[i]});
@@ -842,9 +837,84 @@ function tmSave(){finishLine();const g=glossary(),t=g&&GL.byId(g,E.lb.concept);i
  const changes=order.map(k=>{const ls=gr[k],p0=standAt(E.d,k),rel=l=>l.pts.map(q=>[Math.round(q[0]-p0.x),Math.round(q[1]-p0.y)]),w=E.tmw[k]||{},rt={drawn:1,pos:PSR.includes(k)?'RB':PST.includes(k)?'TE':'WR',so:p0.x<cx.cx?-1:1,pts:rel(ls[0])};
   if(ls.length>1||ls[0].dot||ls[0].curve)rt.lines=ls.map(l=>({pts:rel(l),dot:l.dot?1:0,curve:l.curve?1:0}));return Object.assign({who:w.who||k,mode:w.mode==='add'?'add':'replace',rt},/^rt:/.test(w.who||'')?{at:k}:{})});
  t.rt={drawn:1,changes};GL.touch&&GL.touch(t);GL.save(g);toast('Saved the '+t.name+' tag ('+changes.length+' player'+(changes.length===1?'':'s')+')');E=null;$('ed').classList.remove('show');render();return edAfter(true,null)}
+/* ---------- formation tag illustrator: a formation tag is drawn once (Shift mode on a standard formation) and saved as words, not spots ----------
+   rt = {kind:'ftag', mode:'fb'|'lr', moves:[{k, lm:{t:'hash',s}|{t:'pl',p}|{t:'ball'}, d, y, add}]}
+   d = yards from the landmark toward the field (fb) or to the right (lr); y = yards behind the landmark's line (a player's own line, else the line of scrimmage). */
+function ftDir(t,mode){if(mode==='lr')return 1;const c=t.C||t.Q;return c&&c.x>(HASHX+HASHR)/2+2?-1:1}
+function ftHash(s,t,mode){const f=ftDir(t,mode);return s==='L'?HASHX:s==='R'?HASHR:s==='F'?(f>0?HASHR:HASHX):(f>0?HASHX:HASHR)}
+function ftTerm(name){try{const g=glossary(),t=g&&GL.find(g,'ftag',name);return t&&t.status==='active'&&t.rt&&t.rt.kind==='ftag'&&t.rt.moves&&t.rt.moves.length?t:null}catch(e){return null}}
+function ftSolve(t,moves,mode){const f=ftDir(t,mode),pos={},bad=[],isOn=k=>t[k]&&t[k].on&&!t[k].df,cl=v=>Math.max(8,Math.min(VW-8,Math.round(v)));
+ moves.forEach(m=>{if(!m.add&&!isOn(m.k))bad.push(lab(m.k)+' is not on the field')});if(bad.length)return{pos:{},bad};
+ const todo=moves.slice();let n=todo.length+2;
+ while(todo.length&&n-->0){for(let i=todo.length-1;i>=0;i--){const m=todo[i],L=m.lm||{t:'ball'};let bx,by=LOS;
+   if(L.t==='pl'){let P=pos[L.p];if(!P){if(moves.some(q=>q.k===L.p))continue;if(!isOn(L.p)){bad.push(lab(L.p)+' is not on the field');return{pos:{},bad}}P={x:t[L.p].x,y:t[L.p].y}}bx=P.x;by=P.y}
+   else if(L.t==='hash')bx=ftHash(L.s,t,mode);else{const c=t.C||t.Q;bx=c?c.x:HASHX}
+   pos[m.k]={x:cl(bx+f*(+m.d||0)*YD),y:Math.round(by+(+m.y||0)*YD)};todo.splice(i,1)}}
+ if(todo.length)bad.push(todo.map(m=>lab(m.k)).join(', ')+' are placed from each other in a circle');
+ return{pos,bad}}
+function ftApply(t,rt){const r=ftSolve(t,rt.moves||[],rt.mode||'fb');if(r.bad.length)return{ok:false,bad:r.bad};for(const k in r.pos){const p=on(t,k,r.pos[k].x,r.pos[k].y);p.x=r.pos[k].x;p.y=r.pos[k].y}return{ok:true,bad:[]}}
+function ftDep(recs,a,b){let n=0;while(recs[a]&&recs[a].lm&&recs[a].lm.t==='pl'&&n++<8){if(recs[a].lm.p===b)return true;a=recs[a].lm.p}return false}
+function ftFit(k,e,lm,all,t,mode){const f=ftDir(t,mode),c=t.C||t.Q;let bx,by=LOS;if(lm.t==='hash')bx=ftHash(lm.s,t,mode);else if(lm.t==='pl'&&all[lm.p]){bx=all[lm.p].x;by=all[lm.p].y}else{lm={t:'ball'};bx=c?c.x:HASHX}
+ const r2=v=>Math.round(v*2)/2,dd=r2((e.x-bx)/YD*f);let yy=(e.y-by)/YD;yy=Math.abs(yy)<=.75?0:r2(yy);return{lm,d:dd,y:yy}}
+/* pick a landmark for a player who ended up at e: the hash if he is on it, else the nearest player on his line, else the ball. The coach can change it in the Moves row. */
+function ftAuto(k,e,all,recs,mode,t){const hs=mode==='lr'?[['L',ftHash('L',t,mode)],['R',ftHash('R',t,mode)]]:[['F',ftHash('F',t,mode)],['B',ftHash('B',t,mode)]];
+ const h=hs.map(([s,x])=>({s,dd:Math.abs(e.x-x)/YD})).sort((a,b)=>a.dd-b.dd)[0];let lm=null;
+ if(h&&h.dd<=1)lm={t:'hash',s:h.s};
+ else{let best=null;for(const p in all){if(p===k)continue;const q=all[p],dx=Math.abs(e.x-q.x)/YD,dy=Math.abs(e.y-q.y)/YD;if(dx>4||dy>3||ftDep(recs,p,k))continue;const sc=Math.hypot(dx,dy*2);if(!best||sc<best.sc)best={p,sc}}lm=best?{t:'pl',p:best.p}:{t:'ball'}}
+ return ftFit(k,e,lm,all,t,mode)}
+/* read the drawing: who moved, compared with the standard formation it started from */
+function ftRead(){const F=E.ft,t=E.d.t,b=E.fb.t,all={},mv=[];
+ for(const k in t){const q=t[k];if(q.df||!q.on)continue;const e=standAt(E.d,k);if(e)all[k]={x:e.x,y:e.y}}
+ for(const k in all){const e=all[k],s=b[k];if(!(s&&s.on))mv.push({k,e,add:1});else if(Math.abs(e.x-s.x)>2.5||Math.abs(e.y-s.y)>2.5)mv.push({k,e})}
+ mv.sort((a,c)=>a.e.x-c.e.x);const recs={},keep=F.recs||{};
+ mv.forEach(({k,e,add})=>{const o=keep[k];if(o&&o.mode===F.mode&&o.end&&Math.abs(o.end.x-e.x)<1.5&&Math.abs(o.end.y-e.y)<1.5){recs[k]=o;return}
+  recs[k]=Object.assign({k,add:add?1:0,end:{x:e.x,y:e.y},mode:F.mode},ftAuto(k,e,all,recs,F.mode,t))});
+ F.recs=recs;return mv.map(m=>recs[m.k])}
+/* rebuild the drawing from the saved words on a fresh copy of the standard formation (Shift look: grey start circle, red dashed line, colored end circle) */
+function ftWrite(){const F=E.ft,mv=Object.values(F.recs||{}).map(r=>({k:r.k,add:r.add,lm:r.lm,d:r.d,y:r.y})),d=clone(E.fb);d.l=[];d.sh=[];const r=ftSolve(d.t,mv,F.mode);F.bad=r.bad;
+ if(!r.bad.length)for(const k in r.pos){const p=r.pos[k],b0=E.fb.t[k],q=d.t[k]||(d.t[k]={x:p.x,y:p.y,on:0});
+  if(OLK.includes(k)||!(b0&&b0.on)){q.on=1;q.x=p.x;q.y=p.y}else{d.sh.push({k:'pos',p:k,x:p.x,y:p.y,col:'#ef5b5b'});d.l.push({pts:[[b0.x,b0.y],[p.x,p.y]],dot:0,arrow:0,col:'#ef5b5b',mv:k})}
+  if(F.recs[k])F.recs[k].end={x:p.x,y:p.y}}
+ E.d=d;E.sel=null;E.selL=null}
+function ftText(r,mode,t){const w=lab(r.k),c=t.C||t.Q,f=ftDir(t,mode),a=Math.abs(r.d),dec=v=>String(v).replace(/\.0$/,''),yds=n=>dec(n)+(n===1?' yd':' yds');let x;
+ if(r.lm.t==='hash'){const nm=(mode==='lr'?(r.lm.s==='L'?'left':'right'):(r.lm.s==='F'?'field':'boundary'))+' hash';
+  if(a<.25)x='on the '+nm;else{const out=mode==='lr'?(r.lm.s==='L'?r.d<0:r.d>0):(r.lm.s==='F'?r.d>0:r.d<0);x=yds(a)+(out?' outside ':' inside ')+'the '+nm}}
+ else if(r.lm.t==='pl'){const q=t[r.lm.p],nm=lab(r.lm.p);
+  if(a<.25)x='in line with '+nm;else if(mode==='lr')x=yds(a)+(r.d>0?' right of ':' left of ')+nm;else{const side=q&&c?Math.sign((q.x-c.x)*f):0,out=side>=0?r.d>0:r.d<0;x=yds(a)+(out?' outside ':' inside ')+nm}}
+ else x=a<.25?'on the ball':yds(a)+' to the '+(mode==='lr'?(r.d>0?'right':'left'):(r.d>0?'field':'boundary'))+' of the ball';
+ const yp=r.lm.t==='pl'?(r.y===0?'':', '+yds(Math.abs(r.y))+(r.y>0?' behind ':' ahead of ')+lab(r.lm.p)):(r.y===0?', on the line':', '+yds(Math.abs(r.y))+(r.y>0?' off the line':' upfield'));
+ return w+(r.add?' comes in and lines up ':' lines up ')+x+yp+'.'}
+function ftBar(){const n=LIB.std||11;return `<div class="ur"><span class="k">Formation</span><div class="chips"><span class="note" style="margin:0">Standard (1 back T, ${n===10?'0 TE, 4 WR':n===12?'2 TE, 2 WR':'1 TE, 3 WR'})</span>${[10,11,12].map(x=>`<button class="chip ${n===x?'on':''}" data-e="ftstd" data-n="${x}">${x}</button>`).join('')}</div></div>`}
+function ftHtml(){const F=E.ft,mv=ftRead(),mode=F.mode,t=E.d.t,esc2=esc;
+ const row=r=>{const k=r.k,cur=r.lm.t==='hash'?'hash:'+r.lm.s:r.lm.t==='pl'?'pl:'+r.lm.p:'ball',o=[];
+  (mode==='lr'?[['L','left hash'],['R','right hash']]:[['F','field hash'],['B','boundary hash']]).forEach(([s,l])=>o.push(['hash:'+s,'On the '+l]));o.push(['ball','The ball']);
+  Object.keys(t).filter(q=>q!==k&&t[q].on&&!t[q].df).forEach(q=>o.push(['pl:'+q,'Player '+(OLK.includes(q)?q:lab(q))]));
+  return `<div style="margin-top:8px"><span style="font-size:13px">${esc2(ftText(r,mode,t))}</span><div class="chips" style="margin-top:4px"><select data-ft="lm" data-ftk="${k}" style="max-width:100%">${o.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${esc2(l)}</option>`).join('')}</select>
+  <label class="note">${mode==='lr'?'right':'toward field'} <input type="number" step="0.5" data-ft="d" data-ftk="${k}" value="${r.d}" style="width:62px"> yds</label><label class="note">behind <input type="number" step="0.5" data-ft="y" data-ftk="${k}" value="${r.y}" style="width:62px"> yds</label></div></div>`};
+ const rules=mv.map(r=>({k:r.k,add:r.add,lm:r.lm,d:r.d,y:r.y}));
+ return `<div class="g"><div class="k">Moves</div>${mv.length?mv.map(row).join(''):'<div class="note" style="margin-top:6px">Shift a player (tap him, then tap where he ends up), or drag one. Each player who moves gets a row here.</div>'}${F.bad&&F.bad.length?`<div class="note" style="color:var(--warn);margin-top:6px">${esc2(F.bad.join('; '))}. This tag draws nothing here.</div>`:''}<div class="note" style="margin-top:6px">Saved as these words, not as spots, so it works on any formation.</div></div>
+ <div class="g"><div class="k">Which side</div><div class="chips"><button class="chip ${mode==='fb'?'on':''}" data-e="ftside" data-v="fb">Field / boundary</button><button class="chip ${mode==='lr'?'on':''}" data-e="ftside" data-v="lr">Left / right</button></div><div class="note" style="margin-top:6px">Field / boundary follows the side the ball is on. Left / right is always the side as drawn.</div></div>
+ <div class="g"><div class="k">Try it on</div><div class="chips">${rules.length?[10,11,12].map(n=>{const r=ftSolve(clone(stdP(baseDraw(),n).t),rules,mode);return `<span class="hc"><b>${n}p</b> ${r.bad.length?`<i style="color:var(--bad)" title="${esc2(r.bad.join('; '))}">warning</i>`:'<i style="color:var(--ok)">applies</i>'}</span>`}).join(''):'<span class="note">Draw a move first.</span>'}</div><div class="note" style="margin-top:6px">A formation missing a player this tag moves gets a warning, and the tag does nothing there.</div></div>`}
+function ftOpen(t){const base=tagBase();E={bi:-1,lb:{name:t.name,pers:'',ftags:[],cells:{},draw:null,concept:t.id},look:null,d:clone(base),sel:null,selL:null,mode:'shift',cur:null,dot:false,arrow:true,col:'#ef5b5b',grp:false,hist:[],drag:null,ft:{mode:(t.rt&&t.rt.mode)||'fb',recs:{},bad:[]},fb:clone(base)};
+ if(t.rt&&t.rt.kind==='ftag'&&t.rt.moves){t.rt.moves.forEach(m=>{E.ft.recs[m.k]={k:m.k,add:m.add?1:0,lm:m.lm,d:m.d,y:m.y,end:{x:-99,y:-99},mode:E.ft.mode}});ftWrite()}
+ $('ed').classList.add('show');return edRender()}
+function ftSave(){finishLine();const g=glossary(),t=g&&GL.byId(g,E.lb.concept);if(!t)return toast('That tag is gone from the glossary');const mv=ftRead();if(!mv.length)return toast('Move at least one player first');
+ if(E.ft.bad&&E.ft.bad.length)return toast('Fix the warning first: '+E.ft.bad[0]);
+ t.rt={kind:'ftag',mode:E.ft.mode,moves:mv.map(r=>{const o={k:r.k,lm:r.lm,d:r.d,y:r.y};if(r.add)o.add=1;return o})};GL.touch&&GL.touch(t);GL.save(g);toast('Saved the '+t.name+' tag ('+mv.length+' player'+(mv.length===1?'':'s')+')');E=null;$('ed').classList.remove('show');render();return edAfter(true,null)}
+function ftClick(a,b){const F=E.ft;
+ if(a==='save')return ftSave();
+ if(a==='ftside'){const v=b.dataset.v;if(v&&v!==F.mode){ftRead();F.mode=v;F.recs={}}return edRender()}
+ if(a==='ftstd'){const n=+b.dataset.n;if(n&&n!==(LIB.std||11)){ftRead();LIB.std=n;const base=tagBase();E.fb=clone(base);E.d=clone(base);E.hist=[];ftWrite()}return edRender()}}
+function ftRow(s){const k=s.dataset.ftk,F=E.ft,r=F.recs&&F.recs[k];if(!r)return;snap();
+ const t=E.d.t,all={};for(const q in t){if(t[q].df||!t[q].on)continue;const e=standAt(E.d,q);if(e)all[q]={x:e.x,y:e.y}}
+ const w=s.dataset.ft;
+ if(w==='lm'){const v=s.value.split(':'),lm=v[0]==='hash'?{t:'hash',s:v[1]}:v[0]==='pl'?{t:'pl',p:v[1]}:{t:'ball'};if(lm.t==='pl'&&ftDep(F.recs,lm.p,k)){toast('That would place each from the other in a circle');return edRender()}const x=ftFit(k,r.end,lm,all,t,F.mode);r.lm=x.lm;r.d=x.d;r.y=x.y}
+ else if(w==='d'){const v=parseFloat(s.value);if(isFinite(v))r.d=v}else if(w==='y'){const v=parseFloat(s.value);if(isFinite(v))r.y=v}
+ ftWrite();edRender()}
 function tagAsk(t){BKM=EXIT&&EXIT.bulk?1:0;$('mbox').innerHTML=`<h3 style="margin:0 0 4px">${esc(t.name)} · what does this tag change?</h3><div class="note" style="margin:0">Pick the kind. It is remembered once you save.</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><button class="btn pri" data-tk="one" style="text-align:left"><b>One route</b> · one player gets a new route</button><button class="btn pri" data-tk="multi" style="text-align:left"><b>More than one player</b> · routes, ball path, defender, swap</button><button class="btn pri" data-tk="run" style="text-align:left"><b>Blocking</b> · changes the run blocking (OL)</button><div style="display:flex;gap:6px"><button class="btn" data-tk="skip" style="flex:1"><b>Skip</b> · later</button><button class="btn" data-tk="x" style="flex:1">Cancel</button></div></div>`;$('modal').classList.add('show');
  $('mbox').onclick=ev=>{const x=ev.target.closest('[data-tk]');if(!x)return;BKM=0;$('modal').classList.remove('show');$('mbox').onclick=null;const k=x.dataset.tk;if(k==='skip'||k==='x'){const e=EXIT;EXIT=null;return e&&e.bulk?(k==='skip'?bulkNext():bulkEnd()):e&&e.ret==='glossary'?toGl(e.type):void 0}libDrawTerm(t,k)}}
 function libDrawTerm(t,kind){$('modal').classList.remove('show');EXIT=PEND?Object.assign({type:t.type},PEND):(kind?EXIT:null);PEND=null;if(kind)TAGK={id:t.id,k:kind};else TAGK=null;
+ if(t.type==='ftag')return ftOpen(t);
  if(t.type==='tag'&&!kind&&!runTagT(t)&&!(t.rt&&(t.rt.pts||t.rt.changes||t.rt.routes))&&!(t.rt&&t.rt.kind))return tagAsk(t);
  if(t.type==='tag'&&!runTagT(t)&&kindT(t))return tmOpen(t);
  if(t.type==='tag'&&kind==='multi')return tmOpen(t);
@@ -1068,6 +1138,7 @@ function openCell(bi,key){const p=plan(),b=p.blocks[bi],r=p.rows.find(x=>x.id===
 /* ---------- drawing editor ---------- */
 let E=null;
 function edBack(){if(!E)return;if(EXIT)EXIT.bk=1;
+ if(E.ft){finishLine();if(!ftRead().length){E=null;$('ed').classList.remove('show');return edAfter(false,libOpen)}const sb=document.querySelector('#ed [data-e="save"]');if(sb)sb.click();return}
  if(E.tm){finishLine();if(!tmGroups(E.d).order.length){E=null;$('ed').classList.remove('show');return edAfter(false,libOpen)}const sb=document.querySelector('#ed [data-e="save"]');if(sb)sb.click();return}/* a route or play-tag drawing with no line drawn yet has nothing to save: Back just closes it instead of asking for a route */
  if(E.lb&&E.lb.concept&&E.d.mini&&!(E.d.l||[]).some(l=>!l.mv&&l.pts&&l.pts.length>1)){E=null;$('ed').classList.remove('show');return edAfter(false,libOpen)}
  if(E.lb&&E.lb.concept&&!E.d.mini&&conLeave())return;
@@ -1180,6 +1251,10 @@ function edRender(){const p=plan(),b=edB();
    <div class="k" style="margin-top:8px">Formation tags</div><div class="chips">${(b.ftags||[]).map((x,i)=>`<button class="chip on" data-e="ftrm" data-i="${i}" title="Tap to remove">${esc(x)} ✕</button>`).join('')}<button class="chip" data-e="ftadd">+ Add tag</button></div>
    <div class="note" style="margin-top:6px">Tags and the standard are saved on this formation in your glossary, so picking it later fills them in.</div></div>
  </div></div>`;
+ if(E.ft){const ed=$('ed'),pn=ed.querySelector('.pn'),ub=ed.querySelector('.ub');   // formation tag illustrator: Shift mode on a standard formation, the rules read from the drawing
+  ed.querySelectorAll('.pn .g').forEach(g=>{const k=((g.querySelector('.k')||{}).textContent||'').trim();if(/^standard formation$/i.test(k))g.style.display='none'});
+  ed.querySelectorAll('.ub .ur').forEach(r=>{const k=((r.querySelector('.k')||{}).textContent||'').trim();if(/^(line|defense|color|start from|formation)$/i.test(k)){r.style.display='none';return}if(/tap to/i.test(k))r.querySelectorAll('button').forEach(b=>{if(!/^(mm|ms)$/.test(b.dataset.e))b.style.display='none'})});
+  if(ub)ub.insertAdjacentHTML('afterbegin',ftBar());if(pn)pn.insertAdjacentHTML('afterbegin',ftHtml())}
  if(E.d.mini){const ed=$('ed'),cvx=$('cv');miniFit();ed.querySelectorAll('.g').forEach(g=>{const k=(g.querySelector('.k')||{}).textContent||'';if(!/^(edit|definition)$/i.test(k.trim()))g.style.display='none'});   // route drawer: draw a line or freehand, nothing else
   ed.querySelectorAll('.ur').forEach(r=>{const k=(r.querySelector('.k')||{}).textContent||'';if(/^line$/i.test(k.trim())){r.querySelectorAll('button').forEach(b=>{if(!/^(solid|dotted|arrow|curve)$/.test(b.dataset.e))b.style.display='none'});return}if(!/tap to/i.test(k)){r.style.display='none';return}r.querySelectorAll('button').forEach(b=>{if(!/^(mm|ml|mf)$/.test(b.dataset.e))b.style.display='none';if(b.dataset.e==='mm')b.textContent='Edit line'});const sl=E.d.sl||'';r.querySelector('.chips').insertAdjacentHTML('beforeend','<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:10px"><span class="note" style="margin:0">Sideline</span>'+[['L','L'],['R','R']].map(([v,l])=>`<button class="chip ${sl===v?'on':''}" data-e="sl" data-v="${v}" title="${v==='L'?'Left':'Right'} sideline">${l}</button>`).join('')+'</span><span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:10px"><span class="note" style="margin:0">Runs by</span>'+['WR','RB','TE'].map(v=>`<button class="chip ${(E.d.pos||'WR')===v?'on':''}" data-e="rp" data-v="${v}">${v}</button>`).join('')+'</span>')})}}
 function pt(ev){const sv=$('cv').querySelector('svg'),m=sv.getScreenCTM();if(!m)return{x:0,y:0};const q=sv.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;const r=q.matrixTransform(m.inverse());return{x:Math.max(8,Math.min(VW-8,Math.round(r.x))),y:Math.max(vtOf(E.d)+8,Math.min(VH-8,Math.round(r.y)))}}
@@ -1244,9 +1319,9 @@ $('ed').addEventListener('pointermove',e=>{if(E&&E.pend){const q=E.pend;if(Math.
 const endDrag=()=>{if(E&&E.drag&&E.drag.kind==='free'){E.drag=null;finishFree();E.sel=null;E.selL=null;E.selS=null;redrawCanvas();edRender();return}if(E&&E.drag){const dg=E.drag,k=dg.kind;E.drag=null;if(E.hist.length&&JSON.stringify(E.d)===E.hist[E.hist.length-1]){E.hist.pop();if(k==='tok'&&dg.was){E.sel=null;redrawCanvas()}if(dg.tapEdit){edRender();return txtEdit(dg.si)}}else{E.sel=null;if(k!=='pt'&&k!=='ln')E.selL=null;E.selS=null;redrawCanvas()}edRender()}};
 $('ed').addEventListener('pointerdown',e=>{if(!E||!e.target.isConnected||e.target.closest('button,.chip,.sw,input,#cv,.fh'))return;if(E.sel||E.selL!=null||E.selS!=null){E.sel=null;E.selL=null;E.selS=null;E.cur=null;redrawCanvas();edRender()}});
 $('ed').addEventListener('pointerup',e=>{if(E&&E.pend){const q=E.pend;E.pend=null;try{edDown(q.e)}catch(x){}return}endDrag()});$('ed').addEventListener('pointercancel',()=>{if(E)E.pend=null;endDrag()});
-$('ed').addEventListener('change',e=>{const s=e.target;if(E&&s&&s.id==='rpprev'){rpPrev(s.value);return}if(E&&s&&s.dataset&&s.dataset.rn!=null){snap();const l=(E.d.l||[])[+s.dataset.rn];if(l)l.nm=s.value;return}if(!E||!E.tm||!s)return;if(s.id==='tmk'){tmkRead();E.tmk=s.value?{kind:s.value}:null;if(E.tmk&&E.tmk.kind==='swap'){E.tmk.a=1;E.tmk.b=2}tmPrev();return edRender()}if(s.dataset.tk!=null){tmkRead();tmPrev();return}if(s.dataset.tw!=null){E.tmw[s.dataset.tw]=Object.assign({},E.tmw[s.dataset.tw],{who:s.value})}else if(s.dataset.tm!=null){E.tmw[s.dataset.tm]=Object.assign({},E.tmw[s.dataset.tm],{mode:s.value})}else if(s.id==='tmprev')tmPrev(s.value)});
+$('ed').addEventListener('change',e=>{const s=e.target;if(E&&E.ft&&s&&s.dataset&&s.dataset.ft){ftRow(s);return}if(E&&s&&s.id==='rpprev'){rpPrev(s.value);return}if(E&&s&&s.dataset&&s.dataset.rn!=null){snap();const l=(E.d.l||[])[+s.dataset.rn];if(l)l.nm=s.value;return}if(!E||!E.tm||!s)return;if(s.id==='tmk'){tmkRead();E.tmk=s.value?{kind:s.value}:null;if(E.tmk&&E.tmk.kind==='swap'){E.tmk.a=1;E.tmk.b=2}tmPrev();return edRender()}if(s.dataset.tk!=null){tmkRead();tmPrev();return}if(s.dataset.tw!=null){E.tmw[s.dataset.tw]=Object.assign({},E.tmw[s.dataset.tw],{who:s.value})}else if(s.dataset.tm!=null){E.tmw[s.dataset.tm]=Object.assign({},E.tmw[s.dataset.tm],{mode:s.value})}else if(s.id==='tmprev')tmPrev(s.value)});
 $('ed').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||!E)return;const a=b.dataset.e,t=E.d.t;if(!['solid','dotted','arrow','noarrow','curve','straight','blk','block','col'].includes(a))E.ext=null;if(a==='ldone'){redrawCanvas();edRender();return}
- if(a==='tmulti'){const g=glossary(),t2=g&&GL.byId(g,E.lb.concept);if(t2){finishLine();return tmOpen(t2)}}if(a==='d1'){snap();Object.keys(E.d.t).forEach(k=>{if(E.d.t[k].df)delete E.d.t[k]});{const rk=E.d.mini?['X','Z'].find(k=>E.d.t[k]&&E.d.t[k].on):null,rp=rk&&standAt(E.d,rk);E.d.t.D_ONE={x:Math.round(rp?rp.x:(HASHX+HASHR)/2),y:Math.round(rp?rp.y-5*YD:LOS-5*YD),on:1,df:1,lab:b.dataset.l}};E.sel=null;return edRender()}if(a==='d1off'){snap();Object.keys(E.d.t).forEach(k=>{if(E.d.t[k].df)delete E.d.t[k]});return edRender()}if(a==='save'&&E.tm)return tmSave();if(a==='bskip'){E=null;$('ed').classList.remove('show');render();return bulkNext()}if(a==='cancel'&&E.lb){E=null;$('ed').classList.remove('show');return edAfter(false,libOpen)}if(a==='cancel'){const lk=E.look;E=null;$('ed').classList.remove('show');if(lk)$('looks').onclick();return}
+ if(a==='tmulti'){const g=glossary(),t2=g&&GL.byId(g,E.lb.concept);if(t2){finishLine();return tmOpen(t2)}}if(a==='d1'){snap();Object.keys(E.d.t).forEach(k=>{if(E.d.t[k].df)delete E.d.t[k]});{const rk=E.d.mini?['X','Z'].find(k=>E.d.t[k]&&E.d.t[k].on):null,rp=rk&&standAt(E.d,rk);E.d.t.D_ONE={x:Math.round(rp?rp.x:(HASHX+HASHR)/2),y:Math.round(rp?rp.y-5*YD:LOS-5*YD),on:1,df:1,lab:b.dataset.l}};E.sel=null;return edRender()}if(a==='d1off'){snap();Object.keys(E.d.t).forEach(k=>{if(E.d.t[k].df)delete E.d.t[k]});return edRender()}if(E.ft&&(a==='save'||a==='ftside'||a==='ftstd'))return ftClick(a,b);if(a==='save'&&E.tm)return tmSave();if(a==='bskip'){E=null;$('ed').classList.remove('show');render();return bulkNext()}if(a==='cancel'&&E.lb){E=null;$('ed').classList.remove('show');return edAfter(false,libOpen)}if(a==='cancel'){const lk=E.look;E=null;$('ed').classList.remove('show');if(lk)$('looks').onclick();return}
  if(a==='flip'){snap();E.d=mirrorDraw(E.d);E.selL=null;E.sel=null;return edRender()}
  if(a==='stdsave'){finishLine();const p=plan(),bk=edB(),r=fmSave(bk.name,E.d,bk.pers,true,bk.ftags);return toast(r?'Saved as the standard '+fmParse(bk.name).base:'Name the formation first (no glossary or no name)')}
  if(a==='stdreset'){const p=plan(),bk=edB(),t=fmTerm(glossary(),bk.name),d=t&&stdDraw(t,fmParse(bk.name).side);if(d){snap();E.d=d;E.selL=null;E.sel=null;edRender();toast('Back to the standard')}return}
