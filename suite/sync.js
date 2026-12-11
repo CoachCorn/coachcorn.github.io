@@ -228,18 +228,24 @@
  async function syncRoster(s,list){let changed=false;const K=()=>'roster_v1_'+(st().program||'deer-creek');
   await syncDoc(s,list,'roster',()=>lsGet(K()),m=>{lsPut(K(),m);changed=true},(a,b)=>((b.upd||0)>(a.upd||0)?b:a));
   if(changed)tell({roster:'changed'})}
+ /* Mental Reps decks kept in the app: one document per deck, newest save wins, deletions stick. Deer Creek uses its sheet instead. */
+ async function syncReps(s,list){const prog=st().program||'deer-creek';if(prog==='deer-creek')return;let changed=false;const K='reps_v1_'+prog,get=()=>{const d=lsGet(K)||{};return{v:1,decks:d.decks||[],del:d.del||{}}};
+  const g0=get(),ids=new Set([...g0.decks.map(d=>d.id),...Object.keys(g0.del)]);for(const d of list)if(d.key.startsWith('reps/'))ids.add(d.key.slice(5));
+  for(const id of ids)await syncDoc(s,list,'reps/'+id,()=>{const D=get(),k=D.decks.find(x=>x.id===id),dl=D.del[id];if(k&&(!dl||(k.upd||0)>=dl))return k;return dl?{id,deleted:true,upd:dl}:null},
+   m=>{const D=get();D.decks=D.decks.filter(x=>x.id!==id);if(m.deleted)D.del[id]=m.upd||0;else{D.decks.push(m);delete D.del[id]}lsPut(K,D);changed=true},(a,b)=>((b.upd||0)>(a.upd||0)?b:a));
+  if(changed)tell({reps:'changed'})}
  /* each part on its own, so one failure (say, a server that has not been updated yet) never blocks the rest */
  async function syncDefense(s,list){let err=null;for(const f of [syncDefGames,syncScouts,syncDefPlans]){try{await f(s,list)}catch(e){err=err||e}}
   if(err)throw new Error('Defensive data did not sync: '+err.message)}
 
  async function syncNow(){const s0=st();if(busy||!s0.token||!(s0.exp>Date.now())||!navigator.onLine)return emit();busy=true;emit();
   try{const s=st();const lr=await call('GET','/docs');if(lr.status!==200)throw new Error(lr.data.error||'Server error');
-   const list=lr.data.docs||[];await syncGlossary(s,list);await syncGames(s,list);await syncSchedule(s,list);await syncGameplan(s,list);await syncFilm(s,list);let de=null;try{await syncGScouts(s,list)}catch(e){de='Scouts did not sync: '+e.message}try{await syncDefense(s,list)}catch(e){de=e.message}try{await syncSettings(s,list)}catch(e){de=de||('Settings did not sync: '+e.message)}try{await syncRoster(s,list)}catch(e){de=de||('Roster did not sync: '+e.message)}
+   const list=lr.data.docs||[];await syncGlossary(s,list);await syncGames(s,list);await syncSchedule(s,list);await syncGameplan(s,list);await syncFilm(s,list);let de=null;try{await syncReps(s,list)}catch(e){de='Mental Reps decks did not sync: '+e.message}try{await syncGScouts(s,list)}catch(e){de='Scouts did not sync: '+e.message}try{await syncDefense(s,list)}catch(e){de=e.message}try{await syncSettings(s,list)}catch(e){de=de||('Settings did not sync: '+e.message)}try{await syncRoster(s,list)}catch(e){de=de||('Roster did not sync: '+e.message)}
    const x=st();Object.assign(x,{glRev:s.glRev,glSig:s.glSig,games:s.games,gv:s.gv,schRev:s.schRev,schH:s.schH,gpRev:s.gpRev,gpH:s.gpH,film:s.film,m:s.m,last:Date.now(),error:de});put(x)}
   catch(e){const x=st();x.error=e.message||'Sync failed';put(x)}
   finally{busy=false;emit()}}
  function soon(ms=4000){clearTimeout(timer);timer=setTimeout(syncNow,ms)}
- function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('settings_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('fr:')===0||e.key.indexOf('fr_')===0)))soon()});
+ function start(){addEventListener('online',()=>soon(1000));addEventListener('storage',e=>{if(e.key===ALMK()||(e.key&&(e.key.indexOf('glossary_v1_')===0||e.key.indexOf('settings_v1_')===0||e.key.indexOf('schedule_v1_')===0||e.key.indexOf('gameplan_v1_')===0||e.key.indexOf('dgameplan_v1_')===0||e.key.indexOf('dalmanac_v1_')===0||e.key.indexOf('oscout_v1_')===0||e.key.indexOf('gscout_v1_')===0||e.key.indexOf('reps_v1_')===0||e.key.indexOf('fr:')===0||e.key.indexOf('fr_')===0)))soon()});
   setInterval(()=>soon(0),60000);soon(3000)}
  root.SUITESYNC={mergeGame,mergeRows,status,login,setup,aiUsage,signOut,syncNow,start,onChange:f=>listeners.push(f)};
 })(window);
