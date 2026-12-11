@@ -7,6 +7,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--g);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 header h1{font-size:18px;margin:0}header small{color:var(--hs)}header .tag{margin-left:auto;color:var(--gold);font-weight:700;font-size:12px}
+.hbtn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
 nav{display:flex;gap:6px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#fff}
 nav button,.btn{border:1px solid var(--g);background:#fff;color:var(--g);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
 nav button.on,.btn.pri{background:var(--g);color:#fff}.btn.warn{border-color:var(--red);color:var(--red)}
@@ -22,7 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 .tile{border-left:5px solid var(--grn);background:#F3F1EA;border-radius:6px;padding:10px;margin-bottom:10px}.tile h3{margin:0 0 6px;font-size:14px}.tile p{margin:2px 0}
 .note{color:var(--mut);font-size:12px}.ok{color:var(--grn)}.bad{color:var(--red)}
 </style></head><body>
-<header><h1>DC Strength Profile</h1><small>Deer Creek &middot; football pilot</small><span class="tag" id="syTag">PILOT &middot; DATA STAYS ON THIS DEVICE</span></header>
+<header><h1>DC Strength Profile</h1><small>Deer Creek &middot; football pilot</small><span class="tag" id="syTag">PILOT &middot; DATA STAYS ON THIS DEVICE</span><a class="hbtn" href="../suite/index.html?menu=1">Main menu</a><button class="hbtn" id="hdOut" style="display:none">Sign out</button></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <script>
@@ -389,7 +390,7 @@ function sample(){
       TESTS.forEach(function(t){var v=t.low?sp[t.k]/(f+(rnd()-.5)*.06):sp[t.k]*(f+(rnd()-.5)*.1);r[t.k]=t.k==="forty"||t.k==="fly10"||t.k==="static10"||t.k==="rsi"?+v.toFixed(2):Math.round(v)});out.push(r)})}
   S.recs=out.concat(S.recs);save();S.msg="Loaded 72 fake results for 24 sample athletes.";S.view="dash";render()}
 
-document.addEventListener("click",function(e){
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="hdOut"){syClear(null);SY.err="";render();return}
   var t=e.target;if(t.dataset.v){S.view=t.dataset.v;if(S.view==="att")S.roll=null;return render()}
   if(t.dataset.cmp){S.cmp=t.dataset.cmp;return render()}
   if(t.dataset.edit){S.edit=S.recs.filter(function(r){return r.id===t.dataset.edit})[0];S.view="entry";return render()}
@@ -552,7 +553,7 @@ async function sySync(){if(SY.busy||!syIn())return;SY.busy=true;SY.err="";SY.cha
   catch(e){SY.err=String(e.message||e);if(/Failed to fetch|NetworkError|Load failed/i.test(SY.err))SY.err="Offline. Saved on this device; will sync when back online."}
   SY.busy=false;updTag();if(SY.changed){var a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render();else SY.pend=true}}
 function syncSoon(){if(!syIn())return;clearTimeout(SY.timer);SY.timer=setTimeout(sySync,2500)}
-function updTag(){var t=document.getElementById("syTag");if(!t)return;var x=syS();
+function updTag(){var t=document.getElementById("syTag");if(!t)return;var x=syS();var ho=document.getElementById("hdOut");if(ho)ho.style.display=syIn()?"":"none";
   t.textContent=!syIn()?"PILOT · DATA STAYS ON THIS DEVICE":SY.busy?"SYNCING…":SY.err?"SYNC PROBLEM · SAVED ON THIS DEVICE":"SYNCED"+(x.last?" · "+new Date(x.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"")+" · "+(x.name||x.program||"")}
 function syStart(){if(syIn()){sySync();window._syTick=setInterval(function(){if(!document.hidden)sySync()},45000)}
   addEventListener("online",sySync);addEventListener("focus",function(){if(syIn())sySync()})}
