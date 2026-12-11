@@ -554,7 +554,7 @@ function startImport(rows,fname,kind){
   var head=rows[0].map(function(h){return String(h==null?"":h)}),map=[],used={};
   head.forEach(function(h,i){var g=guess(h,kind);if(g&&!used[g]){map[i]=g;used[g]=1}else map[i]=""});
   S.imp={kind:kind||"results",fname:fname,head:head,rows:rows.slice(1),map:map,dGrp:"None",dGen:"M",dDate:today()};
-  S.msg="Read "+fname+": "+(rows.length-1)+" rows. It is not imported yet. Check the columns below, then tap Import.";render();focusImp()}
+  S.msg="File loaded: "+fname+" ("+(rows.length-1)+" rows). Check the columns below, then tap Import.";render();focusImp()}
 function focusImp(){setTimeout(function(){var h=[].slice.call(document.querySelectorAll("main .card h3")).filter(function(x){return/^Match columns/.test(x.textContent)})[0],el=h&&h.closest(".card");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)}
 function loadScript(src,cb){var s=document.createElement("script");s.src=src;s.onload=function(){cb(true)};s.onerror=function(){cb(false)};document.head.appendChild(s)}
 function sample(){
