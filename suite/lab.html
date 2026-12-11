@@ -303,10 +303,14 @@ function SHAPES(_,bx){
   hitch:p=>[[p.x,-6],[inward(p,.8),-5]],slant:p=>[[p.x,-3],[inward(p,8),-9]],speed:p=>[[p.x,-4],[outward(p,6),-5]],bubble:p=>[[outward(p,1.5),p.y+1],[outward(p,6),.5],[outward(p,8),-2]],stalk:p=>[[p.x,-3]],
   postsp:p=>[[p.x,-10],[inward(p,6),-18]],spike:p=>[[p.x,-4],[inward(p,5),-2]]};
 }
+// a hand-drawn route is stored as [outward yards from the player, depth] points; the nearest preset name is kept so grading still reads it
+const drawnPts=(p,bx,d)=>{const sd=p.x<bx?-1:1;return d.map(([dx,y])=>[clampX(p.x+sd*dx),y])};
+function nearestShape(p,bx,pts){const sh=SHAPES(null,bx),e=pts[pts.length-1];let best="go",bd=1e9;for(const n of["go","seam","post","dig","curl","hitch","out","deepout","slant","speed","under","over","crossd","bubble","spike"]){const q=sh[n](p).at(-1),dd=Math.hypot(q[0]-e[0],q[1]-e[1]);if(dd<bd){bd=dd;best=n}}return best}
 function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filter(p=>p.x<bx).sort((a,b)=>a.x-b.x),R=rec.filter(p=>p.x>=bx).sort((a,b)=>b.x-a.x),out=new Map(),names=new Map(),d=spec.dir||1;
  const shape=SHAPES(null,bx),side=p=>p.x<bx?-1:1;
  const set=(p,n)=>{if(p&&!out.has(p)){out.set(p,shape[n](p));names.set(p,n)}};
- const done=res=>{for(const p of off){const n=!p.ol&&spec.routes&&spec.routes[p.n];if(n&&shape[n]){out.set(p,shape[n](p));names.set(p,n)}}res.names=names;return res};
+ const done=res=>{for(const p of off){const n=!p.ol&&spec.routes&&spec.routes[p.n];if(n&&shape[n]){out.set(p,shape[n](p));names.set(p,n)}}
+  for(const p of off){const dr=!p.ol&&spec.draw&&spec.draw[p.n];if(dr&&dr.length){const pts=drawnPts(p,bx,dr);out.set(p,pts);names.set(p,nearestShape(p,bx,pts))}}res.names=names;return res};
  const all=[...L,...R],outer=[L[0],R[0]].filter(Boolean),inner=all.filter(p=>!outer.includes(p)),c=spec.pass;
  if(spec.run){const bub=[...inner].sort((a,b)=>Math.abs(a.x-bx)-Math.abs(b.x-bx)).find(p=>Math.abs(p.x-bx)>6);if(bub)set(bub,"bubble");all.forEach(p=>set(p,"stalk"));return done({out,bub})}
  if(c==="verts"){outer.forEach(p=>set(p,"go"));inner.forEach(p=>set(p,"seam"))}
@@ -390,31 +394,57 @@ const RUNS={iz:"Inside zone",wz:"Wide zone",power:"Power",gy:"GY counter",gt:"GT
 const normCall=c=>String(c).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const fixKey=(call,spec,form)=>spec&&spec.pass!=="other"&&(spec.run||spec.pass)?`${spec.run||spec.pass}|${spec.dir}|${form}`:`call|${normCall(call)}|${form}`;
 const fixes=()=>local("fixes")||{};
-function specFor(call,book,hash,form,res){const base=readPlay(call,book,hash)||(res==="run"?{run:"iz",dir:fieldDir(hash)}:{pass:"other",dir:fieldDir(hash)}),f=fixes()[fixKey(call,base,form)];
- return{base,spec:f?{...base,...f.spec,routes:f.routes}:base,fix:f}}
+let trial=null;
+function specFor(call,book,hash,form,res){const base=readPlay(call,book,hash)||(res==="run"?{run:"iz",dir:fieldDir(hash)}:{pass:"other",dir:fieldDir(hash)}),f=trial||fixes()[fixKey(call,base,form)];
+ return{base,spec:f?{...base,...f.spec,routes:f.routes,draw:f.draw}:base,fix:f}}
 let last=null;
 function lastScene(){const l=last,off=offense(l.form,l.hash),def=defense(off,l.look,l.hash);return{off,def,form:l.form,g:{yard:l.yard,hash:l.hash},view:drawField({...G,yard:l.yard,dist:l.dist,hash:l.hash},off,def)}}
 function showLast(){const board=document.querySelector("#game .board");board.hidden=false;$("situ").hidden=true;const s=lastScene();$("dcall").textContent="Replay: "+last.call;$("dcalln").textContent="";$("flabel").textContent=last.form;return s}
 async function replay(){if(anim||!last)return;const s=showLast();$("fieldsvg").scrollIntoView({block:"nearest"});await runPlay(s,last.call,last.book,last.res,last.yards,last.target)}
-function closeFix(){$("fixcard").hidden=true;draw()}
+function closeFix(){disarmFix();$("fixcard").hidden=true;draw()}
+function rdp(a,e){if(a.length<3)return a;const[x1,y1]=a[0],[x2,y2]=a.at(-1),L=Math.hypot(x2-x1,y2-y1)||1e-9;let m=0,k=0;for(let i=1;i<a.length-1;i++){const d=Math.abs((x2-x1)*(y1-a[i][1])-(x1-a[i][0])*(y2-y1))/L;if(d>m){m=d;k=i}}
+ return m>e?[...rdp(a.slice(0,k+1),e).slice(0,-1),...rdp(a.slice(k),e)]:[a[0],a.at(-1)]}
+function disarmFix(){const s=$("fieldsvg");s.onpointerdown=s.onpointermove=s.onpointerup=s.onpointercancel=null;s.style.touchAction="";s.style.cursor=""}
 function openFix(){if(anim||busy||!last)return;const c=$("fixcard"),s=showLast(),{base,spec,fix}=specFor(last.call,last.book,last.hash,last.form,last.res),bx=ballX(last.hash);
  const select=(map,val)=>{const e=el("select");for(const k in map)e.append(new Option(map[k],k));e.value=val;return e},row=(label,input)=>{const l=el("label",label);l.append(input);return l};
  c.replaceChildren(el("h2","Fix this play"),el("div",`${last.call} · ${last.form}`,"mute"));
- let runSel,dirSel;const picks={},before={};
+ const draw={...(fix&&fix.draw)};let sc=s,runSel,dirSel,live=null,cur=null;const picks={},before={};
+ const hint=el("div","Drag from a player on the field to draw the route he should have run.","mute");c.append(hint);
  if(spec.run){runSel=select(RUNS,spec.run);dirSel=select({"-1":"Left","1":"Right"},String(spec.dir||1));c.append(row("Scheme",runSel),row("Direction",dirSel))}
  const r=routes(s.off,spec,bx).out,name=pts=>{const p=pts.p,t=JSON.stringify(pts.v);return Object.keys(ROUTES).find(k=>JSON.stringify(SHAPES(p,bx)[k](p))===t)||""};
- for(const p of s.off.filter(p=>!p.ol&&p.n&&p.n!=="Q")){const cur=r.has(p)?name({p,v:r.get(p)}):"";picks[p.n]=select({"":"Leave as is",...ROUTES},cur);before[p.n]=cur;c.append(row(p.n,picks[p.n]))}
+ for(const p of s.off.filter(p=>!p.ol&&p.n&&p.n!=="Q")){const cur0=draw[p.n]?"__drawn":r.has(p)?name({p,v:r.get(p)}):"";picks[p.n]=select({"":"Leave as is",...(draw[p.n]?{__drawn:"Your drawing"}:{}),...ROUTES},cur0);before[p.n]=cur0;c.append(row(p.n,picks[p.n]))}
+ const curSpec=()=>{const routesNow={...(spec.routes||{})};for(const n in picks)if(picks[n].value&&picks[n].value!=="__drawn")routesNow[n]=picks[n].value;
+  return{...spec,...(runSel?{run:runSel.value,dir:Number(dirSel.value)}:{}),routes:routesNow,draw}};
+ const refresh=()=>{const old=sc.view.world.querySelector("#fixov");if(old)old.remove();const ov=sv("g",{id:"fixov","pointer-events":"none"}),P=(pts)=>pts.map(([x,y])=>`${x*10},${(15+y)*10}`).join(" ");
+  for(const[p,pts]of routes(sc.off,curSpec(),bx).out){if(p.ol)continue;const d=!!draw[p.n],col=d?"#ffd23f":"#ffffffb0";
+   ov.append(sv("polyline",{points:P([[p.x,p.y],...pts]),fill:"none",stroke:col,"stroke-width":d?4:2.5,"stroke-dasharray":d?"":"5 4","stroke-linecap":"round","stroke-linejoin":"round"}),sv("circle",{cx:pts.at(-1)[0]*10,cy:(15+pts.at(-1)[1])*10,r:d?5:3.5,fill:col}))}
+  live=sv("polyline",{fill:"none",stroke:"#7CFC9A","stroke-width":4,"stroke-linecap":"round","stroke-linejoin":"round"});ov.append(live);sc.view.world.append(ov)};
+ const arm=scene=>{sc=scene||sc;const sg=$("fieldsvg");sg.setAttribute("viewBox",`0 -100 ${W*10} ${(15+8.5)*10+100}`);sg.insertBefore(sv("rect",{x:0,y:-100,width:W*10,height:100,fill:"#2e8b3a"}),sg.firstChild);sg.style.touchAction="none";sg.style.cursor="crosshair";refresh();
+  const toField=e=>{const m=sc.view.world.getScreenCTM();if(!m)return null;const pt=sg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());return[q.x/10,q.y/10-15]};
+  sg.onpointerdown=e=>{if(anim)return;const q=toField(e);if(!q)return;let best=null,bd=3.4;for(const p of sc.off.filter(p=>!p.ol&&p.n&&p.n!=="Q")){const dd=Math.hypot(p.x-q[0],p.y-q[1]);if(dd<bd){bd=dd;best=p}}
+   if(!best){hint.textContent="Start the drag on a player (X, M, F, Z, H or T).";return}e.preventDefault();try{sg.setPointerCapture(e.pointerId)}catch(_){}cur={p:best,pts:[[best.x,best.y]]};hint.textContent=`Drawing ${best.n}'s route. Let go when he gets where he should be.`;live.setAttribute("points",`${best.x*10},${(15+best.y)*10}`)};
+  sg.onpointermove=e=>{if(!cur)return;const q=toField(e);if(!q)return;q[0]=clampX(q[0]);q[1]=Math.max(-34,Math.min(10,q[1]));const l=cur.pts.at(-1);if(Math.hypot(q[0]-l[0],q[1]-l[1])<.35)return;cur.pts.push(q);live.setAttribute("points",cur.pts.map(([x,y])=>`${x*10},${(15+y)*10}`).join(" "))};
+  sg.onpointerup=sg.onpointercancel=()=>{if(!cur)return;const{p,pts}=cur;cur=null;let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+   if(len<2.5){live.setAttribute("points","");hint.textContent=`Drag from ${p.n} to draw his route (a tap alone does nothing).`;return}
+   let e=.7,sm=rdp(pts,e);while(sm.length>8&&e<3)sm=rdp(pts,e+=.3);const sd=p.x<bx?-1:1;
+   draw[p.n]=sm.slice(1).map(([x,y])=>[+((x-p.x)*sd).toFixed(1),+y.toFixed(1)]);
+   const sel=picks[p.n];if(![...sel.options].some(o=>o.value==="__drawn"))sel.add(new Option("Your drawing","__drawn"),sel.options[1]);sel.value="__drawn";
+   hint.textContent=`${p.n}'s route drawn (${draw[p.n].length} points). Try it or save it. Draw again to change it.`;refresh()}};
+ for(const n in picks)picks[n].onchange=()=>{if(picks[n].value!=="__drawn"&&draw[n]){delete draw[n];[...picks[n].options].forEach(o=>{if(o.value==="__drawn")o.remove()})}refresh()};
+ if(runSel)runSel.onchange=dirSel.onchange=refresh;
  const note=el("textarea");note.rows=3;note.placeholder="What should have happened? (optional)";c.append(note);
- const build=()=>{const routesOut={...(fix&&fix.routes)};for(const n in picks)if(picks[n].value&&picks[n].value!==before[n])routesOut[n]=picks[n].value;
-  const sp={};if(runSel){if(runSel.value!==base.run)sp.run=runSel.value;if(Number(dirSel.value)!==base.dir)sp.dir=Number(dirSel.value)}return{spec:sp,routes:routesOut}};
+ const build=()=>{const routesOut={...(fix&&fix.routes)};for(const n in picks)if(picks[n].value&&picks[n].value!=="__drawn"&&picks[n].value!==before[n])routesOut[n]=picks[n].value;
+  const sp={};if(runSel){if(runSel.value!==base.run)sp.run=runSel.value;if(Number(dirSel.value)!==base.dir)sp.dir=Number(dirSel.value)}return{spec:sp,routes:routesOut,draw:{...draw}}};
  const report=f=>{const a=local("reports")||[];a.push({when:new Date().toISOString().slice(0,16),call:last.call,form:last.form,hash:last.hash,drew:spec.run?`${spec.run} ${spec.dir<0?"left":"right"}`:spec.pass,result:`${last.res} ${last.yards}`,note:note.value.trim(),fix:f});local("reports",a.slice(-100));showReports()};
  const msg=el("div","","mute"),btns=el("div",null,"row"),btn=(t,fn,cls)=>{const b=el("button",t,cls);b.onclick=fn;btns.append(b)};
- btn("Save fix and replay",async()=>{const f=build(),all=fixes();if(!Object.keys(f.spec).length&&!Object.keys(f.routes).length){msg.textContent="Nothing changed. Pick a different route or scheme, or use Report only.";return}
-  all[fixKey(last.call,base,last.form)]=f;local("fixes",all);report(f);msg.textContent="Saved. This play draws your way from now on.";await replay();$("dcalln").textContent=""},"go");
+ const again=async()=>{await replay();arm(showLast())};
+ btn("Try it",async()=>{trial=build();try{await replay()}finally{trial=null}arm(showLast());msg.textContent="That was a trial. Nothing is saved until you tap Save fix and replay."});
+ btn("Save fix and replay",async()=>{const f=build(),all=fixes();if(!Object.keys(f.spec).length&&!Object.keys(f.routes).length&&!Object.keys(f.draw).length){msg.textContent="Nothing changed. Draw a route, pick a different route or scheme, or use Report only.";return}
+  all[fixKey(last.call,base,last.form)]=f;local("fixes",all);report(f);msg.textContent="Saved. This play draws your way from now on.";await replay();arm(showLast());$("dcalln").textContent=""},"go");
  btn("Report only",()=>{if(!note.value.trim()){msg.textContent="Type what looked wrong first.";return}report(null);msg.textContent="Saved to your reports (Calls tab).";note.value=""});
- if(fix)btn("Undo my fix",()=>{const all=fixes();delete all[fixKey(last.call,base,last.form)];local("fixes",all);openFix();replay()});
- btn("Replay",replay);btn("Done",closeFix);
- c.append(btns,msg);c.hidden=false;c.scrollIntoView({block:"nearest"})}
+ if(fix)btn("Undo my fix",()=>{const all=fixes();delete all[fixKey(last.call,base,last.form)];local("fixes",all);openFix();replay().then(()=>openFix())});
+ btn("Replay",again);btn("Done",()=>{disarmFix();closeFix()});
+ c.append(btns,msg);c.hidden=false;arm(s);$("fieldsvg").scrollIntoView({block:"nearest"})}
 function reportText(){return(local("reports")||[]).map(r=>`${r.when} | ${r.call} | ${r.form}, ${r.hash} hash | drew ${r.drew} | ${r.result} | ${r.note||"(no note)"}${r.fix?" | coach fix: "+JSON.stringify(r.fix):""}`).join("\n")}
 function showReports(){const a=local("reports")||[];$("repcount").textContent=a.length?`${a.length} saved on this device.`:"None yet. After a play, tap Animation wrong?";$("reptext").value=reportText();$("reptext").hidden=$("repcopy").hidden=$("repclear").hidden=!a.length}
 // ---- field drawing
