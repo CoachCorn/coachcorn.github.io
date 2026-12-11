@@ -58,6 +58,7 @@ button,input{font:inherit;color:var(--tx)}
 .swit .pill{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--pill,var(--acc));box-shadow:0 2px 10px var(--pillg,rgba(59,156,255,.35)),0 0 0 1px var(--pillg,transparent);transition:transform .25s cubic-bezier(.4,0,.2,1),background .25s}
 .swit.d .pill{transform:translateX(100%);background:var(--pill,#e0703a);box-shadow:0 2px 10px var(--pillg,rgba(224,112,58,.35)),0 0 0 1px var(--pillg,transparent)}
 #syncline .side{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-right:6px}#syncline .side button{border:0;border-radius:0;background:var(--card);padding:6px 12px;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--mut)}#syncline .side button.on{background:var(--acc);color:#fff}
+#syncline .sl3{position:relative;z-index:3;padding:8px 24px;cursor:default;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #syncline .sd{width:9px;height:9px;border-radius:50%;background:var(--mut)}
 #syncline .sd.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}#syncline .sd.bad{background:var(--bad)}#syncline .sd.busy{background:var(--warn)}
 #syncline button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;text-transform:uppercase;font-size:12px;font-weight:700}
@@ -167,6 +168,14 @@ const TOOLS=[
  {id:'glossary',name:'Glossary',desc:'Every term every tool uses',src:'glossary.html'},
  {id:'stats',name:'Stats',desc:'Schedule, season and game stats',src:'stats.html'}
 ];
+/* Labs: hidden until the version number under the home screen is tapped 5 times (5 more hides it). Per device. */
+const LAB={id:'lab',name:'Labs',desc:'Call It: play-calling drill',src:'lab.html'};
+IC.lab=['#c58bff','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg>'];
+const labOn=()=>{try{return localStorage.getItem('suite_labs')==='1'}catch(e){return false}};
+if(labOn())TOOLS.push(LAB);
+let labTaps=0,labTimer=0;
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.sl3'))return;clearTimeout(labTimer);labTimer=setTimeout(()=>labTaps=0,2500);if(++labTaps<5)return;labTaps=0;
+ const on=!labOn();try{localStorage.setItem('suite_labs',on?'1':'0')}catch(x){}const i=TOOLS.indexOf(LAB);if(on&&i<0)TOOLS.push(LAB);if(!on&&i>=0)TOOLS.splice(i,1);renderHome()});
 const $=id=>document.getElementById(id),made={};
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mrSrc=()=>SUITESYNC.status().signedIn?'../mental-reps/':'../mental-reps/?demo=1';
