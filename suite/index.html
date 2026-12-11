@@ -122,7 +122,50 @@ body.tool #home{display:none}body.tool #bar{display:flex}body.tool #views{displa
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .err{color:var(--bad);font-size:13px;margin-top:8px}.note{color:var(--mut);font-size:12px}
 details{margin-top:14px}summary{color:var(--mut);font-size:13px}
+/* first screen: signed-out devices land on Sign in (the demo is one tap away, never automatic) */
+#login{display:none;position:fixed;inset:0;z-index:8;background:#F4F1EA;color:#14181F;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch}
+body.loginon #login{display:flex}
+body.loginon #home,body.loginon #bar,body.loginon #views{display:none!important}
+#login .lp{flex:0 0 min(440px,38%);background:#14181F;color:#F4F1EA;padding:max(56px,calc(env(safe-area-inset-top) + 24px)) 56px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+#login .wm{font-size:38px;letter-spacing:.08em}
+#login .lp .sub{font-size:15px;color:#C9CDD3;margin-top:6px}
+#login .lp h1{margin:0 0 16px;font-size:42px;line-height:1.1}
+#login .lp p{margin:0;font-size:19px;line-height:1.45;color:#C9CDD3}
+#login .rp{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 24px;min-width:0}
+#login form{width:min(400px,100%);display:flex;flex-direction:column;gap:14px}
+#login h2{margin:0;font-size:32px}
+#login .lgn{margin:0 0 4px;font-size:16px;line-height:1.45;color:#4B5360}
+#login label{font-size:14px;font-weight:700;margin-bottom:-6px}
+#login .lg-in{display:block;width:100%;height:52px;background:#fff;border:1.5px solid #757B86;border-radius:10px;padding:0 14px;font-size:17px;color:#14181F}
+#login .lg-in[hidden]{display:none}
+#login .lg-in:focus,#login .lg-pw:focus-within{outline:3px solid #1F6B4A;outline-offset:0}
+#login .lg-pw{display:flex;align-items:center;background:#fff;border:1.5px solid #757B86;border-radius:10px;height:52px;padding-right:6px}
+#login .lg-pw .lg-in{border:0;background:transparent;height:48px;outline:0;flex:1;min-width:0}
+#login .lg-pw button{height:44px;min-width:64px;padding:0 12px;background:transparent;border:0;border-radius:8px;color:#1F6B4A;font-size:15px;font-weight:700}
+#login .lg-err{padding:12px 14px;background:#FBE9E4;border:1.5px solid #B3402A;border-radius:10px;font-size:15px;line-height:1.4;color:#7A2414}
+#login .lg-err[hidden]{display:none}
+#login .lg-go{height:54px;background:#1F6B4A;color:#fff;border:0;border-radius:10px;font-size:18px;font-weight:700}
+#login .lg-go:disabled{opacity:.7}
+#login .lg-srv{font-size:13px;color:#5B6370}
+#login .lg-link{background:none;border:0;padding:0;min-height:0;color:#1F6B4A;font-size:inherit;font-weight:700;text-decoration:underline}
+#login .lg-or{display:flex;align-items:center;gap:12px;color:#5B6370;font-size:13px}
+#login .lg-or::before,#login .lg-or::after{content:'';flex:1;height:1px;background:#C9C3B5}
+#login .lg-demo{height:52px;background:transparent;color:#14181F;border:1.5px solid #14181F;border-radius:10px;font-size:16px;font-weight:700}
+#login .lg-set{font-size:14px;color:#4B5360;text-align:center}
+@media (max-width:760px){#login{flex-direction:column}#login .lp{flex:none;padding:max(32px,calc(env(safe-area-inset-top) + 16px)) 24px 24px;gap:14px}#login .wm{font-size:26px}#login .lp h1{font-size:28px;margin-bottom:8px}#login .lp p{font-size:15px}#login .rp{flex:none;align-items:flex-start;padding:24px}#login h2{font-size:26px}}
 </style><script src="version.js"></script><link rel="stylesheet" href="../shared/fonts.css"><script src="../shared/notips.js"></script></head><body>
+<script>try{var _x=JSON.parse(localStorage.getItem('suite_sync'));if(!(_x&&_x.token&&_x.exp>Date.now())&&sessionStorage.getItem('suite_demo')!=='1'&&!/[?&]demo=1/.test(location.search))document.body.classList.add('loginon')}catch(e){document.body.classList.add('loginon')}</script>
+<div id="login"><div class="lp"><div><div class="hdisp wm">SCISSORTAIL</div><div class="sub">Coaching Suite</div></div><div><h1>Build It,<br>Plan It,<br>Act on It</h1><p>All Sports, All Seasons, One Platform</p></div></div>
+ <div class="rp"><form id="lgf" novalidate><h2>Sign in</h2><p class="lgn">Use the program ID and passcode your head coach gave you.</p>
+  <label for="lg_p">Program ID</label><input id="lg_p" class="lg-in" type="text" placeholder="for example: deer-creek" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">
+  <label for="lg_c">Passcode</label><div class="lg-pw"><input id="lg_c" class="lg-in" type="password" placeholder="8 or more characters" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"><button type="button" id="lg_t">Show</button></div>
+  <div id="lg_e" class="lg-err" role="alert" hidden></div>
+  <button class="lg-go" id="lg_go" type="submit">Sign in</button>
+  <div class="lg-srv">Server: <span id="lg_h"></span> · <button type="button" class="lg-link" id="lg_ch">Change</button></div>
+  <input id="lg_u" class="lg-in" type="text" placeholder="https://…" aria-label="Server address" autocapitalize="off" autocorrect="off" spellcheck="false" hidden>
+  <div class="lg-or">or</div>
+  <button type="button" class="lg-demo" id="lg_d">Try the demo (sample data only)</button>
+  <div class="lg-set">Setting up a new program? <button type="button" class="lg-link" id="lg_s">First-time setup</button></div></form></div></div>
 <div id="home">
  <div class="dbar">DEMO MODE<small>Made-up program. Sign in to see your team.</small></div>
  <div class="ph" id="ph"><div class="hd"><img src="icon-192.png" alt=""><div><div class="app" id="appn">KDNCE</div><div class="pn" id="pn2"></div><div class="dt" id="dt2"></div><div class="facts" id="facts"></div></div></div>
@@ -334,8 +377,8 @@ function picEditor(el){const slot=el.dataset.slot,tk=themeKey(),T=THEMES[tk];if(
   fi.onchange=async()=>{if(!fi.files[0])return;fr.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#9fb0c0">Uploading…</div>';f=[50,50,1,0];
    await upPic(slot,fi.files[0],el,true);FSET(slot,f.slice());draw()};fi.click()}}
 $('col').addEventListener('click',e=>{if(!HPEDIT)return;const el=e.target.closest('[data-slot]');if(el)picEditor(el)});
-function renderHome(){syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=almInfo(),ng=nextGame();
- document.body.classList.toggle('isdemo',!s.signedIn);const SS=SSIDE();$('home').classList.toggle('ss',SS);$('swit').style.display=SS?'none':''; $('pname').innerHTML=s.signedIn&&s.name?esc(s.name)+(SS?'':' Football'):'<button class="demob" id="demob2">Demo mode</button>';if($('demob2'))$('demob2').onclick=signInModal;
+function renderHome(){loginSync();syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=almInfo(),ng=nextGame();
+ document.body.classList.toggle('isdemo',!s.signedIn);const SS=SSIDE();$('home').classList.toggle('ss',SS);$('swit').style.display=SS?'none':''; $('pname').innerHTML=s.signedIn&&s.name?esc(s.name)+(SS?'':' Football'):'<button class="demob" id="demob2">Demo mode</button>';if($('demob2'))$('demob2').onclick=()=>signInModal();
  $('psub').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const o=seasonO(),dd=ng?theirD(ng.opp):null,ini=n2=>String(n2).split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
  const card=`<div class="gcard"><div class="lab2">Upcoming game</div>${ng?`<div class="gtop"><span class="lg" style="background:${ng.logo?'#fff':(ng.color||'#3b4b5c')}">${ng.logo?`<img src="${ng.logo}" alt="">`:esc(ini(ng.opp))}</span><div><div class="op"><small>${ng.ha==='A'?'at':'vs.'}</small>${esc(ng.opp)}</div><div class="wh">${new Date(ng.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${ng.ha==='A'?'Away':ng.ha==='N'?'Neutral':'Home'}</div></div><span class="cd">${ng.when}</span></div>`
@@ -350,7 +393,7 @@ function renderHome(){syncLab();const s=SUITESYNC.status(),n=reviewCount(),ai=al
  const sl=sLast(),sago=sl?Math.round((Date.now()-sl)/60000):null;
  const txt=SS?(sl?'Synced'+(sago===0?' just now':' '+sago+' min ago'):'Syncs when you open a tool'):s.signedIn?(s.busy?'Syncing…':s.error?esc(s.error):'Synced'+(ago==null?'':ago===0?' just now':' '+ago+' min ago'))+(navigator.onLine?'':' · offline'):'This device only · not syncing';
  $('syncline').innerHTML=`<div class="sl1"><span class="sd ${SS&&SSF?'busy':cls}"></span><span>${SS&&SSF?'Syncing\u2026':txt}</span></div><div class="sl2">${SS?'<button id="syncnow">Sync now</button>':''}<button id="syncbtn">Account</button><button id="setbtn">Settings</button></div><div class="sl3">${typeof SUITE_VER!=='undefined'?SUITE_VER:''}</div>`;
- $('syncbtn').onclick=signInModal;if($('syncnow'))$('syncnow').onclick=sSync;$('setbtn').onclick=toSettings;if(SS)$('setbtn').style.display='none';
+ $('syncbtn').onclick=()=>signInModal();if($('syncnow'))$('syncnow').onclick=sSync;$('setbtn').onclick=toSettings;if(SS)$('setbtn').style.display='none';
  document.querySelectorAll('[data-side]').forEach(b=>{b.classList.toggle('on',b.dataset.side===SIDE);b.setAttribute('aria-selected',b.dataset.side===SIDE);b.onclick=()=>setSide(b.dataset.side)});$('swit').classList.toggle('d',SIDE==='D');
  const tk=themeKey(),T=tk&&THEMES[tk],H=$('home');H.classList.toggle('th',!!T);
  {const sw=$('swit'),pc=T&&String(T.t1a||'').replace(/^rgba\((\d+),\s*(\d+),\s*(\d+),[^)]*\)$/,'rgb($1,$2,$3)');if(T&&/^rgb\(/.test(pc)){sw.style.setProperty('--pill',pc);sw.style.setProperty('--pillg',T.t1a);sw.style.setProperty('--swon','#fff')}else{['--pill','--pillg','--swon'].forEach(k=>sw.style.removeProperty(k))}}   /* the side switch wears the team's primary color */
@@ -455,7 +498,7 @@ function gateCheck(){if(SSIDE())return false;if(!window.HC||!HC.gated()||$('moda
 /* A program's sport decides what opens after sign-in. Football (and any program with no sport) stays here. Other sports open their own tool, which reads the same sign-in. */
 const SPORT_HOME={};
 function sportRoute(){if(/[?&]menu=1/.test(location.search))return false;const s=SUITESYNC.status();const h=s.signedIn&&SPORT_HOME[s.sport];if(!h)return false;location.replace(h);return true}
-function signInModal(){const s=SUITESYNC.status();
+function signInModal(setup){const s=SUITESYNC.status();
  if(s.signedIn){modal(`<h3 style="margin-top:0">Sync · ${esc(s.name||s.program)}</h3><p class="note">Server ${esc(s.url)}</p>
   <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="sn">Sync now</button><button class="btn" id="so">Sign out this device</button><button class="btn" id="sx">Close</button></p>`);
   $('sn').onclick=()=>{SUITESYNC.syncNow();closeM()};$('so').onclick=()=>{SUITESYNC.signOut();closeM();renderHome()};$('sx').onclick=closeM;return}
@@ -466,7 +509,7 @@ function signInModal(){const s=SUITESYNC.status();
  <div id="se" class="err"></div>
  <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="sg">Sign in</button><button class="btn" id="sx">Cancel</button></p>
  <p class="note" style="margin-top:10px">Not signed in, this device runs the demo with made-up data.</p><p><button class="btn" id="rd">Reset demo</button></p>
- <details><summary>First-time setup (creates the program or changes its passcode)</summary>
+ <details${setup?' open':''}><summary>First-time setup (creates the program or changes its passcode)</summary>
   <div class="lab">Admin key</div><input id="sa" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="lab">Program name</div><input id="sn2" value="" placeholder="e.g. Poteau Football">
   <div class="lab">Sport</div><select id="ssp"><option value="">Keep as is (football for new programs)</option><option value="football">Football</option><option value="strength">Strength (its own side, no football tools)</option></select>
@@ -495,6 +538,22 @@ function signInModal(){const s=SUITESYNC.status();
 const pkey=()=>{const s=SUITESYNC.status();return s.signedIn&&s.program?s.program:'demo'};let PKEY=pkey();
 function resetFrames(){for(const k in made){try{made[k].remove()}catch(e){}delete made[k]}if(document.body.classList.contains('tool'))goHome()}
 SUITESYNC.onChange(()=>{const k=pkey();if(k!==PKEY){PKEY=k;resetFrames()}renderHome();gateCheck();barStatus();if(made.mreps&&made.mreps.tagName==='IFRAME'){const w=mrSrc();if(!made.mreps.src.endsWith(w.replace('..','')))made.mreps.src=w}});
+/* First screen: a device that is not signed in lands on Sign in. The demo only opens when someone taps "Try the demo" (or opens ?demo=1). */
+const demoOn=()=>{try{return sessionStorage.getItem('suite_demo')==='1'||/[?&]demo=1/.test(location.search)}catch(e){return /[?&]demo=1/.test(location.search)}};
+function setDemo(on){try{on?sessionStorage.setItem('suite_demo','1'):sessionStorage.removeItem('suite_demo')}catch(e){}}
+function loginSync(){const s=SUITESYNC.status();if(s.signedIn)setDemo(false);const L=!s.signedIn&&!demoOn();document.body.classList.toggle('loginon',L);
+ if(L){const u=s.url||DEFAULT_SERVER;$('lg_h').textContent=u.replace(/^https?:\/\//,'');if(!$('lg_u').value)$('lg_u').value=u;if(!$('lg_p').value&&s.program)$('lg_p').value=s.program}}
+(()=>{const T=$('lg_t'),C=$('lg_c'),E=$('lg_e');
+ T.onclick=()=>{const sh=C.type==='password';C.type=sh?'text':'password';T.textContent=sh?'Hide':'Show'};
+ $('lg_ch').onclick=()=>{$('lg_u').hidden=false;$('lg_u').focus()};
+ $('lg_d').onclick=()=>{setDemo(true);renderHome()};
+ $('lg_s').onclick=()=>signInModal(true);
+ $('lgf').onsubmit=async ev=>{ev.preventDefault();E.hidden=true;const p=$('lg_p').value.trim(),c=C.value;
+  if(!p||!c){E.textContent='Enter your program ID and passcode.';E.hidden=false;return}
+  const b=$('lg_go');b.disabled=true;b.textContent='Signing in\u2026';
+  try{await SUITESYNC.login($('lg_u').value||DEFAULT_SERVER,p,c);C.value='';if(sportRoute())return;renderHome();if(!SSIDE())SUITESYNC.syncNow();else sSync();gateCheck()}
+  catch(e){let m=e.message||'Sign in failed';if(/wrong passcode/i.test(m))m+='. After 10 wrong tries, sign-in locks for 15 minutes.';else if(/failed to fetch|networkerror|load failed/i.test(m))m='Could not reach the server. Check your connection and try again.';E.textContent=m;E.hidden=false}
+  finally{b.disabled=false;b.textContent='Sign in'}}})();
 if(!SSIDE())frame(TOOLS[0]); // load the Almanac in the background so it is ready (and so sync can reach it)
 let start='';try{start=localStorage.getItem('suite_tab')||''}catch(e){}
 renderHome();gateCheck();   // the app always opens on the home page
