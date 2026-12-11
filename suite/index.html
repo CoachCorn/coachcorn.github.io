@@ -67,6 +67,7 @@ button,input{font:inherit;color:var(--tx)}
 #home.th .hero{display:none}
 .dbar{display:none;position:sticky;top:0;z-index:5;background:#f2b632;color:#1a1300;text-align:center;font-weight:900;letter-spacing:.14em;font-size:12px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top))}
 .dbar small{font-weight:700;letter-spacing:.02em;margin-left:8px}
+.dbar .dbs{margin-left:12px;background:#1a1300;color:#f2b632;border:0;border-radius:999px;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 14px;min-height:30px}
 body.isdemo .dbar{display:block}
 .ph{display:none}#home.th .ph{display:grid;width:min(1180px,100%);margin:0 auto;padding:max(18px,calc(env(safe-area-inset-top) + 10px)) 20px 30px;gap:18px 26px;grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "col" "stats" "tools"}
 body.isdemo #home.th .ph{padding-top:18px}
@@ -171,7 +172,7 @@ body.loginon #home,body.loginon #bar,body.loginon #views{display:none!important}
  <div class="lg-pop" id="lg_pop" role="dialog" aria-modal="true" aria-labelledby="lg_pt" hidden><div class="lg-pb"><h3 id="lg_pt" style="margin:0">Server</h3><p class="lgn" style="margin:0">FortySix Sports syncs this device with your program's server, so every coach sees the same plans. Leave this as it is unless your head coach gives you a different address.</p>
   <label for="lg_u">Server address</label><input id="lg_u" class="lg-in" type="text" placeholder="https://…" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="lg-go" id="lg_pd">Done</button></div></div></div>
 <div id="home">
- <div class="dbar">DEMO MODE<small>Made-up program. Sign in to see your team.</small></div>
+ <div class="dbar">DEMO MODE<small>Made-up program. Sign in to see your team.</small><button type="button" class="dbs" id="dbs">Sign in</button></div>
  <div class="ph" id="ph"><div class="hd"><img src="fs-icon-192.png" alt=""><div><div class="app" id="appn">FORTYSIX SPORTS</div><div class="pn" id="pn2"></div><div class="dt" id="dt2"></div><div class="facts" id="facts"></div></div></div>
   <div class="col" id="col"></div><div class="stats" id="stats2"></div><div class="left" id="left2"></div></div>
  <div class="hero"><img class="k" src="icon-192.png" alt=""><div class="brand">KDNCE</div><div><span class="prog" id="pname"></span></div><div class="date" id="psub"></div><div class="swit" id="swit" role="tablist" aria-label="Side of the ball"><span class="pill"></span><button data-side="O" role="tab">Offense</button><button data-side="D" role="tab">Defense</button></div></div>
@@ -409,7 +410,7 @@ function setSide(v){SIDE=v;try{localStorage.setItem('suite_side',v)}catch(e){}re
 function barStatus(){const s=SUITESYNC.status();document.body.classList.toggle('isdemo',!s.signedIn);$('st').textContent=!navigator.onLine?'Offline':s.busy?'Syncing…':s.error?'Sync problem':s.signedIn?'Synced':''}
 $('tiles').onclick=e=>{const b=e.target.closest('[data-t]');if(b)open(b.dataset.t)};
 let EDOPEN=false,CURT='',GPQ=null;const BACK={};function homeLabel(){const bk=!!BACK[CURT]&&document.body.classList.contains('tool');$('homebtn').textContent=bk?'‹ Back':'‹ Home'}
-$('homebtn').onclick=()=>{if(document.body.classList.contains('tool')&&BACK[CURT]&&made[CURT]){try{made[CURT].contentWindow.postMessage({goBack:1},location.origin);return}catch(e){}}goHome()};$('demob1').onclick=()=>signInModal();
+$('homebtn').onclick=()=>{if(document.body.classList.contains('tool')&&BACK[CURT]&&made[CURT]){try{made[CURT].contentWindow.postMessage({goBack:1},location.origin);return}catch(e){}}goHome()};function toLogin(){setDemo(false);try{if(/[?&]demo=1/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}goHome()}$('demob1').onclick=toLogin;$('dbs').onclick=toLogin;
 /* A tool can ask the shell to open another tool, e.g. the Almanac's Glossary button. */
 /* Settings opens over the current screen (no tab switch): the Almanac frame becomes a transparent overlay that shows only its Setup dialog. */
 function setClose(){const o=$('dsetov');if(o)o.remove();const f=made.almanac;if(f){f.classList.remove('ovl');try{f.contentWindow.document.documentElement.classList.remove('ovl')}catch(e){}}document.body.classList.remove('setov')}
