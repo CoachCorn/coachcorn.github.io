@@ -692,7 +692,7 @@ $("tadd").onclick=()=>{if(!adding)$("tpick").add(new Option("New team",teams.len
 $("tfile").onchange=async e=>{const parts=[];try{for(const f of e.target.files)for(const x of await readSheets(f))parts.push(condense(x.text))}catch(x){$("tmsg").textContent=readErr(x);return}$("tdata").value=[$("tdata").value.trim(),...parts].filter(Boolean).join("\n\n");$("tmsg").textContent="Loaded. Check it, then save."};
 let armed=-1;$("tdel").onclick=()=>{if(adding){editTeam(0);$("tmsg").textContent="";return}const i=Number($("tpick").value);if(teams.length<2){$("tmsg").textContent="Keep at least one team.";return}if(armed!==i){armed=i;$("tmsg").textContent="Tap Delete again to remove "+teams[i].name+".";return}armed=-1;teams=teams.filter((x,k)=>k!==i);storeTeams(0,"Deleted and saved")};
 teams=local("teams")||DEFTEAMS;loadTeams();
-$("book").value=local("book")||(["deer-creek","corn"].includes(progName())?"dc":"gen");loadPlan();past=local("past")||[];listPast(past);renderCalls();
+if(progName()!=="deer-creek"){const o=$("book").querySelector('option[value="dc"]');if(o)o.remove();$("book").value="gen";local("book","gen");$("book").closest("label").hidden=true}else $("book").value=local("book")||"dc";loadPlan();past=local("past")||[];listPast(past);renderCalls();
 $("lineup").onclick=()=>{G.ready=true;draw();$("situ").nextElementSibling.scrollIntoView({block:"nearest"})};
 $("repcopy").onclick=async()=>{try{await navigator.clipboard.writeText(reportText());$("repcount").textContent="Copied. Paste it to Claude."}catch(e){$("reptext").select();$("repcount").textContent="Selected. Copy it, then paste it to Claude."}};
 $("repclear").onclick=()=>{local("reports",[]);showReports()};showReports();
