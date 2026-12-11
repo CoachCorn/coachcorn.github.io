@@ -23,6 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 .tier div{background:var(--g2);border-radius:6px;padding:6px 8px;text-align:center;font-size:11px;font-weight:700}.tier div.on{background:var(--gold);color:var(--g)}
 .tile{border-left:5px solid var(--grn);background:#F3F1EA;border-radius:6px;padding:10px;margin-bottom:10px}.tile h3{margin:0 0 6px;font-size:14px}.tile p{margin:2px 0}
 .home-bg{background:#0f1720;color:#e8eef4}
+.eg td,.eg th{padding:4px 5px}.eg th{text-align:center}.eg td:first-child,.eg th:first-child{position:sticky;left:0;background:var(--card);z-index:1;min-width:140px;white-space:normal}.eg th:first-child{background:#1b2835;text-align:left}.ce{width:62px;min-width:0;padding:6px 4px;text-align:center}.eg td.note{text-align:center}
 .htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;max-width:1100px;margin:0 auto}
 .htile{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(180deg,#1b2835,#151f2a);border:1px solid #2a3948;border-radius:16px;padding:14px 16px;height:84px;box-shadow:0 6px 18px rgba(0,0,0,.25);color:#e8eef4;font:inherit;cursor:pointer;transition:transform .08s}
 .htile:active{transform:scale(.98)}
@@ -57,9 +58,9 @@ var SYN={name:["name","athlete","player","student"],group:["group","position gro
  date:["date","test date","tested","testing date"],starter:["starter","is starter","started"],bw:["bw","bodyweight","body weight","weight","wt"],att:["attendance","attendance %","att %","att","attend"],
  bench:["bench","bench press","bp"],squat:["squat","back squat","bs"],clean:["clean","hang clean","power clean","hc"],
  forty:["40","40yd","40 yd","40 yard","40-yd","40 yard dash","forty"],vert:["vertical","vert","vertical jump","vj"],broad:["broad","broad jump","bj"],
- fly10:["flying 10","fly 10","fly10","flying10","flying 10 yd","f10"],static10:["static 10","static 10 yd","static10","static 10 yard","10 yd","10 yard","10yd","10 yard dash","10 yd dash","10","10 0"],rsi:["rsi","reactive strength index"]};
+ fly10:["flying 10","fly 10","fly10","flying10","flying 10 yd","f10"],ht:["height","ht","hgt"],static10:["static 10","static 10 yd","static10","static 10 yard","10 yd","10 yard","10yd","10 yard dash","10 yd dash","10","10 0"],rsi:["rsi","reactive strength index"]};
 var NT=TESTS.length;
-var FIELDS=["name","group","gender","grade","date","starter","bw","att"].concat(TESTS.map(function(t){return t.k}));
+var FIELDS=["name","group","gender","grade","date","starter","bw","att","ht"].concat(TESTS.map(function(t){return t.k}));
 var LS="strength_v1";
 var THEMES={blue:{n:"Deer Creek Blue",m:"#0A2A66",a:"#AEB9C6"},black:{n:"Deer Creek Black",m:"#141414",a:"#3F7FD8"},green:{n:"Green and gold (original)",m:"#1F3D2B",a:"#C8963E"}};
 function mixHex(h,w,t){var n=parseInt(h.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,W=w==="w"?255:0;function f(c){return Math.round(c+(W-c)*t)}return"#"+[f(r),f(g),f(b)].map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
@@ -72,6 +73,11 @@ var S={tomb:{},logu:{},setu:0,_h:{},_k:{},_rk:{},theme:{k:"blue"},recs:[],over:{
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function num(v){if(v==null||v==="")return null;var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:null}
+function parseHt(v){if(v==null||v==="")return null;var t=String(v).trim().toLowerCase().replace(/[\u201d\u2033]/g,'"'),m;
+  if(/^[4-7]$/.test(t))return +t*12;
+  if(m=t.match(/^([3-7])\s*(?:'|\u2019|\u2032|ft|feet|foot|-|\s)\s*(\d{1,2}(?:\.\d)?)?\s*(?:"|in|inches)?$/)){var i=m[2]?parseFloat(m[2]):0;return i<12?Math.round((+m[1]*12+i)*10)/10:null}
+  if(m=t.match(/^(\d{2}(?:\.\d)?)\s*(?:"|in|inches)?$/)){var n=parseFloat(m[1]);return n>=36&&n<=96?n:null}return null}
+function fmtHt(n){if(n==null||n==="")return"";var f=Math.floor(n/12),i=Math.round((n-f*12)*10)/10;return f+"'"+i+'"'}
 function uid(){return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function today(){return new Date().toISOString().slice(0,10)}
 function yr(d){return String(d||"").slice(0,4)}
@@ -131,7 +137,7 @@ function render(){
   document.getElementById("nav").innerHTML=nav.map(function(n){return '<button data-v="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+n[1]+'</button>'}).join("");
   var m=document.getElementById("main");
   m.innerHTML=(S.ask?'<div class="card bad" style="border:2px solid #B33"><b>'+esc(S.ask.msg)+'</b><div style="margin-top:8px"><button class="btn warn" id="askYes">Yes, do it</button> <button class="btn" id="askNo">Cancel</button></div></div>':"")+(S.msg?'<div class="card">'+esc(S.msg)+'</div>':"")+({home:vHome,dash:vDash,entry:vEntry,att:vAtt,import:vImport,roster:vRoster,data:vData}[S.view])();
-  S.msg="";updTag();
+  S.msg="";updTag();if(S.view==="entry")entryCount();
 }
 function vHome(){
   var ic={dash:["#3b9cff",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/></svg>'],
@@ -224,21 +230,33 @@ function vAtt(){
   h+='<div class="card scroll"><h3 style="margin-top:0">Attendance so far ('+days+' day'+(days===1?"":"s")+' logged, goal '+S.goal+'%)</h3>'+
    (rows.length?'<table><tr><th>Name</th><th>Group</th><th>Days</th><th>Present</th><th>Late</th><th>%</th><th>Goal</th></tr>'+rows.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+esc(x.g)+'</td><td>'+x.i.t+'</td><td>'+x.i.p+'</td><td>'+(x.i.l||'')+'</td><td>'+x.i.pct+'</td><td class="'+(x.i.pct>=S.goal?"ok":"bad")+'">'+(x.i.pct>=S.goal?"met":"not met")+'</td></tr>'}).join("")+'</table>':'<p class="note">Nothing yet. Save a day above. Only people who also have test results appear here.</p>')+'</div>';
   return h}
+function entryNames(){var seen={},out=[];S.roster.forEach(function(r){var k=nkey(r.name);if(!seen[k]){seen[k]=1;out.push(r.name)}});
+  S.recs.forEach(function(r){var ro=rosterFor(r.name),k=ro?nkey(ro.name):(S.alias[nkey(r.name)]||nkey(r.name));if(!seen[k]){seen[k]=1;out.push(r.name)}});
+  return out.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1})}
+function entryCanon(n){var ro=rosterFor(n);return ro?nkey(ro.name):(S.alias[nkey(n)]||nkey(n))}
+function entryRec(name,d){var k=entryCanon(name);return S.recs.filter(function(r){return r.date===d&&entryCanon(r.name)===k})[0]||null}
 function vEntry(){
-  var e=S.edit||{id:"",name:"",group:GROUPS[0],gender:"M",grade:"",date:today(),starter:false,bw:""};
-  TESTS.forEach(function(t){if(e[t.k]==null)e[t.k]=""});
-  var f='<div class="card"><h3 style="margin-top:0">'+(S.edit&&S.edit.id?"Edit result":"Add a result")+'</h3><form id="frm"><div class="row">'+
-   '<label>Name<input name="name" required value="'+esc(e.name)+'" list="names"></label><datalist id="names">'+athletes().map(function(a){return '<option value="'+esc(a.name)+'">'}).join("")+'</datalist>'+
-   '<label>Group<select name="group">'+GROUPS.map(function(g){return '<option'+(g===e.group?" selected":"")+'>'+g+'</option>'}).join("")+'</select></label>'+
-   '<label>Grade<input name="grade" size="3" value="'+esc(e.grade)+'"></label><label>Test date<input type="date" name="date" value="'+esc(e.date)+'"></label>'+
-   '<label>Bodyweight (lb)<input name="bw" inputmode="decimal" value="'+esc(e.bw)+'"></label><label>Attendance % (only if not using the log)<input name="att" inputmode="decimal" value="'+esc(e.att==null?"":e.att)+'"></label><label>Starter?<input type="checkbox" name="starter"'+(e.starter?" checked":"")+'></label></div><div class="row" style="margin-top:8px">'+
-   TESTS.map(function(t){return '<label>'+esc(t.label)+(t.unit?" ("+t.unit+")":"")+'<input name="'+t.k+'" inputmode="decimal" value="'+esc(e[t.k])+'"></label>'}).join("")+
-   '</div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">'+(S.edit&&S.edit.id?"Save changes":"Add result")+'</button>'+(S.edit?'<button class="btn" type="button" id="cancelEdit">Cancel</button>':"")+'</div></form></div>';
-  var rows=S.recs.slice().sort(function(a,b){return a.date<b.date?1:-1});
-  var t='<div class="card scroll"><table><tr><th>Date</th><th>Name</th><th>Grp</th><th>Gr</th><th>St</th><th>BW</th><th>Att %</th>'+TESTS.map(function(t){return '<th>'+esc(t.label)+'</th>'}).join("")+'<th></th></tr>'+
-   rows.map(function(r){return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.grade)+'</td><td>'+(r.starter?"Y":"")+'</td><td>'+esc(r.bw==null?"":r.bw)+'</td><td>'+esc(r.att==null?"":r.att)+'</td>'+TESTS.map(function(t){return '<td>'+esc(r[t.k]==null?"":r[t.k])+'</td>'}).join("")+'<td><button class="btn" data-edit="'+r.id+'">Edit</button> <button class="btn warn" data-del="'+r.id+'">Delete</button></td></tr>'}).join("")+'</table>'+(rows.length?"":'<p class="note">No results yet.</p>')+'</div>';
-  return f+t;
-}
+  var D=S.entryDate||today(),names=entryNames();S._en=names;
+  var cols=[{k:"ht",h:"Ht",u:"ft'in"},{k:"bw",h:"Wt",u:"lb"}].concat(TESTS.map(function(t){return{k:t.k,h:t.label,u:t.unit}}));
+  var last={};S.recs.slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(r){if(r.date<D)last[entryCanon(r.name)]=r});
+  var head='<div class="card"><div class="row"><label>Test date<input type="date" id="enDate" value="'+esc(D)+'"></label><label>Find athlete<input type="text" id="enQ" placeholder="Type a name" autocomplete="off"></label>'+
+   '<span class="note" id="enCount" style="align-self:center"></span></div><p class="note" style="margin:8px 0 0">Type in any cell and press Tab to move across, Enter to move down. Each cell saves as you leave it. Clear a whole row to remove that result. Grey numbers are the last test. Ht takes 5\'10, 5-10 or 70. Attendance comes from the attendance page.</p></div>';
+  if(!names.length)return head+'<div class="card" style="text-align:center;padding:24px 16px"><h3 style="margin:0 0 6px">No athletes yet</h3><p class="note">Import your roster, or add an athlete below.</p><div class="row" style="justify-content:center"><button class="btn pri" data-v="import">Import</button></div></div>'+entryAdd();
+  var th='<tr><th>Name</th>'+cols.map(function(c){return '<th>'+esc(c.h)+(c.u?'<br><span style="text-transform:none;font-weight:400">'+esc(c.u)+'</span>':'')+'</th>'}).join("")+'<th>Att %<br><span style="text-transform:none;font-weight:400">auto</span></th></tr>';
+  var body=names.map(function(n,i){var r=entryRec(n,D),ro=rosterFor(n),lr=last[entryCanon(n)],ai=attInfo({name:n,date:D}),ap=ai&&ai.pct!=null?Math.round(ai.pct)+"%":(r&&r.att!=null?r.att+"%":"–");
+    return '<tr data-nm="'+esc(n.toLowerCase())+'"><td><b>'+esc(n)+'</b>'+(ro&&ro.pos?' <span class="note">'+esc(ro.pos)+'</span>':'')+'</td>'+cols.map(function(c){var v=r&&r[c.k]!=null?(c.k==="ht"?fmtHt(r[c.k]):r[c.k]):"",pl=lr&&lr[c.k]!=null?(c.k==="ht"?fmtHt(lr[c.k]):lr[c.k]):"";
+      return '<td><input class="ce" data-en="'+i+'" data-ef="'+c.k+'" inputmode="'+(c.k==="ht"?"text":"decimal")+'" value="'+esc(v)+'" placeholder="'+esc(pl)+'" autocomplete="off"></td>'}).join("")+'<td class="note">'+esc(ap)+'</td></tr>'}).join("");
+  return head+'<div class="card scroll eg"><table>'+th+body+'</table></div>'+entryAdd()}
+function entryAdd(){return '<div class="card"><div class="row"><label>Add an athlete not on the roster<input type="text" id="enAdd" placeholder="First Last" autocomplete="off"></label><button class="btn" id="enAddBtn">Add</button></div></div>'}
+function entryCount(){var D=S.entryDate||today(),n=S.recs.filter(function(r){return r.date===D}).length,el=document.getElementById("enCount");if(el)el.textContent=n+" result"+(n===1?"":"s")+" on this date"}
+function entryCell(t){var name=(S._en||[])[+t.dataset.en],f=t.dataset.ef,D=S.entryDate||today();if(!name)return;
+  var raw=t.value.trim(),val=f==="ht"?parseHt(raw):(/^\d+(\.\d+)?$/.test(raw)?parseFloat(raw):null),r=entryRec(name,D);
+  if(raw!==""&&val==null){t.style.borderColor="var(--red)";return}t.style.borderColor="";
+  if(!r){if(val==null)return;var ro=rosterFor(name);r={id:uid(),name:name,group:"None",gender:"M",grade:ro&&ro.grade||"",date:D,starter:false,bw:null,att:null,ht:null};TESTS.forEach(function(x){r[x.k]=null});S.recs.push(r);applyRoster()}
+  r[f]=val;t.value=val==null?"":(f==="ht"?fmtHt(val):String(val));
+  var any=r.bw!=null||r.ht!=null||TESTS.some(function(x){return r[x.k]!=null});
+  if(!any)S.recs=S.recs.filter(function(x){return x!==r});
+  save();entryCount()}
 function guess(h,kind){var FL=kind==="roster"?RFIELDS:FIELDS,SY=kind==="roster"?RSYN:SYN;var n=String(h||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(),best=null;
   FL.forEach(function(f){SY[f].forEach(function(s){if(n===s)best=best||f})});
   if(!best)FL.forEach(function(f){SY[f].forEach(function(s){if(s.length>3&&n.indexOf(s)>-1)best=best||f})});return best==='gender'?null:best}
@@ -331,6 +349,7 @@ function buildImport(im){
       else if(f==="grade")r.grade=String(v==null?"":v).trim();
       else if(f==="date")r.date=normDate(v,im.dDate);
       else if(f==="starter")r.starter=/^(y|yes|true|1|x|s)/i.test(String(v==null?"":v).trim());
+      else if(f==="ht"){var hh=parseHt(v);if(v!==""&&v!=null&&hh==null)bad.push("row "+(ri+2)+" ht='"+v+"'");r.ht=hh}
       else{var n=num(v);if(v!==""&&v!=null&&n==null)bad.push("row "+(ri+2)+" "+f+"='"+v+"'");r[f]=n}});
     if(!r.name){skipped++;return}ok.push(r)});
   return{ok:ok,bad:bad,skipped:skipped};
@@ -438,6 +457,7 @@ document.addEventListener("click",function(e){if(e.target&&e.target.id==="hdOut"
   if(t.id==="doImp"){var b=buildImport(S.imp),keys={};b.ok.forEach(function(r){keys[r.name+"|"+r.gender+"|"+r.date]=1});
     S.recs=S.recs.filter(function(r){return!keys[r.name+"|"+r.gender+"|"+r.date]}).concat(b.ok);var mt=applyRoster();save();S.msg="Imported "+b.ok.length+" rows."+(S.roster.length?" "+mt+" people matched the roster.":" No roster yet, so groups are None.");S.imp=null;S.view=S.roster.length?"import":"dash";return render()}
   if(t.id==="bkp"){download("strength-backup-"+today()+".json",JSON.stringify({v:2,recs:S.recs,over:S.over,goal:S.goal,roster:S.roster,alias:S.alias,posmap:S.posmap,log:S.log,logx:S.logx,theme:S.theme,tomb:S.tomb,logu:S.logu,setu:S.setu},null,1),"application/json");S.saved="Backup downloaded "+new Date().toLocaleTimeString();return render()}
+  if(t.id==="enAddBtn"){var inp=document.getElementById("enAdd"),nm=inp.value.trim();if(!nm){S.msg="Type a name first.";return render()}if(rosterFor(nm)||entryNames().some(function(x){return nkey(x)===nkey(nm)})){S.msg=nm+" is already listed.";return render()}S.roster.push({name:nm,pos:"",gender:"M",grade:"",starter:false,group:"None"});S.roster.sort(function(a,b){return a.name<b.name?-1:1});rosterIds();applyRoster();save();S.msg="Added "+nm+" to the roster.";return render()}
   if(t.id==="csvx"){var h=FIELDS.join(",")+"\n";download("strength-results-"+today()+".csv",h+S.recs.map(function(r){return FIELDS.map(function(f){return csvCell(f==="starter"?(r.starter?"Y":""):r[f])}).join(",")}).join("\n"),"text/csv");return}
   if(t.dataset.tog!=null&&S.roll){var x=S.roll.list[+t.dataset.tog];S.roll.marks[x.name]=S.roll.marks[x.name]?0:1;return render()}
   if(t.dataset.late!=null&&S.roll){var xl=S.roll.list[+t.dataset.late],isL=S.roll.marks[xl.name]&&S.roll.late[xl.name];S.roll.marks[xl.name]=1;S.roll.late[xl.name]=isL?0:1;return render()}
@@ -454,12 +474,6 @@ document.addEventListener("click",function(e){if(e.target&&e.target.id==="hdOut"
   if(t.id==="clrT")return ask("Clear all test results? The roster stays.",function(){S.recs=[];S.over={};save();S.msg="Test results cleared."})
   if(t.id==="clr")return ask("Delete ALL strength data on this device (roster, results, attendance)? Download a backup first.",function(){S.recs=[];S.over={};S.roster=[];S.alias={};S.posmap={};S.log={};S.logx={};save();S.msg="Deleted."})
 });
-document.addEventListener("submit",function(e){
-  if(e.target.id!=="frm")return;e.preventDefault();var f=e.target.elements,id=S.edit&&S.edit.id,r={id:id||uid(),name:f.name.value.trim(),group:f.group.value,gender:"M",grade:f.grade.value.trim(),date:f.date.value||today(),starter:f.starter.checked,bw:num(f.bw.value),att:num(f.att.value)};
-  var any=false;TESTS.forEach(function(t){r[t.k]=num(f[t.k].value);if(r[t.k]!=null)any=true});
-  if(!r.name){S.msg="Name is required.";return render()}if(!any){S.msg="Enter at least one test result.";return render()}
-  if(id)S.recs=S.recs.map(function(x){return x.id===id?r:x});else S.recs.push(r);
-  S.edit=null;save();S.msg=(id?"Updated ":"Added ")+r.name+".";render()});
 document.addEventListener("change",function(e){
   var t=e.target;
   if(t.dataset.rf&&S.roster[+t.dataset.ri]){var rr=S.roster[+t.dataset.ri],f=t.dataset.rf,v=t.type==="checkbox"?t.checked:t.value.trim();
@@ -467,6 +481,8 @@ document.addEventListener("change",function(e){
     else if(f==="pos"){rr.pos=v;rr.group=posGroup(v)}
     else rr[f]=v;
     applyRoster();save();return render()}
+  if(t.dataset.ef){return entryCell(t)}
+  if(t.id==="enDate"){S.entryDate=t.value||today();return render()}
   if(t.id==="selAth"){S.sel=t.value;return render()}
   if(t.id==="gPick"){if(t.value){S.gpick=S.gpick||{};S.gpick[S.sel]=t.value}return render()}
   if(t.id==="rollDate"){loadRoll(t.value||today(),S.roll.grp);return render()}
@@ -484,7 +500,9 @@ document.addEventListener("change",function(e){
   if(t.id==="rst"&&t.files[0]){var rd3=new FileReader();rd3.onload=function(){try{var b=JSON.parse(rd3.result);if(!b.recs||!Array.isArray(b.recs))throw 0;
       if(true){S.recs=b.recs;S.over=b.over||{};S.goal=b.goal||90;S.roster=b.roster||[];S.alias=b.alias||{};S.posmap=b.posmap||{};S.log=b.log||{};S.logx=b.logx||{};if(b.theme)S.theme=b.theme;S.tomb=b.tomb||{};S.logu=b.logu||{};S.setu=b.setu||0;allM();applyTheme();save();S.msg="Backup restored."}}catch(x){S.msg="That file is not a valid backup."}render()};rd3.readAsText(t.files[0])}
 });
-document.addEventListener("input",function(e){var t=e.target;if(t.id==="rq"){S.rq=t.value;var p=t.selectionStart;render();var n=document.getElementById("rq");if(n){n.focus();n.setSelectionRange(p,p)}return}if(t.id==="thM"||t.id==="thA"){var T0=themeNow();S.theme={k:"custom",m:t.id==="thM"?t.value:T0.m,a:t.id==="thA"?t.value:T0.a};applyTheme();save();return}
+document.addEventListener("keydown",function(e){var t=e.target;if(e.key!=="Enter"||!t.classList||!t.classList.contains("ce"))return;e.preventDefault();var i=+t.dataset.en,f=t.dataset.ef,n;
+  for(i=i+1;;i++){n=document.querySelector('.ce[data-en="'+i+'"][data-ef="'+f+'"]');if(!n)return;if(n.closest("tr").style.display!=="none")break}n.focus();n.select()});
+document.addEventListener("input",function(e){var t=e.target;if(t.id==="enQ"){var q=t.value.trim().toLowerCase();document.querySelectorAll(".eg tr[data-nm]").forEach(function(tr){tr.style.display=!q||tr.dataset.nm.indexOf(q)>-1?"":"none"});return}if(t.id==="rq"){S.rq=t.value;var p=t.selectionStart;render();var n=document.getElementById("rq");if(n){n.focus();n.setSelectionRange(p,p)}return}if(t.id==="thM"||t.id==="thA"){var T0=themeNow();S.theme={k:"custom",m:t.id==="thM"?t.value:T0.m,a:t.id==="thA"?t.value:T0.a};applyTheme();save();return}
   if(t.dataset&&t.dataset.nt!=null&&S.roll){S.roll.notes[S.roll.list[+t.dataset.nt].name]=t.value}
   if(t.id==="dayNote"&&S.roll)S.roll.dayNote=t.value});
 
