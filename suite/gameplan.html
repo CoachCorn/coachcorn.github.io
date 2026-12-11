@@ -127,7 +127,7 @@ body.glx>*:not(#modal):not(#ed):not(#bc):not(#toast){visibility:hidden}
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <div class="full" id="ed"></div><div class="full bc" id="bc"></div>
 <div id="toast"></div>
-<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script>
+<script src="../shared/glossary.js"></script><script src="../shared/hudlcols.js"></script><script src="../shared/reps.js"></script>
 <script src="../shared/autocap.js"></script>
 <script src="../shared/scout.js"></script>
 <script src="../shared/gscout.js"></script>
@@ -559,6 +559,9 @@ function lookFor(b,c){try{olCV()}catch(e){}if(c&&c.look&&c.look.d)return{d:c.loo
 /* "Draw all looks" popup: each card has Edit drawing (the same drawing tool as the grid) and Send to Mental Reps. Edits are kept on the call cell so nothing is lost,
    and the original machine drawing is kept beside them so the corrections can be read back (Copy corrections). */
 let LKCODE='';
+/* Programs other than Deer Creek keep Mental Reps decks in the app: no sheet, no coach code. */
+const appReps=()=>signedIn()&&PROGRAM!=='deer-creek';
+const svgText=d=>svgOf(d).replace('<svg viewBox','<svg width="'+VW+'" height="'+(VH-VT)+'" viewBox');
 const yd=(t,p)=>({x:+(((p.x-(t.C?t.C.x:235))/YD)).toFixed(1),y:+(((p.y-LOS)/YD)).toFixed(1)});
 function lookDiff(gen,d){const out=[];const a=gen.t||{},b=d.t||{};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const p=a[k],q=b[k];if(!p||!q)continue;if(!!p.on!==!!q.on){out.push(k+': '+(q.on?'put on the field':'taken off the field'));continue}if(!q.on)continue;
   if(Math.abs(p.x-q.x)>2||Math.abs(p.y-q.y)>2){const A=yd(a,p),B=yd(b,q);out.push(k+': drawn at '+A.x+' yds right of center, '+A.y+' yds off the ball; should be '+B.x+' right, '+B.y+' off the ball')}}
@@ -567,13 +570,14 @@ function lookDiff(gen,d){const out=[];const a=gen.t||{},b=d.t||{};for(const k of
  const sh=h=>{const r=yd(b,{x:h.x,y:h.y});return(h.k==='tri'?'run read (dotted triangle)':'throw read (dotted circle)')+' at ('+r.x+','+r.y+')'},sa=(gen.sh||[]).map(sh),sb=(d.sh||[]).map(sh);
  sa.filter(x=>!sb.includes(x)).forEach(x=>out.push('read I drew that you removed or moved: '+x));sb.filter(x=>!sa.includes(x)).forEach(x=>out.push('read you added: '+x));return out}
 function lookSend(p,bl,key,st){const cell=bl.cells[key];if(!cell)return Promise.resolve();
- const name='Looks · '+String(p.sample?'Demo week':p.name).replace(/^_+/,'').slice(0,50);let code='';try{code=localStorage.getItem('cs.code')||''}catch(e){}if(!signedIn())code='demo';code=code||LKCODE;
+ const name='Looks · '+String(p.sample?'Demo week':p.name).replace(/^_+/,'').slice(0,50);let code='';try{code=localStorage.getItem('cs.code')||''}catch(e){}if(!signedIn())code='demo';code=code||LKCODE;if(appReps())code='app';
  if(!code){toast('Type the coach code at the top first');return Promise.resolve()}
  if(!cell.look)cell.look={d:lookFor(bl,Object.assign({},cell,{look:null})).d,at:Date.now()};
  cell.look.sentAt=Date.now()+1;cell.look.sent=true;touch(p);
  const texts=[],all=[];p.blocks.forEach(b=>p.rows.forEach(r=>p.cols.forEach(c=>{const x=b.cells[r.id+'|'+c.id];const t=callText(x,b);if(t){texts.push(t);if(x.look&&x.look.sent)all.push({b,r,c,t,d:x.look.d})}})));
  const uniq=[...new Set(texts)],some=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
- const cards=all.map(k=>({pos:'ALL',q:`${k.b.name} · ${k.r.label} · ${k.c.head}: what is the call?`,a:k.t,wrong:some(uniq.filter(t=>t!==k.t),3),expl:'',img:svgImg(k.d)}));
+ const cards=all.map(k=>({pos:'ALL',q:`${k.b.name} · ${k.r.label} · ${k.c.head}: what is the call?`,a:k.t,wrong:some(uniq.filter(t=>t!==k.t),3),expl:'',img:appReps()?svgText(k.d):svgImg(k.d)}));
+ if(appReps()){const r=REPS.send(PROGRAM,name,cards);if(r.ok)toast('Sent. “'+name+'” now has '+r.n+' cards');else{cell.look.sent=false;touch(p);toast(r.msg)}return Promise.resolve(r.ok)}
  if(!signedIn()){try{const old=JSON.parse(localStorage.getItem('gp.demodeck')||'[]').filter(c=>c.deck!==name);cards.forEach(c=>old.push({deck:name,q:c.q,a:c.a,wrong:c.wrong,back:c.expl,img:c.img}));localStorage.setItem('gp.demodeck',JSON.stringify(old));toast('Added to the demo deck “'+name+'” ('+cards.length+' cards)');}catch(e){toast('Could not save the demo deck (storage full?)')}return Promise.resolve(true)}
  return fetch(mrEndpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'deck',code,name,cards})}).then(r=>r.text()).then(t=>{t=t.trim();if(/^ok:/.test(t)){toast('Sent. “'+name+'” now has '+t.slice(3)+' cards');return true}
    cell.look.sent=false;touch(p);toast(t==='bad code'?'That coach code was not accepted':t==='exists'?'A tab called “'+name+'” already exists and was not made by Gameplan':'The sheet said: '+t);return false}).catch(()=>{cell.look.sent=false;touch(p);toast('Could not reach the Mental Reps sheet');return false})}
@@ -584,7 +588,7 @@ $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Sta
  const ocards=[];p.blocks.forEach((b,bi)=>{if(!b.owc||(LKF>=0&&bi!==LKF))return;owcCalls(b).forEach(cl=>owcHashes(cl).forEach(h=>{let L;try{L=owcLook(b,cl,h)}catch(e){L={d:b.draw||baseDraw(),did:[],guess:[],not:[cl.call],none:[],gl:[],part:[],defs:[]}}ocards.push({b,bi,cl,h,two:owcHashes(cl).length>1,L})}))});
  if(!cards.length&&!ocards.length){if(LKF>=0){LKF=-1;return $('looks').onclick()}return toast('No calls in the grid yet')}
  const svg=d=>svgOf(d).replace('<svg viewBox','<svg style="width:100%;height:auto;display:block;border-radius:8px" viewBox'),ch=(a,c)=>a.map(x=>`<span class="chip" style="${c}">${esc(x)}</span>`).join('');
- const needCode=signedIn()&&!(()=>{try{return localStorage.getItem('cs.code')}catch(e){return''}})();
+ const needCode=signedIn()&&!appReps()&&!(()=>{try{return localStorage.getItem('cs.code')}catch(e){return''}})();
  let last=null,lastR=null,h='';
  cards.forEach(k=>{if(k.b!==last){last=k.b;lastR=null;h+=`<h4 style="grid-column:1/-1;margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)">${esc(k.b.name||'Formation')}</h4>`}
   if(k.r!==lastR){lastR=k.r;h+=`<div style="grid-column:1/-1;margin:8px 0 4px;font-size:12px;color:var(--mut);font-weight:600">${esc(k.r.label||'Row')}</div>`}
@@ -617,6 +621,7 @@ $('looks').onclick=()=>{const p=plan();if(!p||!p.blocks.length)return toast('Sta
   let cp='';try{navigator.clipboard.writeText(txt).catch(()=>{});cp=' Also copied.'}catch(e){}
   if(!items.length)return toast('No edited drawings yet.');
   if(!signedIn())return toast('Demo space: copied only. Sign in to save to the sheet.');
+  if(appReps())return toast('Copied.'+' Send them to Noah.');
   let code='';try{code=localStorage.getItem('cs.code')||''}catch(e){}code=code||LKCODE;if(!code)return toast('Enter the coach code above to save to the sheet.'+cp);
   fetch(mrEndpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'corrections',code,plan:String(p.name||''),items})}).then(r=>r.text()).then(t=>{t=t.trim();toast(/^ok:/.test(t)?'Saved '+t.slice(3)+' new correction'+(t.slice(3)==='1'?'':'s')+' to the sheet.'+cp:t==='bad code'?'That coach code was not accepted.'+cp:t==='skip'?'The sheet needs the updated Code.gs deployed first.'+cp:'The sheet said: '+t+cp)}).catch(()=>toast('Could not reach the sheet.'+cp))};
  $('lk_x').onclick=()=>{$('modal').classList.remove('show');$('mbox').style.width=''}}
@@ -962,16 +967,16 @@ $('scout').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');
 /* ---------- send to Mental Reps ---------- */
 const callText=(c,b)=>{if(!c)return'';const s=c.s||{},w=seqKeys().map(k=>s[k]).filter(Boolean);return w.length?[...bTags(b,s),...w].join(' '):''};
 function svgImg(d){const m=svgOf(d).replace('<svg viewBox','<svg width="'+VW+'" height="'+(VH-VT)+'" viewBox');return'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(m)))}
-function mrCards(p,o){const out=[],names=[...new Set(p.blocks.map(b=>b.name).filter(Boolean))],calls=[];
+function mrCards(p,o){const pic=o.app?svgText:svgImg,cap=o.app?60000:45000;const out=[],names=[...new Set(p.blocks.map(b=>b.name).filter(Boolean))],calls=[];
  p.blocks.forEach(b=>p.rows.forEach(r=>p.cols.forEach(c=>{const t=callText(b.cells[r.id+'|'+c.id],b);if(t)calls.push({b,r,c,t})})));
  const texts=[...new Set(calls.map(k=>k.t))],some=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
- if(o.forms)p.blocks.forEach(b=>{if(!b.name)return;const img=svgImg(b.draw);if(img.length>45000)return;
+ if(o.forms)p.blocks.forEach(b=>{if(!b.name)return;const img=pic(b.draw);if(img.length>cap)return;
   out.push({pos:'ALL',q:'What formation is this?',a:b.name,wrong:some(names.filter(n=>n!==b.name),3),expl:digits(b.pers)?'Personnel '+digits(b.pers):'',img})});
- if(o.calls)calls.forEach(k=>{const lk=(k.b.cells[k.r.id+'|'+k.c.id]||{}).look,img=svgImg(lk&&lk.d?lk.d:k.b.draw);out.push({pos:'ALL',q:`${k.b.name} · ${k.r.label} · ${k.c.head||'column'}: what is the call?`,a:k.t,wrong:some(texts.filter(t=>t!==k.t),3),expl:'',img:img.length>45000?'':img})});
+ if(o.calls)calls.forEach(k=>{const lk=(k.b.cells[k.r.id+'|'+k.c.id]||{}).look,img=pic(lk&&lk.d?lk.d:k.b.draw);out.push({pos:'ALL',q:`${k.b.name} · ${k.r.label} · ${k.c.head||'column'}: what is the call?`,a:k.t,wrong:some(texts.filter(t=>t!==k.t),3),expl:'',img:img.length>cap?'':img})});
  return out}
 function mrEndpoint(){let e='';try{e=localStorage.getItem('gp.mrurl')||''}catch(x){}return e||'https://script.google.com/macros/s/AKfycbyeNCmURP7bIelclh1GqoAqswhVThJL77XvsgsepuOQfiXSIKqOveFCdhTe1weY4js/exec'}
-$('mr').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');let code='';try{code=localStorage.getItem('cs.code')||''}catch(e){}if(!signedIn())code='demo';
- $('mbox').innerHTML=`<h3>Send to Mental Reps</h3><div class="note">${signedIn()?'Makes one deck tab in the Mental Reps sheet from this plan. Players see it as soon as they refresh.':'Demo mode: makes a deck from this plan inside the Mental Reps tab on this device. Nothing is sent anywhere.'}</div>
+$('mr').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');let code='';try{code=localStorage.getItem('cs.code')||''}catch(e){}if(!signedIn())code='demo';if(appReps())code='app';
+ $('mbox').innerHTML=`<h3>Send to Mental Reps</h3><div class="note">${appReps()?'Makes a deck from this plan. It shows up in Mental Reps on every signed-in device. If a deck has this name already, sending replaces the gameplan cards and keeps cards you added by hand.':signedIn()?'Makes one deck tab in the Mental Reps sheet from this plan. Players see it as soon as they refresh.':'Demo mode: makes a deck from this plan inside the Mental Reps tab on this device. Nothing is sent anywhere.'}</div>
  <div class="lab">Deck name (cannot start with _)</div><input type="text" id="mr_n" value="${esc((p.sample?'Demo week':p.name).replace(/^_+/,'').slice(0,60))}">
  <div class="chips"><button class="chip on" id="mr_f">Formation cards</button><button class="chip on" id="mr_c">Call cards</button></div>
  <div class="note" style="margin-top:4px">Formation cards: the drawing, “What formation is this?”. Call cards: “${esc((p.blocks[0]||{}).name||'Formation')} · ${esc((p.rows[0]||{}).label||'Row')} · ${esc((p.cols[0]||{}).head||'Column')}: what is the call?” with the drawing, answers taken from your other calls.</div>
@@ -980,8 +985,9 @@ $('mr').onclick=()=>{const p=plan();if(!p)return toast('Start a plan first');let
  $('modal').classList.add('show');$('mbox').onclick=null;$('mbox').onkeydown=null;
  $('mr_f').onclick=e=>e.target.classList.toggle('on');$('mr_c').onclick=e=>e.target.classList.toggle('on');$('mr_x').onclick=()=>$('modal').classList.remove('show');
  $('mr_go').onclick=async()=>{const st=$('mr_s'),name=$('mr_n').value.trim(),cd=code||($('mr_k')?$('mr_k').value:'');
-  const cards=mrCards(p,{forms:$('mr_f').classList.contains('on'),calls:$('mr_c').classList.contains('on')});
+  const cards=mrCards(p,{forms:$('mr_f').classList.contains('on'),calls:$('mr_c').classList.contains('on'),app:appReps()});
   if(!name)return st.textContent='Give the deck a name.';if(!cd)return st.textContent='Enter the coach code.';if(!cards.length)return st.textContent='Nothing to send yet: add formations or calls first.';
+  if(appReps()){const r=REPS.send(PROGRAM,name,cards);st.style.color=r.ok?'var(--ok)':'var(--bad)';st.textContent=r.ok?'Added '+r.n+' cards to “'+name+'”. Open the Mental Reps tile to see them.':r.msg;return}
   if(!signedIn()){try{const old=JSON.parse(localStorage.getItem('gp.demodeck')||'[]').filter(c=>c.deck!==name);cards.forEach(c=>old.push({deck:name,q:c.q,a:c.a,wrong:c.wrong,back:c.expl,img:c.img}));localStorage.setItem('gp.demodeck',JSON.stringify(old));
     st.style.color='var(--ok)';st.textContent='Added '+cards.length+' cards to the demo deck “'+name+'”. Open the Mental Reps tab to try them.'}catch(e){st.style.color='var(--bad)';st.textContent='Could not save the demo deck on this device (storage full?).'}return}
   st.textContent='Sending '+cards.length+' cards…';$('mr_go').disabled=true;
