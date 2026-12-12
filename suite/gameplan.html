@@ -1565,6 +1565,7 @@ function composeCall(call,hash){const g=glossary();if(!g)return{ok:0,why:'no glo
  for(let guard=0;rest.length&&guard<40;guard++){let hit=null;for(let n=Math.min(3,rest.length);n>=1&&!hit;n--){const nm=rest.slice(0,n).join(' ');
    for(const[ty,sl]of kinds){const t=GL.find(g,ty,nm);if(t&&t.status==='active'){hit={n,nm,sl,ty,id:t.id};break}}
    if(!hit){const ow=GL.find(g,'oneword',nm);if(ow&&ow.status==='active'){const r=owConcept(nm,H);if(r&&r!==nm){rest.splice(0,n,...String(r).split(/\s+/));hit={n:0}}}}}
+  if(!hit){for(let n=Math.min(3,rest.length);n>=1&&!hit;n--){const nm=rest.slice(0,n).join(' '),t=GL.find(g,'passpro',nm);if(t&&t.status==='active'){rest.splice(0,n);hit={n:0,pp:1};break}}if(hit&&hit.pp)continue}
   if(!hit){unknown.push(rest.shift());continue}if(hit.n){rest.splice(0,hit.n);slots[hit.sl].push(hit.nm);if(hit.sl==='concept'||hit.sl==='tag')parts.push({ty:hit.ty,nm:hit.nm,id:hit.id})}}
  const bs=fmParse(ft.name),toField=/^(kong|crown|trips)$/i.test(bs.base),d0=stdDraw(ft,toField?(H==='R'?'LT':'RT'):bs.side);if(!d0)return{ok:0,why:'formation has no drawing'};
  const b={name:ft.name,draw:d0,pers:ft.draw.pers||'',ftags:clone(ft.ftags||[])},sl={};for(const k in slots){const v=(k==='ftag'?[...(ft.ftags||[]),...slots[k]]:slots[k]).join(' ');if(v)sl[k]=v}
