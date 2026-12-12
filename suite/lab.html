@@ -328,12 +328,14 @@ function routes(off,spec,bx){const rec=off.filter(p=>!p.ol&&!p.back),L=rec.filte
 function choreograph(off,def,spec,res,yards,target,bx){const paths=new Map(),T=off.find(p=>p.n==="T")||off.find(p=>p.back&&p.n!=="Q")||off.find(p=>p.n==="Q"),Q=off.find(p=>p.n==="Q")||T,C=off.find(p=>p.c);
  const isRun=!!spec.run,d=spec.dir||1,{out,bub}=routes(off,spec,bx),ols=off.filter(p=>p.ol);
  // offensive line
- ols.forEach(p=>{const i=Math.round((p.x-bx)/2);let pts;
+ const olx=ols.slice().sort((a,b)=>a.x-b.x);
+ ols.forEach(p=>{const bk=spec.blocks&&spec.blocks["ol"+olx.indexOf(p)];if(bk){paths.set(p,walk(p,bk.map(([dx,y])=>[p.x+dx,y]),isRun?4:2.5));return}const i=Math.round((p.x-bx)/2);let pts;
   if(!isRun)pts=[[p.x+i*.4,2.2+Math.abs(i)*.3]];
   else{const back=-d,pull=((spec.run==="power"||spec.run==="gy")&&i===back*1)||(spec.run==="gt"&&(i===back*1||i===back*2))||(spec.run==="sweep"&&(i===d*1||i===d*2));
    if(pull)pts=[[p.x,1.8],[bx+d*(spec.run==="sweep"?9:i===back*2?4.5:6),1.4],[bx+d*(spec.run==="sweep"?11:5),-3]];
    else if(spec.run==="wz"||spec.run==="jet")pts=[[p.x+d*2.2,0],[p.x+d*3.4,-2.5]];else if(spec.run==="iz"||spec.run==="sneak")pts=[[p.x+d*.8,-.6],[p.x+d*1.2,-2.5]];else pts=[[p.x-d*.9,-.6],[p.x-d*1.4,-2.2]]}
   paths.set(p,walk(p,pts,isRun?4:2.5))});
+ if(spec.blocks)for(const p of off){if(p.ol||!p.n)continue;const bk=spec.blocks[p.n];if(bk){out.delete(p);paths.set(p,walk(p,bk.map(([dx,y])=>[p.x+dx,y]),4))}}
  for(const[p,pts]of out)paths.set(p,walk(p,pts,p===bub?7:isRun?3:7.5));
  off.filter(p=>p.back&&p!==Q&&p!==T&&!out.has(p)).forEach(p=>paths.set(p,walk(p,isRun?[[bx+d*4,1.5],[bx+d*5,-3]]:[[p.x,p.y-1]],5)));
  const end={x:0,y:-yards},ball=[[0,C?C.x:bx,.4],[.15,C?C.x:bx,.4],[.35,Q.x,Q.y]];let holder=null,throwT=null,catchT=null,done;
@@ -395,12 +397,33 @@ const normCall=c=>String(c).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const fixKey=(call,spec,form)=>spec&&spec.pass!=="other"&&(spec.run||spec.pass)?`${spec.run||spec.pass}|${spec.dir}|${form}`:`call|${normCall(call)}|${form}`;
 const fixes=()=>local("fixes")||{};
 let trial=null;
+// ---- the coach's saved drawing of a call. The Gameplan page (hidden) draws the call with its own engine; Call It then walks each player along his own drawn line.
+let GPF=null;const GPQ={},DRAWN=new Map();let DRW=null,DRWWHY="";
+function gpFrame(){if(GPF)return GPF;GPF=new Promise(res=>{const f=document.createElement("iframe");f.src="gameplan.html?composer=1";f.hidden=true;f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.style.cssText="position:absolute;width:0;height:0;border:0";f.onload=()=>setTimeout(()=>res(f),300);document.body.append(f);setTimeout(()=>res(f),9000)});return GPF}
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.composed!=null&&GPQ[e.data.composed]){const r=GPQ[e.data.composed];delete GPQ[e.data.composed];r(e.data)}});
+async function drawnLoad(call,hash){const key=String(call).toLowerCase().trim()+"|"+hash,hit=DRAWN.get(key);if(hit&&Date.now()-hit.at<20000)return hit.o;
+ let o={ok:0,why:"not asked"};
+ if(window.GL&&GLOS&&!/^\s*$/.test(call))try{const f=await gpFrame();o=await new Promise(res=>{const rid=Math.random().toString(36).slice(2);GPQ[rid]=res;setTimeout(()=>{if(GPQ[rid]){delete GPQ[rid];res({ok:0,why:"the drawing page did not answer"})}},4000);f.contentWindow.postMessage({gameplan:"compose",rid,call,hash},location.origin)})}catch(e){o={ok:0,why:String(e&&e.message||e)}}
+ DRAWN.set(key,{o,at:Date.now()});return o}
+// the drawing's pixels become yards: a route is [outward yards from the player, depth]; a block is [yards right, depth] from where the blocker starts
+function drawnSpec(o){const d=o.d,t=d.t,C=t.C?t.C.x:235,keys=[...OLK,...SK].filter(k=>t[k]&&t[k].on),draw={},blocks={};
+ const own=l=>{if(l.rk&&t[l.rk]&&t[l.rk].on)return l.rk;let best=null,bd=18;for(const k of keys){const q=t[k],dd=Math.hypot(q.x-l.pts[0][0],q.y-l.pts[0][1]);if(dd<bd){bd=dd;best=k}}return best};
+ const olx=OLK.filter(k=>t[k]&&t[k].on).sort((a,b)=>t[a].x-t[b].x),nm=k=>String(lab(k)||k).toUpperCase().slice(0,2),r2=v=>Math.round(v*100)/100;
+ for(const l of d.l||[]){if(!l.pts||l.pts.length<2||l.mv||l.gh)continue;const k=own(l);if(!k)continue;const sx=l.pts[0][0];
+  if(l.blk){blocks[OLK.includes(k)?"ol"+olx.indexOf(k):nm(k)]=l.pts.slice(1).map(q=>[r2((q[0]-sx)/YD),r2((q[1]-LOS)/YD)]);continue}
+  if(l.dot||OLK.includes(k)||k==="Q"||k==="T"||k==="B")continue;
+  draw[nm(k)]=l.pts.slice(1).map(q=>[r2((q[0]-sx)*(sx<C?-1:1)/YD),r2((q[1]-LOS)/YD)])}
+ const used=Object.keys(draw).length+Object.keys(blocks).length;
+ return used?{draw,blocks,form:o.form,slots:o.slots||{},parts:o.parts||[],unknown:o.unknown||[],not:o.not||[]}:null}
+async function prime(call,hash){DRW=null;DRWWHY="";const o=await drawnLoad(call,hash);if(o&&o.ok){DRW=drawnSpec(o);if(!DRW)DRWWHY="the drawing has no routes or blocks"}else DRWWHY=(o&&o.why)||"";return DRW}
+function srcNote(){if(!DRW)return"Built-in version"+(DRWWHY?" ("+DRWWHY+")":"");const w=[...DRW.unknown];return"From your drawing: "+[DRW.form,...Object.values(DRW.slots).filter(Boolean)].join(" · ")+(w.length?". Not drawn: "+w.join(", ")+".":".")}
 function specFor(call,book,hash,form,res){const base=readPlay(call,book,hash)||(res==="run"?{run:"iz",dir:fieldDir(hash)}:{pass:"other",dir:fieldDir(hash)}),f=trial||fixes()[fixKey(call,base,form)];
- return{base,spec:f?{...base,...f.spec,routes:f.routes,draw:f.draw}:base,fix:f}}
+ let spec=f?{...base,...f.spec,routes:f.routes,draw:f.draw}:{...base};if(DRW)spec={...spec,draw:{...DRW.draw,...(spec.draw||{})},blocks:DRW.blocks};
+ return{base,spec,fix:f}}
 let last=null;
 function lastScene(){const l=last,off=offense(l.form,l.hash),def=defense(off,l.look,l.hash);return{off,def,form:l.form,g:{yard:l.yard,hash:l.hash},view:drawField({...G,yard:l.yard,dist:l.dist,hash:l.hash},off,def)}}
 function showLast(){const board=document.querySelector("#game .board");board.hidden=false;$("situ").hidden=true;const s=lastScene();$("dcall").textContent="Replay: "+last.call;$("dcalln").textContent="";$("flabel").textContent=last.form;return s}
-async function replay(){if(anim||!last)return;const s=showLast();$("fieldsvg").scrollIntoView({block:"nearest"});await runPlay(s,last.call,last.book,last.res,last.yards,last.target)}
+async function replay(){if(anim||!last)return;await prime(last.call,last.hash);last.src=srcNote();const s=showLast();$("fieldsvg").scrollIntoView({block:"nearest"});await runPlay(s,last.call,last.book,last.res,last.yards,last.target)}
 function closeFix(){disarmFix();$("fixcard").hidden=true;draw()}
 function rdp(a,e){if(a.length<3)return a;const[x1,y1]=a[0],[x2,y2]=a.at(-1),L=Math.hypot(x2-x1,y2-y1)||1e-9;let m=0,k=0;for(let i=1;i<a.length-1;i++){const d=Math.abs((x2-x1)*(y1-a[i][1])-(x1-a[i][0])*(y2-y1))/L;if(d>m){m=d;k=i}}
  return m>e?[...rdp(a.slice(0,k+1),e).slice(0,-1),...rdp(a.slice(k),e)]:[a[0],a.at(-1)]}
@@ -410,6 +433,8 @@ function openFix(){if(anim||busy||!last)return;const c=$("fixcard"),s=showLast()
  c.replaceChildren(el("h2","Fix this play"),el("div",`${last.call} · ${last.form}`,"mute"));
  const draw={...(fix&&fix.draw)};let sc=s,runSel,dirSel,live=null,cur=null;const picks={},before={};
  const hint=el("div","Drag from a player on the field to draw the route he should have run.","mute");c.append(hint);
+ if(DRW&&DRW.parts.length){const ed=el("div","Fix it in the drawing for good (every play that uses it gets the fix):","mute"),bx2=el("div",null,"row");c.append(ed,bx2);
+  for(const pt of DRW.parts)for(const[lay,tx]of[["route","Routes"],["block","Blocks"]]){const b=el("button",pt.nm+" · "+tx);b.onclick=()=>{try{parent.postMessage({open:"gameplan",gpLib:"concept",gpEdit:pt.id,gpLayer:lay},location.origin)}catch(x){}if(parent===window)b.textContent="Open this from the suite"};bx2.append(b)}}
  if(spec.run){runSel=select(RUNS,spec.run);dirSel=select({"-1":"Left","1":"Right"},String(spec.dir||1));c.append(row("Scheme",runSel),row("Direction",dirSel))}
  const r=routes(s.off,spec,bx).out,name=pts=>{const p=pts.p,t=JSON.stringify(pts.v);return Object.keys(ROUTES).find(k=>JSON.stringify(SHAPES(p,bx)[k](p))===t)||""};
  for(const p of s.off.filter(p=>!p.ol&&p.n&&p.n!=="Q")){const cur0=draw[p.n]?"__drawn":r.has(p)?name({p,v:r.get(p)}):"";picks[p.n]=select({"":"Leave as is",...(draw[p.n]?{__drawn:"Your drawing"}:{}),...ROUTES},cur0);before[p.n]=cur0;c.append(row(p.n,picks[p.n]))}
@@ -635,11 +660,11 @@ Reply with only JSON: {"target":"letter of the ball carrier or intended receiver
   if(before.running){tick(Math.min(pace,G.clock));if(G.over){say("Time","The clock ran out before the snap.");draw();return}}
   const entry={sit,front:act.front,coverage:act.cov,blitz:act.blitz,call,intent:$("intent").value.trim(),down:G.down,dist:G.dist,desc:String(r.description||""),result:r.result,yards:Math.round(Number(r.yards)||0),grade:Math.max(1,Math.min(10,Number(r.grade)||5)),why:String(r.why||""),better:String(r.better||"")};entry.key=r.key;entry.type=r.type;entry.engine=r.engine||"ai";
   if(r.result!=="penalty"){paint();$("fieldsvg").classList.remove("live");$("fieldsvg").scrollIntoView({block:"nearest"});last={call,book:G.book,res:r.result,yards:entry.yards,target:String(r.target||"").trim().toUpperCase(),form:scene.form,look:scene.look,hash:G.hash,yard:G.yard,dist:G.dist};
-   await runPlay(scene,call,G.book,r.result,entry.yards,last.target)}else last=null;
+   await prime(call,G.hash);last.src=srcNote();await runPlay(scene,call,G.book,r.result,entry.yards,last.target)}else last=null;
   const after=advance(r);G.log.push(entry);
   G.formSet=true;banner(/Touchdown/.test(after)?"TOUCHDOWN!":/Safety/.test(after)?"SAFETY!":/Turnover on downs/.test(after)?"STOPPED!":/Turnover/.test(after)?"TURNOVER!":r.result==="penalty"?"FLAG!":r.result==="sack"?"SACKED!":r.result==="incomplete"?"INCOMPLETE":/First down/.test(after)?"FIRST DOWN!":(entry.yards>0?"+":"")+entry.yards+" YDS");say(r.result==="penalty"?"Flag":`${entry.yards>0?"+":""}${entry.yards} yards`,`${entry.desc} ${after}`);
   if(r.engine==="rules")showGrade(entry,r);
-  if(last){const row=el("div",null,"row"),rb=el("button","Replay"),fb=el("button","Animation wrong?");rb.onclick=async()=>{await replay();draw()};fb.onclick=openFix;row.append(rb,fb);$("last").append(row)}
+  if(last){const row=el("div",null,"row"),rb=el("button","Replay"),fb=el("button","Animation wrong?");rb.onclick=async()=>{await replay();draw()};fb.onclick=openFix;row.append(rb,fb);$("last").append(row,el("div",last.src||"","mute"))}
   $("call").value="";$("intent").value="";if(!G.over&&!G.pat)newDefense();draw()}
  catch(e){$("err").textContent=e&&e.code==="rate_limited"?"Too many plays too fast. Wait a minute, then snap again.":e&&e.code==="not_granted"?"Signed out. Sign in to the app again.":e&&e.message&&e.message!=="bad reply"?e.message:"That play didn't run. Tap Snap it again."}
  finally{$("fieldsvg").classList.remove("live");busy=false;$("snap").disabled=false;$("snap").textContent="Snap it"}}
